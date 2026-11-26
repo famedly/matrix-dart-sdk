@@ -98,6 +98,10 @@ class Client extends MatrixApi {
 
   Set<String> roomPreviewLastEvents;
 
+  /// Maps an event type to rel types fetched via `/relations` in fragmented timelines,
+  /// also for the off-chunk parent of a loaded event relating with one of them.
+  Map<String, Set<String>> fragmentedTimelineRelations;
+
   Set<String> supportedLoginTypes;
 
   bool requestHistoryOnLimitedTimeline;
@@ -209,6 +213,7 @@ class Client extends MatrixApi {
     /// previewEvents are stored with stateKey '' not the actual state key
     /// of your state event
     Set<String>? roomPreviewLastEvents,
+    Map<String, Set<String>>? fragmentedTimelineRelations,
     this.pinUnreadRooms = false,
     this.pinInvitedRooms = true,
     @Deprecated('Use [sendTimelineEventTimeout] instead.')
@@ -262,6 +267,16 @@ class Client extends MatrixApi {
            Filter(room: RoomFilter(state: StateFilter(lazyLoadMembers: true))),
        importantStateEvents = importantStateEvents ??= {},
        roomPreviewLastEvents = roomPreviewLastEvents ??= {},
+       fragmentedTimelineRelations =
+           <String, Set<String>>{
+             ...?fragmentedTimelineRelations?.map(
+               (type, relTypes) => MapEntry(type, {...relTypes}),
+             ),
+           }..update(
+             PollEventContent.startType,
+             (relTypes) => relTypes..add(RelationshipTypes.reference),
+             ifAbsent: () => {RelationshipTypes.reference},
+           ),
        supportedLoginTypes =
            supportedLoginTypes ?? {AuthenticationTypes.password},
        verificationMethods = verificationMethods ?? <KeyVerificationMethod>{},
@@ -3318,17 +3333,14 @@ class Client extends MatrixApi {
 
         // Is this event redacting the last event?
         if (event.type == EventTypes.Redaction &&
-            ({room.lastEvent?.eventId}.contains(
-              event.redacts ?? event.content.tryGet<String>('redacts'),
-            ))) {
+            ({room.lastEvent?.eventId}.contains(event.redacts))) {
           room.lastEvent?.setRedactionEvent(event);
           break;
         }
         // Is this event redacting the last event which is a edited event.
         final relationshipEventId = room.lastEvent?.relationshipEventId;
         if (relationshipEventId != null &&
-            relationshipEventId ==
-                (event.redacts ?? event.content.tryGet<String>('redacts')) &&
+            relationshipEventId == event.redacts &&
             event.type == EventTypes.Redaction &&
             room.lastEvent?.relationshipType == RelationshipTypes.edit) {
           final originalEvent =
