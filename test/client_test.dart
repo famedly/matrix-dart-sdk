@@ -1751,6 +1751,39 @@ void main() {
       await client.dispose();
     });
 
+    test('a sync aborted in flight leaves a single sync loop', () async {
+      final client = await getClient();
+      final syncs = <Completer<http.Response>>[];
+      client.httpClient = MockClient((request) {
+        if (!request.url.path.endsWith('/sync')) {
+          return Future.value(http.Response('{}', 200));
+        }
+        return (syncs..add(Completer())).last.future;
+      });
+      client.syncErrorTimeoutSec = 0;
+
+      client.backgroundSync = true;
+      while (syncs.isEmpty) {
+        await Future.delayed(Duration.zero);
+      }
+      final aborted = client.oneShotSync();
+      await client.abortSync();
+      final stale = [...syncs];
+      client.backgroundSync = true;
+      final restarted = client.oneShotSync();
+      while (syncs.length == stale.length) {
+        await Future.delayed(Duration.zero);
+      }
+      for (final sync in stale) {
+        sync.complete(http.Response('{"next_batch": "stale"}', 200));
+      }
+      await aborted;
+
+      // A second loop started by the aborted one would replace the restarted one.
+      expect(client.oneShotSync(), same(restarted));
+      await client.dispose(closeDatabase: false);
+    });
+
     test('dispose', () async {
       await matrix.dispose(closeDatabase: true);
     });
