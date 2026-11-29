@@ -334,10 +334,9 @@ class Client extends MatrixApi {
     if (refreshToken == null) {
       throw Exception('No refresh token available');
     }
-    final homeserverUrl = homeserver?.toString();
     final userId = userID;
     final deviceId = deviceID;
-    if (homeserverUrl == null || userId == null || deviceId == null) {
+    if (homeserver == null || userId == null || deviceId == null) {
       throw Exception('Cannot refresh access token when not logged in');
     }
 
@@ -374,18 +373,13 @@ class Client extends MatrixApi {
         ? null
         : DateTime.now().add(expiresIn);
     _accessTokenExpiresAt = tokenExpiresAt;
-    await database.storeClient(
-      homeserverUrl: homeserverUrl,
+    // Only the tokens: values read before waiting for the database, like the
+    // olm account, may be outdated by the time they are written.
+    await database.updateClientTokens(
       token: tokenResponse.accessToken,
       tokenExpiresAt: tokenExpiresAt,
       // Without a new one, the spec keeps the old refresh token valid.
       refreshToken: tokenResponse.refreshToken ?? refreshToken,
-      userId: userId,
-      deviceId: deviceId,
-      deviceName: deviceName,
-      prevBatch: prevBatch,
-      olmAccount: encryption?.pickledOlmAccount,
-      oidcClientId: oidcClientId,
     );
   }
 
@@ -2212,16 +2206,10 @@ class Client extends MatrixApi {
       if (onLoginStateChanged.value == LoginState.softLoggedOut) {
         if (newRefreshToken != null && accessToken != null && userID != null) {
           // Store the new tokens:
-          await database.storeClient(
-            homeserverUrl: homeserver.toString(),
+          await database.updateClientTokens(
             token: accessToken,
             tokenExpiresAt: accessTokenExpiresAt,
             refreshToken: newRefreshToken,
-            userId: userID,
-            deviceId: _deviceID,
-            deviceName: _deviceName,
-            prevBatch: prevBatch,
-            olmAccount: encryption?.pickledOlmAccount,
             oidcClientId: newOidcClientId,
           );
         }

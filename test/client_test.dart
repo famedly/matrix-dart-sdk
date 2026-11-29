@@ -1542,6 +1542,55 @@ void main() {
       await client.dispose();
     });
 
+    test('a refresh does not put back an older olm account', () async {
+      final client = await getClient();
+      final olmAccount = client.encryption!.pickledOlmAccount;
+      final heldTransaction = Completer<void>();
+      final transaction = client.database.transaction(
+        () => heldTransaction.future,
+      );
+      final refresh = client.refreshAccessToken();
+      while (client.accessToken != 'a_new_token') {
+        await Future.delayed(Duration.zero);
+      }
+      await client.encryption!.olmManager.uploadKeys();
+      expect(client.encryption!.pickledOlmAccount, isNot(olmAccount));
+      heldTransaction.complete();
+      await Future.wait([transaction, refresh]);
+
+      final storedClient = await client.database.getClient(client.clientName);
+      expect(storedClient?['token'], 'a_new_token');
+      expect(
+        storedClient?['olm_account'],
+        client.encryption!.pickledOlmAccount,
+      );
+      await client.dispose();
+    });
+
+    test('an init during a soft logout stores only the tokens', () async {
+      final client = await getClient();
+      await client.database.updateClientKeys('stored_olm_account');
+      await client.database.storePrevBatch('stored_prev_batch');
+      client.onLoginStateChanged.add(LoginState.softLoggedOut);
+      await client.init(
+        newToken: 'a_new_token',
+        newRefreshToken: 'a_new_refresh_token',
+        newOidcClientId: 'oidc_client',
+        newHomeserver: client.homeserver,
+        newUserID: client.userID,
+        newDeviceID: client.deviceID,
+        newDeviceName: client.deviceName,
+      );
+
+      final storedClient = await client.database.getClient(client.clientName);
+      expect(storedClient?['token'], 'a_new_token');
+      expect(storedClient?['refresh_token'], 'a_new_refresh_token');
+      expect(storedClient?['oidc_client_id'], 'oidc_client');
+      expect(storedClient?['olm_account'], 'stored_olm_account');
+      expect(storedClient?['prev_batch'], 'stored_prev_batch');
+      await client.dispose();
+    });
+
     test('a logout waits for a running refresh before clearing', () async {
       final client = await getClient();
       final heldRefresh = _HeldRefresh(client.httpClient);
