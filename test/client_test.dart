@@ -1580,6 +1580,38 @@ void main() {
       },
     );
 
+    test('a refresh takes a newer token another client stored', () async {
+      final client = await getClient();
+      final expiresAt = DateTime.now().add(const Duration(minutes: 10));
+      await _storeTokenOfAnotherClient(client, expiresAt);
+      final refreshes = _CountedRefresh(client.httpClient);
+      client.httpClient = refreshes;
+      await client.refreshAccessToken();
+
+      expect(refreshes.count, 0);
+      expect(client.accessToken, 'token_of_another_client');
+      expect(
+        client.accessTokenExpiresAt?.millisecondsSinceEpoch,
+        expiresAt.millisecondsSinceEpoch,
+      );
+      await client.dispose();
+    });
+
+    test('a refresh skips a stored token that is about to expire', () async {
+      final client = await getClient();
+      await _storeTokenOfAnotherClient(
+        client,
+        DateTime.now().add(const Duration(seconds: 30)),
+      );
+      final refreshes = _CountedRefresh(client.httpClient);
+      client.httpClient = refreshes;
+      await client.refreshAccessToken();
+
+      expect(refreshes.count, 1);
+      expect(client.accessToken, 'a_new_token');
+      await client.dispose();
+    });
+
     test('concurrent refreshes share one request', () async {
       final client = await getClient();
       final refreshes = _CountedRefresh(client.httpClient);
@@ -1966,6 +1998,20 @@ void main() {
     });
   });
 }
+
+/// Stores tokens as another client on the same database would after a refresh.
+Future<void> _storeTokenOfAnotherClient(Client client, DateTime expiresAt) =>
+    client.database.storeClient(
+      homeserverUrl: client.homeserver.toString(),
+      token: 'token_of_another_client',
+      tokenExpiresAt: expiresAt,
+      refreshToken: 'refresh_of_another_client',
+      userId: client.userID!,
+      deviceId: client.deviceID,
+      deviceName: client.deviceName,
+      prevBatch: client.prevBatch,
+      olmAccount: client.encryption?.pickledOlmAccount,
+    );
 
 /// Holds back the /refresh response until [release] completes.
 class _HeldRefresh extends http.BaseClient {

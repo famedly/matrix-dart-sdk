@@ -307,6 +307,8 @@ class Client extends MatrixApi {
   /// access token from the server and then stores it correctly. Unlike the
   /// pure API call of `Client.refresh()` this handles the complete soft
   /// logout case.
+  /// If another client sharing the database already stored a newer access
+  /// token that is not about to expire, this client takes it instead.
   /// Throws an Exception if there is no refresh token available or the
   /// client is not logged in.
   /// Concurrent calls share the running refresh, so a caller joining it does
@@ -339,6 +341,26 @@ class Client extends MatrixApi {
     final deviceId = deviceID;
     if (homeserverUrl == null || userId == null || deviceId == null) {
       throw Exception('Cannot refresh access token when not logged in');
+    }
+
+    // Another client on this database already refreshed, and refreshing again
+    // may make the server revoke the access token it just got. A stored token
+    // within the default ensureNotSoftLoggedOut() window is due anyway.
+    final storedToken = storedClient?.tryGet<String>('token');
+    final storedExpiresAtMs = int.tryParse(
+      storedClient?.tryGet<String>('token_expires_at') ?? '',
+    );
+    final storedExpiresAt = storedExpiresAtMs == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(storedExpiresAtMs);
+    if (storedToken != null &&
+        storedToken != accessToken &&
+        (storedExpiresAt == null ||
+            storedExpiresAt.difference(DateTime.now()) >
+                const Duration(minutes: 1))) {
+      accessToken = storedToken;
+      _accessTokenExpiresAt = storedExpiresAt;
+      return;
     }
 
     final tokenResponse = switch (oidcClientId) {
