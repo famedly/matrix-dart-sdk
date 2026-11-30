@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
 
 import '../matrix.dart';
 import 'models/timeline_chunk.dart';
@@ -507,6 +508,7 @@ class Timeline {
     );
   }
 
+  @internal
   void addAggregatedEvent(Event event) {
     // we want to add an event to the aggregation tree
     final relationshipType = event.relationshipType;
@@ -528,6 +530,7 @@ class Timeline {
     }
   }
 
+  @internal
   void removeAggregatedEvent(Event event) {
     aggregatedEvents.remove(event.eventId);
     if (event.transactionId != null) {

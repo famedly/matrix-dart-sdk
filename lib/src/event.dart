@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:collection/collection.dart';
 import 'package:html/parser.dart';
 import 'package:http/http.dart' as http;
+import 'package:meta/meta.dart';
 import 'package:mime/mime.dart';
 
 import '../matrix.dart';
@@ -42,7 +43,10 @@ class Event extends MatrixEvent {
   final Room room;
 
   /// The status of this event.
-  EventStatus status;
+  EventStatus get status => _status;
+  @internal
+  set status(EventStatus value) => _status = value;
+  EventStatus _status;
 
   static const EventStatus defaultStatus = EventStatus.synced;
 
@@ -71,7 +75,7 @@ class Event extends MatrixEvent {
       unsigned?.tryGetMap<String, Object?>('prev_content');
 
   Event({
-    this.status = defaultStatus,
+    EventStatus status = defaultStatus,
     required Map<String, dynamic> super.content,
     required super.type,
     required String eventId,
@@ -82,7 +86,8 @@ class Event extends MatrixEvent {
     super.redacts,
     required this.room,
     MatrixEvent? originalSource,
-  }) : _originalSource = originalSource,
+  }) : _status = status,
+       _originalSource = originalSource,
        super(
          eventId: eventId,
          originServerTs: originServerTs,
@@ -252,6 +257,8 @@ class Event extends MatrixEvent {
       ? MessageTypes.Sticker
       : (content.tryGet<String>('msgtype') ?? MessageTypes.Text);
 
+  /// In-memory only, use [redactEvent] to redact on the server.
+  @internal
   void setRedactionEvent(Event redactedBecause) {
     unsigned = {'redacted_because': redactedBecause.toJson()};
     _originalSource = null;

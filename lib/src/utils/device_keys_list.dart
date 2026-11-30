@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:canonical_json/canonical_json.dart';
 import 'package:collection/collection.dart' show IterableExtension;
+import 'package:meta/meta.dart';
 import 'package:vodozemac/vodozemac.dart' as vod;
 
 import '../../encryption.dart';
@@ -254,6 +255,9 @@ abstract class SignableKey extends MatrixSignableKey {
   bool get verified =>
       identifier != null && (directVerified || crossVerified) && !(blocked);
   bool get blocked => _blocked ?? false;
+
+  /// In-memory only, use [setBlocked] to persist.
+  @internal
   set blocked(bool isBlocked) => _blocked = isBlocked;
 
   bool get encryptToDevice {
@@ -276,6 +280,8 @@ abstract class SignableKey extends MatrixSignableKey {
     }
   }
 
+  /// In-memory only, use [setVerified] to persist.
+  @internal
   void setDirectVerified(bool isVerified) {
     _verified = isVerified;
   }
