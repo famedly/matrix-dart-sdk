@@ -1949,42 +1949,49 @@ class Client extends MatrixApi {
     if (eventId == null || roomId == null) return null;
 
     // Create the room object:
+    var roomNotFound = false;
     var room =
         getRoomById(roomId) ?? await database.getSingleRoom(this, roomId);
     if (room == null) {
       await oneShotSync()
           .timeout(timeoutForServerRequests)
           .catchError((_) => null);
-      room = getRoomById(roomId) ?? Room(id: roomId, client: this);
+      room = getRoomById(roomId);
+      if (room == null) {
+        roomNotFound = true;
+        room = Room(id: roomId, client: this);
+      }
     }
 
-    final roomName = notification.roomName;
-    final roomAlias = notification.roomAlias;
-    if (roomName != null) {
-      room.setState(
-        Event(
-          eventId: 'TEMP',
-          stateKey: '',
-          type: EventTypes.RoomName,
-          content: {'name': roomName},
-          room: room,
-          senderId: 'UNKNOWN',
-          originServerTs: DateTime.now(),
-        ),
-      );
-    }
-    if (roomAlias != null) {
-      room.setState(
-        Event(
-          eventId: 'TEMP',
-          stateKey: '',
-          type: EventTypes.RoomCanonicalAlias,
-          content: {'alias': roomAlias},
-          room: room,
-          senderId: 'UNKNOWN',
-          originServerTs: DateTime.now(),
-        ),
-      );
+    if (roomNotFound) {
+      final roomName = notification.roomName;
+      final roomAlias = notification.roomAlias;
+      if (roomName != null) {
+        room.setState(
+          Event(
+            eventId: 'TEMP',
+            stateKey: '',
+            type: EventTypes.RoomName,
+            content: {'name': roomName},
+            room: room,
+            senderId: 'UNKNOWN',
+            originServerTs: DateTime.now(),
+          ),
+        );
+      }
+      if (roomAlias != null) {
+        room.setState(
+          Event(
+            eventId: 'TEMP',
+            stateKey: '',
+            type: EventTypes.RoomCanonicalAlias,
+            content: {'alias': roomAlias},
+            room: room,
+            senderId: 'UNKNOWN',
+            originServerTs: DateTime.now(),
+          ),
+        );
+      }
     }
 
     // Load the event from the notification or from the database or from server:
@@ -2055,7 +2062,7 @@ class Client extends MatrixApi {
     } catch (e, s) {
       Logs().w('Unable to request user for push helper', e, s);
       final senderDisplayName = notification.senderDisplayName;
-      if (senderDisplayName != null && sender != null) {
+      if (roomNotFound && senderDisplayName != null && sender != null) {
         room.setState(User(sender, displayName: senderDisplayName, room: room));
       }
     }
