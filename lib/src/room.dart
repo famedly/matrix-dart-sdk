@@ -36,18 +36,33 @@ class Room {
   final String id;
 
   /// Membership status of the user for this room.
-  Membership membership;
+  Membership get membership => _membership;
+  @internal
+  set membership(Membership value) => _membership = value;
+  Membership _membership;
 
   /// The count of unread notifications.
-  int notificationCount;
+  int get notificationCount => _notificationCount;
+  @internal
+  set notificationCount(int value) => _notificationCount = value;
+  int _notificationCount;
 
   /// The count of highlighted notifications.
-  int highlightCount;
+  int get highlightCount => _highlightCount;
+  @internal
+  set highlightCount(int value) => _highlightCount = value;
+  int _highlightCount;
 
   /// A token that can be supplied to the from parameter of the rooms/{roomId}/messages endpoint.
-  String? prev_batch;
+  String? get prev_batch => _prevBatch;
+  @internal
+  set prev_batch(String? value) => _prevBatch = value;
+  String? _prevBatch;
 
-  RoomSummary summary;
+  RoomSummary get summary => _summary;
+  @internal
+  set summary(RoomSummary value) => _summary = value;
+  RoomSummary _summary;
 
   /// The room states are a key value store of the key (`type`,`state_key`) => State(event).
   /// In a lot of cases the `state_key` might be an empty string. Read-only, use
@@ -104,7 +119,10 @@ class Room {
   }
 
   /// Flag if the room is partial, meaning not all state events have been loaded yet
-  bool partial = true;
+  bool get partial => _partial;
+  @visibleForTesting
+  set partial(bool value) => _partial = value;
+  bool _partial = true;
 
   /// Post-loads the room.
   /// This load all the missing state events for the room from the database
@@ -122,7 +140,7 @@ class Room {
     for (final state in allStates) {
       setState(state);
     }
-    partial = false;
+    _partial = false;
   }
 
   /// Returns the [Event] for the given [typeKey] and optional [stateKey].
@@ -138,6 +156,7 @@ class Room {
 
   /// Adds the [state] to this room and overwrites a state with the same
   /// typeKey/stateKey key pair if there is one.
+  @internal
   void setState(StrippedStateEvent state, {bool notifyRoomState = true}) {
     // Ignore other non-state events
     final stateKey = state.stateKey;
@@ -379,7 +398,10 @@ class Room {
   /// `isDirect: true` when creating the room.
   bool get isDirectChat => directChatMatrixID != null;
 
-  Event? lastEvent;
+  Event? get lastEvent => _lastEvent;
+  @internal
+  set lastEvent(Event? value) => _lastEvent = value;
+  Event? _lastEvent;
 
   /// Fetches the most recent event in the timeline from the server to have
   /// a valid preview after receiving a limited timeline from the sync. Will
@@ -448,6 +470,7 @@ class Room {
     return event;
   }
 
+  @internal
   void setEphemeral(BasicEvent ephemeral) {
     ephemerals[ephemeral.type] = ephemeral;
     if (ephemeral.type == 'm.typing') {
@@ -474,18 +497,23 @@ class Room {
 
   Room({
     required this.id,
-    this.membership = Membership.join,
-    this.notificationCount = 0,
-    this.highlightCount = 0,
-    this.prev_batch,
+    Membership membership = Membership.join,
+    int notificationCount = 0,
+    int highlightCount = 0,
+    String? prev_batch,
     required this.client,
     Map<String, BasicEvent>? roomAccountData,
     RoomSummary? summary,
-    this.lastEvent,
+    Event? lastEvent,
     LatestReceiptState? receiptState,
-  }) : roomAccountData = roomAccountData ?? <String, BasicEvent>{},
-       summary = summary ?? RoomSummary.fromJson({}),
-       receiptState = receiptState ?? LatestReceiptState.empty();
+  }) : _membership = membership,
+       _notificationCount = notificationCount,
+       _highlightCount = highlightCount,
+       _prevBatch = prev_batch,
+       _lastEvent = lastEvent,
+       roomAccountData = roomAccountData ?? <String, BasicEvent>{},
+       _summary = summary ?? RoomSummary.fromJson({}),
+       _receiptState = receiptState ?? LatestReceiptState.empty();
 
   /// The default count of how much events should be requested when requesting the
   /// history of this room.
@@ -612,7 +640,10 @@ class Room {
     return readAtMilliseconds < lastEvent.originServerTs.millisecondsSinceEpoch;
   }
 
-  LatestReceiptState receiptState;
+  LatestReceiptState get receiptState => _receiptState;
+  @internal
+  set receiptState(LatestReceiptState value) => _receiptState = value;
+  LatestReceiptState _receiptState;
 
   /// Returns true if this room is unread. To check if there are new messages
   /// in muted rooms, use [hasNewMessages].
