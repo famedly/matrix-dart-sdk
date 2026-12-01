@@ -9,6 +9,8 @@ library;
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:vodozemac/vodozemac.dart' as vod;
+
 import '../../encryption.dart';
 import '../../matrix.dart';
 import '../../src/utils/crypto/crypto.dart' as uc;
@@ -67,7 +69,9 @@ extension DehydratedDeviceHandler on Client {
       final dehydratedDeviceIdentity =
           userDeviceKeys[userID]!.deviceKeys[device.deviceId];
       if (dehydratedDeviceIdentity == null ||
-          !dehydratedDeviceIdentity.hasValidSignatureChain()) {
+          !dehydratedDeviceIdentity.hasValidSignatureChain(
+            verifiedByTheirMasterKey: await _isMasterKeyInSsss(secureStorage),
+          )) {
         Logs().w(
           'Dehydrated device ${device.deviceId} is unknown or unverified, replacing it',
         );
@@ -141,6 +145,20 @@ extension DehydratedDeviceHandler on Client {
     } catch (e) {
       Logs().w('Exception while handling dehydrated devices: $e');
       return;
+    }
+  }
+
+  /// A new login trusts the master key only after self-signing, which can run
+  /// after this setup, so check the key against secret storage instead.
+  Future<bool> _isMasterKeyInSsss(OpenSSSS secureStorage) async {
+    try {
+      final secret = await secureStorage.getStored(
+        EventTypes.CrossSigningMasterKey,
+      );
+      return vod.PkSigning.fromSecretKey(secret).publicKey.toBase64() ==
+          userDeviceKeys[userID]?.masterKey?.ed25519Key;
+    } catch (_) {
+      return false;
     }
   }
 
