@@ -180,6 +180,11 @@ class Room {
       return;
     }
 
+    state.content = _deepUnmodifiable(state.content);
+    if (state is MatrixEvent) {
+      final unsigned = state.unsigned;
+      if (unsigned != null) state.unsigned = _deepUnmodifiable(unsigned);
+    }
     (_states[state.type] ??= {})[stateKey] = state;
 
     if (notifyRoomState) {
@@ -2407,10 +2412,12 @@ class Room {
   /// sets the `EventTypes.GroupCallMember` power level to users default for
   /// group calls, needs permissions to change power levels
   Future<void> enableGroupCalls() async {
+    // Partial rooms drop power level updates from sync, so the wait below would hang.
+    await postLoad();
     if (!canChangePowerLevel) return;
     final currentPowerLevelsMap = getState(EventTypes.RoomPowerLevels)?.content;
     if (currentPowerLevelsMap != null) {
-      final newPowerLevelMap = currentPowerLevelsMap;
+      final newPowerLevelMap = currentPowerLevelsMap.copy();
       final eventsMap =
           newPowerLevelMap.tryGetMap<String, Object?>('events') ??
           <String, Object?>{};
@@ -2418,12 +2425,19 @@ class Room {
         EventTypes.GroupCallMember: getDefaultPowerLevel(currentPowerLevelsMap),
       });
       newPowerLevelMap.addAll({'events': eventsMap});
+      // Listen before the request, the sync can be faster.
+      final powerLevelsInSync = client.onRoomState.stream.firstWhere(
+        (update) =>
+            update.roomId == id &&
+            update.state.type == EventTypes.RoomPowerLevels,
+      );
       await client.setRoomStateWithKey(
         id,
         EventTypes.RoomPowerLevels,
         '',
         newPowerLevelMap,
       );
+      await powerLevelsInSync;
     }
   }
 
@@ -3082,3 +3096,13 @@ class Room {
 }
 
 enum EncryptionHealthState { allVerified, unverifiedDevices }
+
+// Lists lose their element type, same as `MapCopyExtension.copy()`.
+Map<String, Object?> _deepUnmodifiable(Map<String, Object?> map) =>
+    Map.unmodifiable(map.map((k, v) => MapEntry(k, _unmodifiableValue(v))));
+
+Object? _unmodifiableValue(Object? value) => switch (value) {
+  Map<String, Object?>() => _deepUnmodifiable(value),
+  List() => List<Object?>.unmodifiable(value.map(_unmodifiableValue)),
+  _ => value,
+};

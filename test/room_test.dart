@@ -868,7 +868,13 @@ void main() {
       expect(room.creatorUserIds.contains('@example:example.org'), true);
       expect(room.getPowerLevelByUserId('@example:example.org').level, 0);
       expect(room.roomVersion, '11');
-      room.states[EventTypes.RoomCreate]!['']!.content['room_version'] = '12';
+      final createEvent = room.getState(EventTypes.RoomCreate)! as Event;
+      room.setState(
+        Event.fromJson({
+          ...createEvent.toJson(),
+          'content': {...createEvent.content, 'room_version': '12'},
+        }, room),
+      );
       expect(room.roomVersion, '12');
       expect(
         room.getPowerLevelByUserId('@example:example.org').level,
@@ -2119,6 +2125,53 @@ void main() {
         throwsUnsupportedError,
       );
       expect(room.getState(EventTypes.RoomCreate), isNotNull);
+    });
+
+    test('state event content is read-only', () {
+      final event = Event(
+        type: EventTypes.RoomMember,
+        content: {
+          'membership': 'join',
+          'displayname': 'Alice',
+          'info': {
+            'tags': ['a'],
+          },
+        },
+        stateKey: '@alice:example.com',
+        eventId: '\$state',
+        senderId: '@alice:example.com',
+        originServerTs: DateTime.now(),
+        unsigned: {'age': 1},
+        room: room,
+      );
+      room.setState(event);
+      final state = room.getState(EventTypes.RoomMember, '@alice:example.com')!;
+
+      expect(() => state.content['x'] = 1, throwsUnsupportedError);
+      expect(
+        () => (state.content['info'] as Map)['x'] = 1,
+        throwsUnsupportedError,
+      );
+      expect(
+        () => ((state.content['info'] as Map)['tags'] as List).add('b'),
+        throwsUnsupportedError,
+      );
+      expect(() => (state as Event).unsigned!['x'] = 1, throwsUnsupportedError);
+
+      event.setRedactionEvent(
+        Event(
+          type: EventTypes.Redaction,
+          content: {'redacts': '\$state'},
+          redacts: '\$state',
+          eventId: '\$redaction',
+          senderId: '@alice:example.com',
+          originServerTs: DateTime.now(),
+          room: room,
+        ),
+      );
+      expect(state.content, {'membership': 'join'});
+      expect(() => state.content['x'] = 1, throwsUnsupportedError);
+      expect(() => (state as Event).unsigned!['x'] = 1, throwsUnsupportedError);
     });
 
     test('Spaces', () async {
