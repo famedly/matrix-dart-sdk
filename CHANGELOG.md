@@ -4,6 +4,14 @@ SPDX-FileCopyrightText: 2019-Present Famedly GmbH
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
+## [18.0.1] 1st Dec 2026
+
+- fix: do not overwrite room name with push notification content (Christian Kußowski)
+- fix: keep dehydrated devices when the master key is not verified yet (td)
+- refactor: annotate only visible for testing APIs with @visibleForTesting (Christian Kußowski)
+- refactor: make more fields internal which should not be modified from consumers (Christian Kußowski)
+- test: implement onSelectedCandidatePairChanged in webrtc stub (Christian Kußowski)
+
 ## [18.0.0] 25th Nov 2026
 
 - build: verify downloaded vodozemac against the release SHA256SUMS (td)
