@@ -1591,6 +1591,59 @@ void main() {
       await client.dispose();
     });
 
+    test('dispose waits for a running refresh', () async {
+      final client = await getClient();
+      final olmAccount = (await client.database.getClient(
+        client.clientName,
+      ))?['olm_account'];
+      final heldRefresh = _HeldRefresh(client.httpClient);
+      client.httpClient = heldRefresh;
+      final refresh = client.refreshAccessToken();
+      await heldRefresh.reached.future;
+      var disposed = false;
+      final dispose = client
+          .dispose(closeDatabase: false)
+          .then((_) => disposed = true);
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      expect(disposed, isFalse);
+      heldRefresh.release.complete();
+      await Future.wait([refresh, dispose]);
+
+      final storedClient = await client.database.getClient(client.clientName);
+      expect(storedClient?['token'], 'a_new_token');
+      expect(olmAccount, isNotNull);
+      expect(storedClient?['olm_account'], olmAccount);
+      await client.database.close();
+    });
+
+    test('no refresh starts after dispose', () async {
+      final client = await getClient();
+      final refreshes = _CountedRefresh(client.httpClient);
+      client.httpClient = refreshes;
+      await client.dispose(closeDatabase: false);
+
+      await expectLater(client.refreshAccessToken(), throwsException);
+      expect(refreshes.count, 0);
+      await client.database.close();
+    });
+
+    test('a client imported from a dump syncs and refreshes', () async {
+      final export = await (await getClient()).exportDump();
+      final client = Client(
+        'testclient',
+        httpClient: FakeMatrixApi(),
+        database: await getDatabase(),
+      );
+      final synced = client.onSync.stream.first;
+      expect(await client.importDump(export!), isTrue);
+      await client.refreshAccessToken();
+      await synced;
+
+      expect(client.accessToken, 'a_new_token');
+      await client.dispose();
+    });
+
     test('a logout waits for a running refresh before clearing', () async {
       final client = await getClient();
       final heldRefresh = _HeldRefresh(client.httpClient);

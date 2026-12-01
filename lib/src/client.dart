@@ -323,9 +323,19 @@ class Client extends MatrixApi {
   Future<void>? _refreshAccessTokenFuture;
   var _clearing = false;
 
+  /// Waits for a running refresh, so its tokens are stored before the session
+  /// is cleared or the database closes. The request itself has no timeout
+  /// until its headers arrive.
+  Future<void> _waitForRunningRefresh() async => await _refreshAccessTokenFuture
+      ?.timeout(const Duration(seconds: 30))
+      .catchError((_) {});
+
   Future<void> _refreshAccessToken({
     Duration? customRefreshTokenLifetime,
   }) async {
+    if (_disposed) {
+      throw Exception('Cannot refresh access token after dispose()');
+    }
     // ignore: deprecated_member_use_from_same_package
     customRefreshTokenLifetime ??= this.customRefreshTokenLifetime;
     final storedClient = await database.getClient(clientName);
@@ -2218,6 +2228,9 @@ class Client extends MatrixApi {
         return;
       }
 
+      // importDump() initializes this client again after disposing it.
+      _disposed = false;
+
       if (accessToken != null && (userID == null || deviceID == null)) {
         final userInfo = await getTokenOwner();
         _userID = userID = userInfo.userId;
@@ -2344,10 +2357,7 @@ class Client extends MatrixApi {
     _clearing = true;
     try {
       // A refresh still storing its token would write the credentials back.
-      // The request itself has no timeout until its headers arrive.
-      await _refreshAccessTokenFuture
-          ?.timeout(const Duration(seconds: 30))
-          .catchError((_) {});
+      await _waitForRunningRefresh();
       await abortSync();
       await database.clear();
       await legacyDatabase?.clear();
@@ -4182,6 +4192,8 @@ class Client extends MatrixApi {
   Future<void> dispose({bool closeDatabase = true}) async {
     _disposed = true;
     await abortSync();
+    // A rotated refresh token that is never stored ends the session.
+    await _waitForRunningRefresh();
     await encryption?.dispose();
     _encryption = null;
     try {
