@@ -2,42 +2,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import '../../matrix_api_lite/utils/identifier_validation.dart';
+
 const Set<String> validSigils = {'@', '!', '#', '\$', '+'};
 
 const int maxLength = 255;
 
 // Spec grammar for user ID localparts (since v1.8). Excludes legacy ids.
 final RegExp _strictUserLocalpartRegExp = RegExp(r'^[0-9a-z\-.=_/+]+$');
-
-// server_name = hostname [ ":" port ]
-final RegExp _portRegExp = RegExp(r'^[0-9]{1,5}$');
-final RegExp _dnsNameRegExp = RegExp(r'^[0-9A-Za-z\-.]{1,255}$');
-final RegExp _ipv6RegExp = RegExp(r'^[0-9A-Fa-f:.]{2,45}$');
-
-bool _isValidServerName(String serverName) {
-  if (serverName.isEmpty) return false;
-
-  // IPv6 literal in brackets, optionally followed by a port.
-  if (serverName.startsWith('[')) {
-    final closingBracket = serverName.indexOf(']');
-    if (closingBracket == -1) return false;
-    if (!_ipv6RegExp.hasMatch(serverName.substring(1, closingBracket))) {
-      return false;
-    }
-    final rest = serverName.substring(closingBracket + 1);
-    if (rest.isEmpty) return true;
-    return rest.startsWith(':') && _portRegExp.hasMatch(rest.substring(1));
-  }
-
-  // DNS name / IPv4 don't contain a colon, so any colon separates the port.
-  var host = serverName;
-  final colon = serverName.indexOf(':');
-  if (colon != -1) {
-    if (!_portRegExp.hasMatch(serverName.substring(colon + 1))) return false;
-    host = serverName.substring(0, colon);
-  }
-  return _dnsNameRegExp.hasMatch(host);
-}
 
 extension MatrixIdExtension on String {
   List<String> _getParts() {
@@ -76,7 +48,7 @@ extension MatrixIdExtension on String {
     switch (sigil) {
       case '!': // room id
       case '\$': // event id, domain optional
-        if (hasDomain && strictDomainCheck) return _isValidServerName(domain!);
+        if (hasDomain && strictDomainCheck) return isValidServerName(domain!);
         return true;
       case '@': // user id
       case '#': // room alias
@@ -87,7 +59,7 @@ extension MatrixIdExtension on String {
             !_strictUserLocalpartRegExp.hasMatch(localpart)) {
           return false;
         }
-        if (strictDomainCheck && !_isValidServerName(domain)) return false;
+        if (strictDomainCheck && !isValidServerName(domain)) return false;
         return true;
       default:
         return false;
