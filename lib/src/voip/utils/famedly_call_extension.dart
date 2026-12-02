@@ -8,6 +8,7 @@ import 'package:collection/collection.dart';
 
 import '../../../matrix.dart';
 import '../models/delayed_event_canceller.dart';
+import '../models/voip_id.dart';
 
 extension FamedlyCallMemberEventsExtension on Room {
   /// a map of every users famedly call event, holds the memberships list
@@ -224,8 +225,8 @@ extension FamedlyCallMemberEventsExtension on Room {
         final sEvents = await client.getScheduledDelayedEvents();
         alreadyScheduledEvents.addAll(sEvents.scheduledEvents);
         nextBatch = sEvents.nextBatch;
-        while (nextBatch != null || (nextBatch?.isNotEmpty ?? false)) {
-          final res = await client.getScheduledDelayedEvents();
+        while (nextBatch != null && nextBatch.isNotEmpty) {
+          final res = await client.getScheduledDelayedEvents(from: nextBatch);
           alreadyScheduledEvents.addAll(res.scheduledEvents);
           nextBatch = res.nextBatch;
         }
@@ -291,31 +292,45 @@ extension FamedlyCallMemberEventsExtension on Room {
           newContent,
         );
 
+        final cancellerKey = '$id|$groupCallId|$scope';
+        late final DelayedEventCanceller heartbeat;
         final restartDelayedLeaveEventTimer = Timer.periodic(
           voip.timeouts!.delayedEventRestart,
           ((timer) async {
+            // A request that outlives its tick keeps the slot until it ends,
+            // so a frozen homeserver never gets a pile of restarts.
+            if (heartbeat.restartInFlight) return;
+            heartbeat.restartInFlight = true;
             Logs().v(
               '[_restartDelayedLeaveEventTimer] heartbeat delayed event',
             );
+            final request = client.manageDelayedEvent(
+              leaveDelayId,
+              DelayedEventAction.restart,
+            );
+            unawaited(
+              request.then<void>(
+                (_) => heartbeat.restartInFlight = false,
+                onError: (_) => heartbeat.restartInFlight = false,
+              ),
+            );
             try {
-              await client.manageDelayedEvent(
-                leaveDelayId,
-                DelayedEventAction.restart,
-              );
+              await request.timeout(voip.timeouts!.delayedEventRestart);
             } on MatrixException catch (e, s) {
               if (e.error == MatrixError.M_NOT_FOUND) {
-                // The delayed event no longer exists on the server (already
-                // sent or cancelled elsewhere), restarting it is futile.
+                // The delayed event no longer exists on the server: the
+                // leave was applied, so put our membership back right away.
                 Logs().w(
-                  '[_restartDelayedLeaveEventTimer] delayed event $leaveDelayId gone, stopping heartbeat',
+                  '[_restartDelayedLeaveEventTimer] delayed event $leaveDelayId gone, restoring membership',
                   e,
                 );
                 timer.cancel();
-                final canceller =
-                    voip.delayedEventCancellers['$id|$groupCallId|$scope'];
-                if (canceller?.delayId == leaveDelayId) {
-                  voip.delayedEventCancellers.remove('$id|$groupCallId|$scope');
+                if (voip.delayedEventCancellers[cancellerKey]?.delayId ==
+                    leaveDelayId) {
+                  voip.delayedEventCancellers.remove(cancellerKey);
                 }
+                await voip.groupCalls[VoipId(roomId: id, callId: groupCallId)]
+                    ?.restoreMembership();
               } else {
                 Logs().w(
                   '[_restartDelayedLeaveEventTimer] failed to restart delayed event',
@@ -334,11 +349,11 @@ extension FamedlyCallMemberEventsExtension on Room {
           }),
         );
 
-        voip.delayedEventCancellers['$id|$groupCallId|$scope'] =
-            DelayedEventCanceller(
-              delayId: leaveDelayId,
-              restartTimer: restartDelayedLeaveEventTimer,
-            );
+        heartbeat = DelayedEventCanceller(
+          delayId: leaveDelayId,
+          restartTimer: restartDelayedLeaveEventTimer,
+        );
+        voip.delayedEventCancellers[cancellerKey] = heartbeat;
       }
 
       return await client.setRoomStateWithKey(

@@ -7,6 +7,7 @@ import 'dart:core';
 import 'dart:math';
 
 import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
 
 import '../../matrix.dart';
 import '../utils/cached_stream_controller.dart';
@@ -187,6 +188,7 @@ class GroupCallSession {
     if (_leaveStarted) return;
     _leaveStarted = true;
     _cancelForceRejoin();
+    _clearAwaitingOwnMembership();
     // A refresh started while we wait below could land after the removal.
     _resendMemberStateEventTimer?.cancel();
     // Before setting leaving, which initLocalStream would overwrite.
@@ -333,6 +335,7 @@ class GroupCallSession {
 
     final newP = <CallParticipant>{};
     final newMembershipIds = <CallParticipant, String>{};
+    EventId? ownEventId;
 
     for (final mem in memsForCurrentGroupCall) {
       final rp = CallParticipant(
@@ -344,7 +347,10 @@ class GroupCallSession {
       newP.add(rp);
       newMembershipIds[rp] = mem.membershipId;
 
-      if (rp.isLocal) continue;
+      if (rp.isLocal) {
+        ownEventId = mem.eventId;
+        continue;
+      }
 
       if (state != GroupCallState.entered) continue;
 
@@ -365,6 +371,13 @@ class GroupCallSession {
           previous != newMembershipIds[p];
     }).toList();
     _membershipIds = newMembershipIds;
+    // Only the membership our rejoin wrote counts: the old one can still be
+    // in the room state until sync delivers its removal.
+    if (_awaitingOwnMembership &&
+        newPcopy.contains(localParticipant) &&
+        (_awaitedEventId == null || ownEventId == _awaitedEventId)) {
+      _clearAwaitingOwnMembership();
+    }
 
     if (anyJoined.isNotEmpty || anyLeft.isNotEmpty) {
       if (anyJoined.isNotEmpty) {
@@ -388,7 +401,7 @@ class GroupCallSession {
           // event did not restart, let's just send our member event again.
           // if we clicked the leave button our state would have been `leaving`
           anyLeft.remove(localParticipant);
-          await _forceRejoin();
+          if (!_awaitingOwnMembership) await _forceRejoin();
         }
 
         final nonLocalAnyLeft = Set<CallParticipant>.from(anyLeft)
@@ -418,6 +431,38 @@ class GroupCallSession {
       await backend.onRejoinedParticipant(this, rejoined);
     }
   }
+
+  Timer? _awaitingOwnMembershipTimer;
+  EventId? _awaitedEventId;
+
+  /// Set once our membership was re-sent, until sync shows it or the grace
+  /// period ends, so the same loss is not rejoined again by every update.
+  bool get _awaitingOwnMembership =>
+      _awaitingOwnMembershipTimer?.isActive ?? false;
+
+  void _clearAwaitingOwnMembership() {
+    _awaitingOwnMembershipTimer?.cancel();
+    _awaitingOwnMembershipTimer = null;
+    _awaitedEventId = null;
+    _restoreNeeded = false;
+  }
+
+  /// Re-sends our membership and delayed leave after the homeserver dropped it,
+  /// without waiting for sync. No-op once [leave] started or while rejoining.
+  @internal
+  Future<void> restoreMembership() async {
+    if (_leaveStarted ||
+        state != GroupCallState.entered ||
+        _awaitingOwnMembership) {
+      return;
+    }
+    _restoreNeeded = true;
+    await _forceRejoin();
+  }
+
+  /// Room state still holds our old membership until sync delivers its
+  /// removal, so a failed restore's retry must not trust [_hasOwnMembership].
+  bool _restoreNeeded = false;
 
   Future<void>? _forceRejoinInFlight;
   Timer? _forceRejoinRetry;
@@ -451,8 +496,17 @@ class GroupCallSession {
 
     try {
       // rejoin the call and share the key with the existing participants
-      await sendMemberStateEvent();
-      if (!_leaveStarted) await backend.preShareKey(this);
+      final writtenEventId = await sendMemberStateEvent();
+      _restoreNeeded = false;
+      if (!_leaveStarted) {
+        _awaitingOwnMembershipTimer?.cancel();
+        _awaitedEventId = writtenEventId;
+        _awaitingOwnMembershipTimer = Timer(
+          const Duration(seconds: 10),
+          () => _awaitingOwnMembershipTimer = null,
+        );
+        await backend.preShareKey(this);
+      }
       _forceRejoinFailures = 0;
     } catch (e, s) {
       _forceRejoinFailures++;
@@ -463,7 +517,10 @@ class GroupCallSession {
         s,
       );
       _forceRejoinRetry = Timer(delay, () {
-        if (state != GroupCallState.entered || _hasOwnMembership()) return;
+        if (state != GroupCallState.entered ||
+            (!_restoreNeeded && _hasOwnMembership())) {
+          return;
+        }
         unawaited(_forceRejoin());
       });
     }

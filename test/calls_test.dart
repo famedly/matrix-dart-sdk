@@ -4,7 +4,9 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
+import 'package:http/http.dart' as http;
 import 'package:matrix/matrix.dart';
 import 'package:matrix/src/voip/models/call_options.dart';
 import 'package:matrix/src/voip/models/delayed_event_canceller.dart';
@@ -94,6 +96,32 @@ class ParticipantsAtJoinBackend extends MeshBackend {
     List<CallParticipant> anyJoined,
   ) async {
     participantsAtJoin = groupCall.participants;
+  }
+}
+
+/// Wraps the fake homeserver to hold back matching requests and to track how
+/// many of them are in flight at once.
+class SlowHttpClient extends http.BaseClient {
+  SlowHttpClient(this.inner);
+
+  final http.Client inner;
+  bool Function(http.BaseRequest request) matches = (_) => false;
+  Duration delay = Duration.zero;
+  int inFlight = 0;
+  int maxInFlight = 0;
+  int started = 0;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (!matches(request)) return inner.send(request);
+    started++;
+    maxInFlight = max(maxInFlight, ++inFlight);
+    try {
+      await Future.delayed(delay);
+      return await inner.send(request);
+    } finally {
+      inFlight--;
+    }
   }
 }
 
@@ -1993,6 +2021,362 @@ void main() {
         await expectLater(groupCall.leave(), throwsA(isA<MatrixException>()));
         await Future.delayed(Duration(milliseconds: 200));
         expect(rejoinAttempts, 2, reason: 'only the leave itself, no retry');
+      });
+    });
+
+    group('membership survives homeserver outages', () {
+      const callId = 'test_outage';
+
+      String ownMemberStatePath() =>
+          '/client/v3/rooms/${Uri.encodeComponent(room.id)}/state/${Uri.encodeComponent(EventTypes.GroupCallMember)}/${Uri.encodeComponent(matrix.userID!)}';
+      String delayedLeavePath(int ms) =>
+          '${ownMemberStatePath()}?org.matrix.msc4140.delay=$ms';
+      const restartPrefix =
+          '/client/unstable/org.matrix.msc4140/delayed_events/';
+
+      late VoIP shortVoip;
+
+      Future<void> setUpDelayedEvents() async {
+        await matrix.database.cacheCustomObject('get_versions', {
+          'versions': ['v1.1', 'v1.2', 'v1.11'],
+          'unstable_features': {'org.matrix.msc4140': true},
+        });
+        FakeMatrixApi
+                .currentApi!
+                .api['GET']!['/client/unstable/org.matrix.msc4140/delayed_events'] =
+            (req) => {'delayed_events': []};
+        shortVoip = VoIP(
+          matrix,
+          MockWebRTCDelegate(),
+          timeouts: CallTimeouts(
+            delayedEventApplyLeave: Duration(milliseconds: 400),
+            delayedEventRestart: Duration(milliseconds: 50),
+          ),
+        );
+      }
+
+      void setOwnMembership(bool present, {String? eventId}) => room.setState(
+        Event(
+          room: room,
+          eventId: EventId(
+            eventId ??
+                'own_${present}_${DateTime.now().microsecondsSinceEpoch}',
+          ),
+          originServerTs: DateTime.now(),
+          type: EventTypes.GroupCallMember,
+          content: {
+            'memberships': [
+              if (present)
+                CallMembership(
+                  userId: matrix.userID!,
+                  roomId: room.id,
+                  callId: callId,
+                  application: 'm.call',
+                  scope: 'm.room',
+                  backend: MeshBackend(),
+                  deviceId: matrix.deviceID!,
+                  expiresTs: DateTime.now()
+                      .add(Duration(hours: 1))
+                      .millisecondsSinceEpoch,
+                  membershipId: 'session_${matrix.deviceID}',
+                  voip: shortVoip,
+                ).toJson(),
+            ],
+          },
+          senderId: matrix.userID!,
+          stateKey: matrix.userID,
+        ),
+      );
+
+      Future<GroupCallSession> enterCall() async {
+        final groupCall = GroupCallSession.withAutoGenId(
+          room,
+          shortVoip,
+          MeshBackend(),
+          'm.call',
+          'm.room',
+          callId,
+        );
+        shortVoip.setGroupCallById(groupCall);
+        await groupCall.enter();
+        return groupCall;
+      }
+
+      test(
+        'a slow restart is never overlapped by the next heartbeat',
+        () async {
+          await setUpDelayedEvents();
+          final slow = SlowHttpClient(matrix.httpClient);
+          slow.matches = (r) => r.url.path.contains('/delayed_events/slowid');
+          slow.delay = Duration(milliseconds: 400);
+          final original = matrix.httpClient;
+          matrix.httpClient = slow;
+          addTearDown(() => matrix.httpClient = original);
+
+          FakeMatrixApi.currentApi!.api['PUT']![delayedLeavePath(400)] = (_) =>
+              {'delay_id': 'slowid'};
+          FakeMatrixApi.currentApi!.api['POST']!['$restartPrefix'
+              'slowid'] = (_) =>
+              {};
+
+          final groupCall = await enterCall();
+          await Future.delayed(Duration(milliseconds: 900));
+
+          expect(slow.started, greaterThan(0));
+          expect(slow.maxInFlight, 1);
+          await groupCall.leave();
+        },
+      );
+
+      test(
+        'a gone delayed leave restores the membership once, with a new delayed leave',
+        () async {
+          await setUpDelayedEvents();
+          final api = FakeMatrixApi.currentApi!.api;
+          var delayedPuts = 0;
+          var memberPuts = 0;
+          var restarts = 0;
+          api['PUT']![delayedLeavePath(400)] = (_) => {
+            'delay_id': 'delay${++delayedPuts}',
+          };
+          api['PUT']![ownMemberStatePath()] = (_) {
+            memberPuts++;
+            return {'event_id': '\$member$memberPuts'};
+          };
+          for (final id in ['delay1', 'delay2']) {
+            api['POST']!['$restartPrefix$id'] = (_) {
+              restarts++;
+              return id == 'delay1'
+                  ? {'errcode': 'M_NOT_FOUND', 'error': 'gone'}
+                  : {};
+            };
+          }
+
+          final groupCall = await enterCall();
+          final putsAfterEnter = memberPuts;
+          expect(delayedPuts, 1);
+
+          await Future.delayed(Duration(milliseconds: 400));
+
+          expect(memberPuts, putsAfterEnter + 1);
+          expect(delayedPuts, 2);
+          expect(groupCall.state, GroupCallState.entered);
+          expect(restarts, greaterThan(1), reason: 'new heartbeat is running');
+          await groupCall.leave();
+        },
+      );
+
+      test(
+        'several member updates before sync catches up rejoin exactly once',
+        () async {
+          await setUpDelayedEvents();
+          setOwnMembership(true);
+          final groupCall = await enterCall();
+          expect(groupCall.hasLocalParticipant(), isTrue);
+
+          var rejoins = 0;
+          FakeMatrixApi.currentApi!.api['PUT']![ownMemberStatePath()] = (_) {
+            rejoins++;
+            return {'event_id': '\$rejoined$rejoins'};
+          };
+
+          setOwnMembership(false);
+          for (var i = 0; i < 4; i++) {
+            await groupCall.onMemberStateChanged();
+          }
+          expect(rejoins, 1);
+
+          // sync shows our new membership, a later loss rejoins again
+          setOwnMembership(true, eventId: '\$rejoined1');
+          await groupCall.onMemberStateChanged();
+          setOwnMembership(false);
+          await groupCall.onMemberStateChanged();
+          expect(rejoins, 2);
+
+          await groupCall.leave();
+        },
+      );
+
+      test('a rate limited restore waits for retry_after_ms', () async {
+        await setUpDelayedEvents();
+        final api = FakeMatrixApi.currentApi!.api;
+        var delayedPuts = 0;
+        var memberPuts = 0;
+        var limited = false;
+        api['PUT']![delayedLeavePath(400)] = (_) => {
+          'delay_id': 'delay${++delayedPuts}',
+        };
+        api['PUT']![ownMemberStatePath()] = (_) {
+          memberPuts++;
+          if (!limited) return {'event_id': '\$member$memberPuts'};
+          return {
+            'errcode': 'M_LIMIT_EXCEEDED',
+            'error': 'Too Many Requests',
+            'retry_after_ms': 300,
+          };
+        };
+        api['POST']!['${restartPrefix}delay1'] = (_) => {
+          'errcode': 'M_NOT_FOUND',
+          'error': 'gone',
+        };
+        api['POST']!['${restartPrefix}delay2'] = (_) => {};
+
+        final groupCall = await enterCall();
+        final putsAfterEnter = memberPuts;
+        limited = true;
+        await Future.delayed(Duration(milliseconds: 200));
+        expect(memberPuts, putsAfterEnter + 1);
+
+        limited = false;
+        await Future.delayed(Duration(milliseconds: 50));
+        expect(memberPuts, putsAfterEnter + 1, reason: 'still backing off');
+        await Future.delayed(Duration(milliseconds: 250));
+        expect(memberPuts, putsAfterEnter + 2);
+        await groupCall.leave();
+      });
+
+      test(
+        'a failed restore retries even though room state still has our membership',
+        () async {
+          await setUpDelayedEvents();
+          setOwnMembership(true);
+          final api = FakeMatrixApi.currentApi!.api;
+          var delayedPuts = 0;
+          var memberPuts = 0;
+          var limited = false;
+          api['PUT']![delayedLeavePath(400)] = (_) => {
+            'delay_id': 'delay${++delayedPuts}',
+          };
+          api['PUT']![ownMemberStatePath()] = (_) {
+            memberPuts++;
+            if (limited && memberPuts == 2) {
+              return {
+                'errcode': 'M_LIMIT_EXCEEDED',
+                'error': 'Too Many Requests',
+                'retry_after_ms': 200,
+              };
+            }
+            return {'event_id': '\$member$memberPuts'};
+          };
+          api['POST']!['${restartPrefix}delay1'] = (_) => {
+            'errcode': 'M_NOT_FOUND',
+            'error': 'gone',
+          };
+          for (final id in ['delay2', 'delay3']) {
+            api['POST']!['$restartPrefix$id'] = (_) => {};
+          }
+
+          final groupCall = await enterCall();
+          expect(memberPuts, 1);
+          limited = true;
+
+          await Future.delayed(Duration(milliseconds: 150));
+          expect(memberPuts, 2, reason: 'first restore was rate limited');
+          await Future.delayed(Duration(milliseconds: 400));
+          expect(memberPuts, 3, reason: 'one retry');
+          expect(delayedPuts, 3);
+          await groupCall.leave();
+        },
+      );
+
+      test(
+        'a stale membership in sync does not end the wait for the restored one',
+        () async {
+          await setUpDelayedEvents();
+          setOwnMembership(true);
+          final api = FakeMatrixApi.currentApi!.api;
+          var delayedPuts = 0;
+          var memberPuts = 0;
+          api['PUT']![delayedLeavePath(400)] = (_) => {
+            'delay_id': 'delay${++delayedPuts}',
+          };
+          api['PUT']![ownMemberStatePath()] = (_) {
+            memberPuts++;
+            return {'event_id': '\$member$memberPuts'};
+          };
+          api['POST']!['${restartPrefix}delay1'] = (_) => {
+            'errcode': 'M_NOT_FOUND',
+            'error': 'gone',
+          };
+          api['POST']!['${restartPrefix}delay2'] = (_) => {};
+
+          final groupCall = await enterCall();
+          expect(memberPuts, 1);
+
+          await Future.delayed(Duration(milliseconds: 150));
+          expect(memberPuts, 2, reason: 'restored once');
+
+          // sync still shows the old membership, then the leave lands
+          await groupCall.onMemberStateChanged();
+          setOwnMembership(false);
+          await groupCall.onMemberStateChanged();
+          await groupCall.onMemberStateChanged();
+          expect(memberPuts, 2);
+          expect(delayedPuts, 2);
+
+          // the restored membership arrives, so a new loss rejoins again
+          setOwnMembership(true, eventId: '\$member2');
+          await groupCall.onMemberStateChanged();
+          setOwnMembership(false);
+          await groupCall.onMemberStateChanged();
+          expect(memberPuts, 3);
+          await groupCall.leave();
+        },
+      );
+
+      test('an unknown token keeps the heartbeat and session alive', () async {
+        await setUpDelayedEvents();
+        final api = FakeMatrixApi.currentApi!.api;
+        var restarts = 0;
+        api['PUT']![delayedLeavePath(400)] = (_) => {'delay_id': 'tokenid'};
+        api['POST']!['${restartPrefix}tokenid'] = (_) {
+          restarts++;
+          if (restarts <= 3) {
+            return {
+              'errcode': 'M_UNKNOWN_TOKEN',
+              'error': 'Soft logged out',
+              'soft_logout': true,
+            };
+          }
+          return {};
+        };
+
+        final groupCall = await enterCall();
+        await Future.delayed(Duration(milliseconds: 400));
+
+        expect(restarts, greaterThan(3));
+        expect(
+          shortVoip.delayedEventCancellers.containsKey(
+            '${room.id}|$callId|m.room',
+          ),
+          isTrue,
+        );
+        expect(groupCall.state, GroupCallState.entered);
+        await groupCall.leave();
+      });
+
+      test('paginated scheduled delayed events pass the next batch', () async {
+        await setUpDelayedEvents();
+        final api = FakeMatrixApi.currentApi!.api;
+        var firstPages = 0;
+        var secondPages = 0;
+        const base = '/client/unstable/org.matrix.msc4140/delayed_events';
+        // bounded so a client that ignores `from` fails instead of hanging
+        api['GET']![base] = (_) => {
+          'delayed_events': [],
+          if (++firstPages < 5) 'next_batch': 'page2',
+        };
+        api['GET']!['$base?from=page2'] = (_) {
+          secondPages++;
+          return {'delayed_events': []};
+        };
+        api['PUT']![delayedLeavePath(400)] = (_) => {'delay_id': 'pageid'};
+        api['POST']!['${restartPrefix}pageid'] = (_) => {};
+
+        final groupCall = await enterCall();
+        expect(firstPages, 1);
+        expect(secondPages, 1);
+        await groupCall.leave();
       });
     });
 
