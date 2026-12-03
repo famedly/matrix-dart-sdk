@@ -1654,6 +1654,16 @@ class FakeMatrixApi extends BaseClient {
       '/client/v3/rooms/1/state/m.room.member/@alice:example.com': (req) => {
         'displayname': 'Alice',
       },
+      '/client/v3/rooms/!1234%3AfakeServer.notExisting/state/m.room.power_levels':
+          (req) => {
+            'events': {'m.room.power_levels': 100},
+            'events_default': 0,
+            'state_default': 50,
+            // Mirrors Synapse, which replaces whole top-level keys.
+            ...?decodeJson(
+              FakeMatrixApi.calledEndpoints['/client/v3/createRoom']?.last,
+            )['power_level_content_override'],
+          },
       '/client/v3/profile/%40getmeprofile%3Aexample.com': (req) => {
         'avatar_url': 'mxc://test',
         'displayname': 'You got me (profile)',

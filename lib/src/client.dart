@@ -907,6 +907,9 @@ class Client extends MatrixApi {
   /// Returns an existing direct room ID with this user or creates a new one.
   /// By default encryption will be enabled if the client supports encryption
   /// and the other user has uploaded any encryption keys.
+  ///
+  /// Synapse replaces each top-level key of [powerLevelContentOverride], so an
+  /// `events` map drops server defaults like `m.room.power_levels: 100`.
   Future<String> startDirectChat(
     String mxid, {
     bool? enableEncryption,
@@ -981,6 +984,9 @@ class Client extends MatrixApi {
   /// Simplified method to create a new group chat. By default it is a private
   /// chat. The encryption is enabled if this client supports encryption and
   /// the preset is not a public chat.
+  ///
+  /// Synapse replaces each top-level key of [powerLevelContentOverride], so an
+  /// `events` map drops server defaults like `m.room.power_levels: 100`.
   Future<String> createGroupChat({
     String? groupName,
     bool? enableEncryption,
@@ -1018,13 +1024,6 @@ class Client extends MatrixApi {
         );
       }
     }
-    if (groupCall) {
-      powerLevelContentOverride ??= {};
-      powerLevelContentOverride['events'] ??= {};
-      powerLevelContentOverride['events'][EventTypes.GroupCallMember] ??=
-          powerLevelContentOverride['events_default'] ?? 0;
-    }
-
     final roomId = await createRoom(
       creationContent: federated ? null : {'m.federate': false},
       invite: invite,
@@ -1034,6 +1033,20 @@ class Client extends MatrixApi {
       visibility: visibility,
       powerLevelContentOverride: powerLevelContentOverride,
     );
+    if (groupCall) {
+      try {
+        await mergeEventPowerLevels(roomId, {
+          EventTypes.GroupCallMember:
+              powerLevelContentOverride?['events']?[EventTypes
+                  .GroupCallMember] ??
+              powerLevelContentOverride?['events_default'] ??
+              0,
+        });
+      } catch (e, s) {
+        // The room exists and invites are sent; enableGroupCalls retries later.
+        Logs().w('Unable to enable group calls in $roomId', e, s);
+      }
+    }
 
     if (waitForSync) {
       if (getRoomById(roomId) == null) {
@@ -1042,6 +1055,35 @@ class Client extends MatrixApi {
       }
     }
     return roomId;
+  }
+
+  /// Merges [levels] into the room's `events` power levels and keeps the
+  /// server's other entries, which an `events` override at creation drops.
+  /// Retries [retries] times; a lost write leaves the room without [levels].
+  Future<void> mergeEventPowerLevels(
+    String roomId,
+    Map<String, int> levels, {
+    int retries = 2,
+  }) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        final powerLevels = await getRoomStateWithKey(
+          roomId,
+          EventTypes.RoomPowerLevels,
+          '',
+        );
+        final events = powerLevels.tryGetMap<String, Object?>('events') ?? {};
+        if (levels.entries.every((e) => events[e.key] == e.value)) return;
+        await setRoomStateWithKey(roomId, EventTypes.RoomPowerLevels, '', {
+          ...powerLevels,
+          'events': {...events, ...levels},
+        });
+        return;
+      } catch (_) {
+        if (attempt >= retries) rethrow;
+        await Future.delayed(Duration(seconds: attempt + 1));
+      }
+    }
   }
 
   /// Wait for the room to appear into the enabled section of the room sync.

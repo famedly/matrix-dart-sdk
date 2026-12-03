@@ -1353,6 +1353,32 @@ void main() {
         },
       );
 
+      const powerLevelsPath =
+          '/client/v3/rooms/!1234%3AfakeServer.notExisting/state/m.room.power_levels';
+      List<Object?> powerLevelPuts() => FakeMatrixApi
+          .calledEndpoints[powerLevelsPath]!
+          .whereType<String>()
+          .map(json.decode)
+          .toList();
+
+      await matrix.createGroupChat(
+        groupName: 'Testgroup',
+        waitForSync: false,
+        groupCall: true,
+      );
+
+      expect(
+        json.decode(
+          FakeMatrixApi.calledEndpoints['/client/v3/createRoom']?.last,
+        ),
+        isNot(contains('power_level_content_override')),
+      );
+      expect(powerLevelPuts().last, {
+        'events': {'m.room.power_levels': 100, 'com.famedly.call.member': 0},
+        'events_default': 0,
+        'state_default': 50,
+      });
+
       await matrix.createGroupChat(
         groupName: 'Testgroup',
         waitForSync: false,
@@ -1363,77 +1389,52 @@ void main() {
       expect(
         json.decode(
           FakeMatrixApi.calledEndpoints['/client/v3/createRoom']?.last,
-        ),
-        {
-          'initial_state': [
-            {
-              'content': {'algorithm': 'm.megolm.v1.aes-sha2'},
-              'type': 'm.room.encryption',
-            },
-          ],
-          'name': 'Testgroup',
-          'power_level_content_override': {
-            'events_default': 12,
-            'events': {'com.famedly.call.member': 12},
-          },
-          'preset': 'private_chat',
-        },
+        )['power_level_content_override'],
+        {'events_default': 12},
       );
+      expect(powerLevelPuts().last, {
+        'events': {'m.room.power_levels': 100, 'com.famedly.call.member': 12},
+        'events_default': 12,
+        'state_default': 50,
+      });
 
+      final putsBefore = powerLevelPuts().length;
       await matrix.createGroupChat(
         groupName: 'Testgroup',
         waitForSync: false,
         groupCall: true,
         powerLevelContentOverride: {
-          'events_default': 12,
           'events': {'com.famedly.call.member': 14},
         },
       );
 
-      expect(
-        json.decode(
-          FakeMatrixApi.calledEndpoints['/client/v3/createRoom']?.last,
-        ),
-        {
-          'initial_state': [
-            {
-              'content': {'algorithm': 'm.megolm.v1.aes-sha2'},
-              'type': 'm.room.encryption',
-            },
-          ],
-          'name': 'Testgroup',
-          'power_level_content_override': {
-            'events_default': 12,
-            'events': {'com.famedly.call.member': 14},
-          },
-          'preset': 'private_chat',
-        },
-      );
+      expect(powerLevelPuts().length, putsBefore);
+    });
+    test('mergeEventPowerLevels retries failed writes twice', () async {
+      final client = await getClient();
+      var powerLevels = <String, Object?>{
+        'events': {'m.room.power_levels': 100},
+        'state_default': 50,
+      };
+      var failures = 2;
+      client.httpClient = MockClient((request) async {
+        if (request.method == 'GET') {
+          return http.Response(jsonEncode(powerLevels), 200);
+        }
+        if (failures-- > 0) return http.Response('', 502);
+        powerLevels = jsonDecode(request.body);
+        return http.Response(jsonEncode({'event_id': r'$pl'}), 200);
+      });
 
-      await matrix.createGroupChat(
-        groupName: 'Testgroup',
-        waitForSync: false,
-        groupCall: true,
-      );
+      await client.mergeEventPowerLevels('!room:example.com', {
+        'm.reaction': 0,
+      });
 
-      expect(
-        json.decode(
-          FakeMatrixApi.calledEndpoints['/client/v3/createRoom']?.last,
-        ),
-        {
-          'initial_state': [
-            {
-              'content': {'algorithm': 'm.megolm.v1.aes-sha2'},
-              'type': 'm.room.encryption',
-            },
-          ],
-          'name': 'Testgroup',
-          'power_level_content_override': {
-            'events': {'com.famedly.call.member': 0},
-          },
-          'preset': 'private_chat',
-        },
-      );
+      expect(powerLevels['events'], {
+        'm.room.power_levels': 100,
+        'm.reaction': 0,
+      });
+      await client.dispose();
     });
     test('Test the fake store api', () async {
       final database = await getDatabase();
