@@ -2374,8 +2374,8 @@ class Client extends MatrixApi {
       _clearing = false;
     }
 
-    _id = accessToken = _syncFilterId = homeserver = _userID = _deviceID =
-        _deviceName = _prevBatch = _trackedUserIds = null;
+    _id = accessToken = _accessTokenExpiresAt = _syncFilterId = homeserver =
+        _userID = _deviceID = _deviceName = _prevBatch = _trackedUserIds = null;
     _rooms = [];
     _eventsPendingDecryption.clear();
     await encryption?.dispose();
