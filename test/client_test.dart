@@ -1630,6 +1630,7 @@ void main() {
           throwsA(isA<MatrixException>()),
         );
         expect(client.isLogged(), isFalse);
+        expect(client.accessTokenExpiresAt, isNull);
 
         await client.ensureNotSoftLoggedOut(const Duration(minutes: 10));
 
