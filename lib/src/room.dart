@@ -262,9 +262,9 @@ class Room {
   ]) {
     if (name.isNotEmpty) return name;
 
-    final canonicalAlias = this.canonicalAlias.localpart;
-    if (canonicalAlias != null && canonicalAlias.isNotEmpty) {
-      return canonicalAlias;
+    final canonicalAlias = this.canonicalAlias;
+    if (canonicalAlias.isValid && canonicalAlias.localpart.isNotEmpty) {
+      return canonicalAlias.localpart;
     }
 
     final directChatMatrixID = this.directChatMatrixID;
@@ -342,9 +342,9 @@ class Room {
   }
 
   /// The address in the format: #roomname:homeserver.org.
-  String get canonicalAlias {
+  RoomAlias get canonicalAlias {
     final alias = getState(EventTypes.RoomCanonicalAlias)?.content['alias'];
-    return (alias is String) ? alias : '';
+    return RoomAlias(alias is String ? alias : '');
   }
 
   /// Sets the canonical alias. If the [canonicalAlias] is not yet an alias of
@@ -2290,11 +2290,11 @@ class Room {
 
   /// Returns the creator's user ID of the room by fetching the sender of the
   /// `m.room.create` event.
-  Set<String> get creatorUserIds {
+  Set<UserId> get creatorUserIds {
     final creationEvent = getState(EventTypes.RoomCreate);
     if (creationEvent == null) return {};
     final additionalCreators =
-        creationEvent.content.tryGetList<String>('additional_creators') ?? [];
+        creationEvent.content.tryGetList<UserId>('additional_creators') ?? [];
     return {creationEvent.senderId, ...additionalCreators};
   }
 
