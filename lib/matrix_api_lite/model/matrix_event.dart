@@ -4,15 +4,17 @@
 
 import '../utils/map_copy_extension.dart';
 import '../utils/try_get_map_extension.dart';
+import 'event_id.dart';
 import 'room_id.dart';
 import 'stripped_state_event.dart';
 
 class MatrixEvent extends StrippedStateEvent {
-  String eventId;
+  /// Pending events carry their transaction ID here until the server echo.
+  EventId eventId;
   RoomId? roomId;
   DateTime originServerTs;
   Map<String, Object?>? unsigned;
-  String? redacts;
+  EventId? redacts;
 
   MatrixEvent({
     required super.type,
@@ -23,23 +25,22 @@ class MatrixEvent extends StrippedStateEvent {
     this.roomId,
     required this.originServerTs,
     this.unsigned,
-    String? redacts,
-  }) : redacts = content.tryGet<String>('redacts') ?? redacts;
+    EventId? redacts,
+  }) : redacts = content.tryGet<EventId>('redacts') ?? redacts;
 
   MatrixEvent.fromJson(super.json)
-    : eventId = json['event_id'] as String,
-      roomId = switch (json['room_id']) {
-        final String id => RoomId(id),
-        _ => null,
-      },
+    : eventId = EventId(json['event_id'] as String),
+      roomId = json['room_id'] as RoomId?,
       originServerTs = DateTime.fromMillisecondsSinceEpoch(
         json['origin_server_ts'] as int,
       ),
       unsigned = (json['unsigned'] as Map<String, Object?>?)?.copy(),
       // Room v11 moved `redacts` into the content; top-level survives content stripping.
       redacts =
-          (json['content'] as Map<String, Object?>).tryGet<String>('redacts') ??
-          json['redacts'] as String?,
+          (json['content'] as Map<String, Object?>).tryGet<EventId>(
+            'redacts',
+          ) ??
+          json['redacts'] as EventId?,
       super.fromJson();
 
   @override

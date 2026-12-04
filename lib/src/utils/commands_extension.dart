@@ -33,10 +33,10 @@ extension CommandsClientExtension on Client {
     Room? room,
     String msg, {
     Event? inReplyTo,
-    String? editEventId,
+    EventId? editEventId,
     String? txid,
-    String? threadRootEventId,
-    String? threadLastEventId,
+    EventId? threadRootEventId,
+    EventId? threadLastEventId,
     StringBuffer? stdout,
   }) async {
     final args = CommandArgs(
@@ -489,13 +489,13 @@ extension CommandsClientExtension on Client {
 
 class CommandArgs {
   String msg;
-  String? editEventId;
+  EventId? editEventId;
   Event? inReplyTo;
   Client client;
   Room? room;
   String? txid;
-  String? threadRootEventId;
-  String? threadLastEventId;
+  EventId? threadRootEventId;
+  EventId? threadLastEventId;
 
   CommandArgs({
     required this.msg,

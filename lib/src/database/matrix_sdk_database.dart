@@ -500,7 +500,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
-  Future<Event?> getEventById(String eventId, Room room) async {
+  Future<Event?> getEventById(EventId eventId, Room room) async {
     final raw = await _eventsBox.get(TupleKey(room.id, eventId).toString());
     if (raw == null) return null;
     return Event.fromJson(copyMap(raw), room);
@@ -1031,7 +1031,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
-  Future<void> removeEvent(String eventId, RoomId roomId) async {
+  Future<void> removeEvent(EventId eventId, RoomId roomId) async {
     await _eventsBox.delete(TupleKey(roomId, eventId).toString());
     final keys = await _timelineFragmentsBox.getAllKeys();
     for (final key in keys) {
@@ -1204,7 +1204,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
       // Is there a transaction id? Then delete the event with this id.
       if (!status.isError && !status.isSending && transactionId != null) {
-        await removeEvent(transactionId, roomId);
+        await removeEvent(EventId(transactionId), roomId);
       }
     }
 
@@ -1608,12 +1608,12 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
-  Future<List<String>> getEventIdList(
+  Future<List<EventId>> getEventIdList(
     Room room, {
     int start = 0,
     bool includeSending = false,
     int? limit,
-  }) => runBenchmarked<List<String>>('Get event id list', () async {
+  }) => runBenchmarked<List<EventId>>('Get event id list', () async {
     // Get the synced event IDs from the store
     final timelineKey = TupleKey(room.id, '').toString();
     final timelineEventIds = List<String>.from(
@@ -1639,7 +1639,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
       eventIds.removeRange(limit, eventIds.length);
     }
 
-    return eventIds;
+    return eventIds.map(EventId.new).toList();
   });
 
   @override

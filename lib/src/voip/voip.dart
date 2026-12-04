@@ -801,7 +801,7 @@ class VoIP {
 
     final membershipEventId = content
         .tryGetMap<String, String>('m.relates_to')
-        ?.tryGet<String>('event_id');
+        ?.tryGet<EventId>('event_id');
     final deviceId = content.tryGet<String>('device_id');
 
     if (membershipEventId == null || deviceId == null) {
@@ -879,7 +879,7 @@ class VoIP {
       );
       return;
     }
-    final redactedEventId = content.tryGet<String>('redacts');
+    final redactedEventId = content.tryGet<EventId>('redacts');
 
     if (redactedEventId == null) {
       Logs().v(

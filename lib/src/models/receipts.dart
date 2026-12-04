@@ -49,7 +49,7 @@ class ReceiptData {
 }
 
 class ReceiptEventContent {
-  Map<String, Map<ReceiptType, Map<String, ReceiptData>>> receipts;
+  Map<EventId, Map<ReceiptType, Map<String, ReceiptData>>> receipts;
   ReceiptEventContent(this.receipts);
 
   factory ReceiptEventContent.fromJson(Map<String, dynamic> json) {
@@ -81,7 +81,7 @@ class ReceiptEventContent {
     //   }
     // }
 
-    final receipts = <String, Map<ReceiptType, Map<String, ReceiptData>>>{};
+    final receipts = <EventId, Map<ReceiptType, Map<String, ReceiptData>>>{};
     for (final eventIdEntry in json.entries) {
       final eventId = eventIdEntry.key;
       final contentForEventId = eventIdEntry.value;
@@ -110,7 +110,7 @@ class ReceiptEventContent {
           final threadId = receiptContent['thread_id'];
 
           if (ts is int && (threadId == null || threadId is String)) {
-            ((receipts[eventId] ??= {})[receiptType] ??= {})[userId] =
+            ((receipts[EventId(eventId)] ??= {})[receiptType] ??= {})[userId] =
                 ReceiptData(ts, threadId: threadId);
           }
         }
@@ -122,7 +122,7 @@ class ReceiptEventContent {
 }
 
 class LatestReceiptStateData {
-  String eventId;
+  EventId eventId;
   int ts;
 
   DateTime get timestamp => DateTime.fromMillisecondsSinceEpoch(ts);

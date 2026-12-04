@@ -102,7 +102,7 @@ extension FamedlyCallMemberEventsExtension on Room {
 
   /// passing no `CallMembership` removes it from the state event.
   /// Returns the event ID of the new membership state event.
-  Future<String?> updateFamedlyCallMemberStateEvent(
+  Future<EventId?> updateFamedlyCallMemberStateEvent(
     CallMembership callMembership,
   ) async {
     final ownMemberships = getCallMembershipsForUser(
@@ -180,7 +180,7 @@ extension FamedlyCallMemberEventsExtension on Room {
 
     try {
       await client.manageDelayedEvent(
-        canceller.delayedEventId,
+        canceller.delayId,
         DelayedEventAction.cancel,
       );
     } catch (e, s) {
@@ -193,7 +193,7 @@ extension FamedlyCallMemberEventsExtension on Room {
     voip.delayedEventCancellers.remove('$id|$groupCallId|$scope');
   }
 
-  Future<String?> setFamedlyCallMemberEvent(
+  Future<EventId?> setFamedlyCallMemberEvent(
     Map<String, List> newContent,
     VoIP voip,
     String groupCallId, {
@@ -240,7 +240,7 @@ extension FamedlyCallMemberEventsExtension on Room {
           // have its restart timer stopped and be removed from the map here.
           final matchingEntry = voip.delayedEventCancellers.entries
               .firstWhereOrNull(
-                (e) => e.value.delayedEventId == toCancelEvent.delayId,
+                (e) => e.value.delayId == toCancelEvent.delayId,
               );
 
           if (matchingEntry != null) {
@@ -283,7 +283,7 @@ extension FamedlyCallMemberEventsExtension on Room {
           };
         }
 
-        final delayedLeaveEventId = await client.setRoomStateWithKeyWithDelay(
+        final leaveDelayId = await client.setRoomStateWithKeyWithDelay(
           id,
           EventTypes.GroupCallMember,
           stateKey,
@@ -299,7 +299,7 @@ extension FamedlyCallMemberEventsExtension on Room {
             );
             try {
               await client.manageDelayedEvent(
-                delayedLeaveEventId,
+                leaveDelayId,
                 DelayedEventAction.restart,
               );
             } on MatrixException catch (e, s) {
@@ -307,13 +307,13 @@ extension FamedlyCallMemberEventsExtension on Room {
                 // The delayed event no longer exists on the server (already
                 // sent or cancelled elsewhere), restarting it is futile.
                 Logs().w(
-                  '[_restartDelayedLeaveEventTimer] delayed event $delayedLeaveEventId gone, stopping heartbeat',
+                  '[_restartDelayedLeaveEventTimer] delayed event $leaveDelayId gone, stopping heartbeat',
                   e,
                 );
                 timer.cancel();
                 final canceller =
                     voip.delayedEventCancellers['$id|$groupCallId|$scope'];
-                if (canceller?.delayedEventId == delayedLeaveEventId) {
+                if (canceller?.delayId == leaveDelayId) {
                   voip.delayedEventCancellers.remove('$id|$groupCallId|$scope');
                 }
               } else {
@@ -336,16 +336,18 @@ extension FamedlyCallMemberEventsExtension on Room {
 
         voip.delayedEventCancellers['$id|$groupCallId|$scope'] =
             DelayedEventCanceller(
-              delayedEventId: delayedLeaveEventId,
+              delayId: leaveDelayId,
               restartTimer: restartDelayedLeaveEventTimer,
             );
       }
 
-      return await client.setRoomStateWithKey(
-        id,
-        EventTypes.GroupCallMember,
-        stateKey,
-        newContent,
+      return EventId(
+        await client.setRoomStateWithKey(
+          id,
+          EventTypes.GroupCallMember,
+          stateKey,
+          newContent,
+        ),
       );
     } else {
       throw MatrixSDKVoipException('''
@@ -379,7 +381,7 @@ extension FamedlyCallMemberEventsExtension on Room {
     Map<String, Object?> content,
     String senderId,
     RoomId roomId,
-    String? eventId,
+    EventId? eventId,
     VoIP voip,
   ) {
     final mems = content.tryGetList<Map>('memberships');

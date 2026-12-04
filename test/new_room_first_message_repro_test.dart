@@ -161,7 +161,7 @@ void main() {
           content: {'membership': membership},
           senderId: userId,
           stateKey: userId,
-          eventId: '\$member_${userId.hashCode}_$ts',
+          eventId: EventId('\$member_${userId.hashCode}_$ts'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(ts),
         );
 
@@ -182,7 +182,7 @@ void main() {
             content: {'creator': client.userID},
             senderId: client.userID!,
             stateKey: '',
-            eventId: '\$create_1',
+            eventId: EventId('\$create_1'),
             originServerTs: DateTime.fromMillisecondsSinceEpoch(100),
           ),
           memberEvent(client.userID!, 'join', 101),
@@ -191,7 +191,7 @@ void main() {
             content: {},
             senderId: client.userID!,
             stateKey: '',
-            eventId: '\$pl_1',
+            eventId: EventId('\$pl_1'),
             originServerTs: DateTime.fromMillisecondsSinceEpoch(102),
           ),
           MatrixEvent(
@@ -199,7 +199,7 @@ void main() {
             content: {'algorithm': AlgorithmTypes.megolmV1AesSha2},
             senderId: client.userID!,
             stateKey: '',
-            eventId: '\$enc_1',
+            eventId: EventId('\$enc_1'),
             originServerTs: DateTime.fromMillisecondsSinceEpoch(103),
           ),
           for (final userId in invited)
@@ -208,7 +208,7 @@ void main() {
               content: {'membership': 'invite'},
               senderId: client.userID!,
               stateKey: userId,
-              eventId: '\$invite_${userId.hashCode}',
+              eventId: EventId('\$invite_${userId.hashCode}'),
               originServerTs: DateTime.fromMillisecondsSinceEpoch(104),
             ),
         ],
@@ -424,7 +424,7 @@ void main() {
                         type: 'm.room.message',
                         content: {'msgtype': 'm.text', 'body': 'hi'},
                         senderId: dave.userId,
-                        eventId: '\$hi_$roomCounter',
+                        eventId: EventId('\$hi_$roomCounter'),
                         originServerTs: DateTime.fromMillisecondsSinceEpoch(
                           201,
                         ),
@@ -669,7 +669,7 @@ void main() {
                         content: {'membership': 'invite'},
                         senderId: client.userID!,
                         stateKey: erin.userId,
-                        eventId: '\$invite_erin_$roomCounter',
+                        eventId: EventId('\$invite_erin_$roomCounter'),
                         originServerTs: DateTime.fromMillisecondsSinceEpoch(
                           200,
                         ),

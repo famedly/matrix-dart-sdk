@@ -2,9 +2,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import '../../matrix_api_lite/model/event_id.dart';
+
 class FileSendRequestCredentials {
-  final String? inReplyTo;
-  final String? editEventId;
+  final EventId? inReplyTo;
+  final EventId? editEventId;
   final int? shrinkImageMaxDimension;
   final Map<String, dynamic>? extraContent;
 

@@ -351,7 +351,7 @@ class KeyVerification {
   Future<void> handlePayload(
     String type,
     Map<String, dynamic> payload, [
-    String? eventId,
+    EventId? eventId,
   ]) async {
     if (isDone) {
       return; // no need to do anything with already canceled requests

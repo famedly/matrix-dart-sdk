@@ -202,7 +202,7 @@ void main() {
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'newevent',
+                      eventId: EventId('newevent'),
                       originServerTs: DateTime.utc(1969),
                     ),
                   ],
@@ -235,7 +235,7 @@ void main() {
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'newevent',
+                      eventId: EventId('newevent'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -270,7 +270,7 @@ void main() {
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'callerInviteEvent',
+                      eventId: EventId('callerInviteEvent'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -310,7 +310,7 @@ void main() {
                         ],
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'callerCallCandidatesEvent',
+                      eventId: EventId('callerCallCandidatesEvent'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -374,7 +374,7 @@ void main() {
                         'selected_party_id': 'GHTYAJCE',
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'callerSelectAnswerEvent',
+                      eventId: EventId('callerSelectAnswerEvent'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -422,7 +422,7 @@ void main() {
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'callerInviteEvent',
+                      eventId: EventId('callerInviteEvent'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -462,7 +462,7 @@ void main() {
                         ],
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'callerCallCandidatesEvent',
+                      eventId: EventId('callerCallCandidatesEvent'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -505,7 +505,7 @@ void main() {
                             'not_us', // selected some other device for answer
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'callerSelectAnswerEvent',
+                      eventId: EventId('callerSelectAnswerEvent'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -542,7 +542,7 @@ void main() {
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'callerInviteEvent',
+                      eventId: EventId('callerInviteEvent'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -582,7 +582,7 @@ void main() {
                         ],
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'callerCallCandidatesEvent',
+                      eventId: EventId('callerCallCandidatesEvent'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -638,7 +638,7 @@ void main() {
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'callerInviteEvent',
+                      eventId: EventId('callerInviteEvent'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -684,7 +684,7 @@ void main() {
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'callerInviteEvent',
+                      eventId: EventId('callerInviteEvent'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -721,7 +721,7 @@ void main() {
             ],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'asdfasdf',
+          eventId: EventId('asdfasdf'),
           senderId: '@test1:example.com',
           originServerTs: DateTime.now().add(Duration(hours: 12)),
           room: room,
@@ -745,7 +745,7 @@ void main() {
             ],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'asdfasdf',
+          eventId: EventId('asdfasdf'),
           senderId: '@test2:example.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -769,7 +769,7 @@ void main() {
             ],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'asdfasdf',
+          eventId: EventId('asdfasdf'),
           senderId: '@test2.0:example.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -795,7 +795,7 @@ void main() {
             ],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'asdfasdf',
+          eventId: EventId('asdfasdf'),
           senderId: '@test3:example.com',
           originServerTs: DateTime.now().subtract(Duration(hours: 1)),
           room: room,
@@ -843,7 +843,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.power_levels',
           room: room,
-          eventId: '123a',
+          eventId: EventId('123a'),
           content: {
             'events': {EventTypes.GroupCallMember: 100},
             'state_default': 50,
@@ -861,7 +861,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.power_levels',
           room: room,
-          eventId: '123a',
+          eventId: EventId('123a'),
           content: {
             'events': {EventTypes.GroupCallMember: 27},
             'state_default': 50,
@@ -880,7 +880,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.power_levels',
           room: room,
-          eventId: '123',
+          eventId: EventId('123'),
           content: {
             'state_default': 50,
             'users': {'@test:fakeServer.notExisting': 100},
@@ -902,7 +902,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.power_levels',
           room: room,
-          eventId: '123',
+          eventId: EventId('123'),
           content: {
             'state_default': 50,
             'users': {'@test:fakeServer.notExisting': 100},
@@ -924,7 +924,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.power_levels',
           room: room,
-          eventId: '123',
+          eventId: EventId('123'),
           content: {
             'state_default': 0,
             'users': {'@test:fakeServer.notExisting': 100},
@@ -943,7 +943,7 @@ void main() {
           senderId: '@test1:example.com',
           type: EventTypes.GroupCallMember,
           room: room,
-          eventId: '1234177',
+          eventId: EventId('1234177'),
           content: {
             'memberships': [
               CallMembership(
@@ -973,7 +973,7 @@ void main() {
           senderId: '@test2:example.com',
           type: EventTypes.GroupCallMember,
           room: room,
-          eventId: '1234177',
+          eventId: EventId('1234177'),
           content: {
             'memberships': [
               CallMembership(
@@ -1002,7 +1002,7 @@ void main() {
           senderId: '@test3:example.com',
           type: EventTypes.GroupCallMember,
           room: room,
-          eventId: '1231234124123',
+          eventId: EventId('1231234124123'),
           content: {
             'memberships': [
               CallMembership(
@@ -1077,7 +1077,7 @@ void main() {
           room.setState(
             Event(
               room: room,
-              eventId: 'local_mem_app_test',
+              eventId: EventId('local_mem_app_test'),
               originServerTs: DateTime.now(),
               type: EventTypes.GroupCallMember,
               content: {
@@ -1107,7 +1107,7 @@ void main() {
           room.setState(
             Event(
               room: room,
-              eventId: 'remote_mem_app_test',
+              eventId: EventId('remote_mem_app_test'),
               originServerTs: DateTime.now(),
               type: EventTypes.GroupCallMember,
               content: {
@@ -1171,7 +1171,7 @@ void main() {
             room.setState(
               Event(
                 room: room,
-                eventId: 'mem_$deviceId',
+                eventId: EventId('mem_$deviceId'),
                 originServerTs: DateTime.now(),
                 type: EventTypes.GroupCallMember,
                 content: {
@@ -1259,7 +1259,7 @@ void main() {
           // Simulate a delayed event canceller that was set up for this call
           voip.delayedEventCancellers['${room.id}|$callId|m.room'] =
               DelayedEventCanceller(
-                delayedEventId: 'fake_delayed_event_id',
+                delayId: 'fake_delayed_event_id',
                 restartTimer: Timer.periodic(
                   Duration(hours: 1),
                   (_) {}, // intentionally long; will be cancelled
@@ -1366,7 +1366,7 @@ void main() {
           room.setState(
             Event(
               room: room,
-              eventId: 'own_mem_before_upgrade',
+              eventId: EventId('own_mem_before_upgrade'),
               originServerTs: DateTime.now(),
               type: EventTypes.GroupCallMember,
               content: {
@@ -1435,7 +1435,7 @@ void main() {
           room.setState(
             Event(
               room: room,
-              eventId: 'mem_${userId}_${memberships.length}',
+              eventId: EventId('mem_${userId}_${memberships.length}'),
               originServerTs: DateTime.now(),
               type: EventTypes.GroupCallMember,
               content: {
@@ -1764,7 +1764,7 @@ void main() {
           final heartbeat = Timer.periodic(Duration(hours: 1), (_) {});
           voip.delayedEventCancellers['${room.id}|$callId|m.room'] =
               DelayedEventCanceller(
-                delayedEventId: 'pending_leave',
+                delayId: 'pending_leave',
                 restartTimer: heartbeat,
               );
 
@@ -2022,7 +2022,7 @@ void main() {
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'outgoingCallInviteEvent',
+                      eventId: EventId('outgoingCallInviteEvent'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -2082,7 +2082,7 @@ void main() {
           Event(
             content: {'memberships': []},
             type: EventTypes.GroupCallMember,
-            eventId: 'member-state-update',
+            eventId: EventId('member-state-update'),
             senderId: '@alice:example.com',
             originServerTs: DateTime.now(),
             room: room,

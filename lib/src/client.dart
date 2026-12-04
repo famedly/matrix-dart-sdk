@@ -1965,7 +1965,7 @@ class Client extends MatrixApi {
   @Deprecated('This is not in use anywhere anymore')
   final CachedStreamController<Event> onGroupMember = CachedStreamController();
 
-  final CachedStreamController<String> onCancelSendEvent =
+  final CachedStreamController<EventId> onCancelSendEvent =
       CachedStreamController();
 
   /// When a state in a room has been updated this will return the room ID
@@ -2032,7 +2032,7 @@ class Client extends MatrixApi {
       if (roomName != null) {
         room.setState(
           Event(
-            eventId: 'TEMP',
+            eventId: const EventId('TEMP'),
             stateKey: '',
             type: EventTypes.RoomName,
             content: {'name': roomName},
@@ -2045,7 +2045,7 @@ class Client extends MatrixApi {
       if (roomAlias != null) {
         room.setState(
           Event(
-            eventId: 'TEMP',
+            eventId: const EventId('TEMP'),
             stateKey: '',
             type: EventTypes.RoomCanonicalAlias,
             content: {'alias': roomAlias},
@@ -3023,7 +3023,7 @@ class Client extends MatrixApi {
           type: EventTypes.refreshingLastEvent,
           content: {'body': 'Refreshing last event...'},
           room: room,
-          eventId: generateUniqueTransactionId(),
+          eventId: EventId(generateUniqueTransactionId()),
           senderId: userID!,
         );
         runInRoot(room.refreshLastEvent);
@@ -3208,7 +3208,7 @@ class Client extends MatrixApi {
         onNotification.add(
           Event(
             type: event.type,
-            eventId: 'invite_for_${room.id}',
+            eventId: EventId('invite_for_${room.id}'),
             senderId: event.senderId,
             originServerTs: DateTime.now(),
             stateKey: event.stateKey,

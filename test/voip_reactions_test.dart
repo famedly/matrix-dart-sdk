@@ -49,7 +49,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'membership_event_reactions',
+        eventId: EventId('membership_event_reactions'),
       );
 
       // Set up the room state with the membership
@@ -59,7 +59,7 @@ void main() {
             'memberships': [membership.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'membership_event_reactions',
+          eventId: EventId('membership_event_reactions'),
           senderId: '@alice:testing.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -110,7 +110,7 @@ void main() {
                         },
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'hand_raise_reaction',
+                      eventId: EventId('hand_raise_reaction'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -149,7 +149,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'membership_event_redaction',
+        eventId: EventId('membership_event_redaction'),
       );
 
       // Set up the room state with the membership
@@ -159,7 +159,7 @@ void main() {
             'memberships': [membership.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'membership_event_redaction',
+          eventId: EventId('membership_event_redaction'),
           senderId: '@alice:testing.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -210,7 +210,7 @@ void main() {
                         },
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'hand_raise_to_redact',
+                      eventId: EventId('hand_raise_to_redact'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -243,7 +243,7 @@ void main() {
                         'reason': 'Hand lowered',
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'redaction_event',
+                      eventId: EventId('redaction_event'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -288,7 +288,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'membership_event_direct',
+        eventId: EventId('membership_event_direct'),
       );
 
       room.setState(
@@ -297,7 +297,7 @@ void main() {
             'memberships': [membership.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'membership_event_direct',
+          eventId: EventId('membership_event_direct'),
           senderId: '@alice:testing.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -344,7 +344,7 @@ void main() {
                         },
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'direct_call_reaction',
+                      eventId: EventId('direct_call_reaction'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -376,7 +376,7 @@ void main() {
                         'scope': 'm.room',
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'direct_call_redaction',
+                      eventId: EventId('direct_call_redaction'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -417,7 +417,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'membership_event_1',
+        eventId: EventId('membership_event_1'),
       );
 
       final membership2 = CallMembership(
@@ -431,7 +431,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'membership_event_2',
+        eventId: EventId('membership_event_2'),
       );
 
       // Set up the room state with both memberships
@@ -441,7 +441,7 @@ void main() {
             'memberships': [membership1.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'membership_event_1',
+          eventId: EventId('membership_event_1'),
           senderId: '@user1:testing.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -455,7 +455,7 @@ void main() {
             'memberships': [membership2.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'membership_event_2',
+          eventId: EventId('membership_event_2'),
           senderId: '@user2:testing.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -510,7 +510,7 @@ void main() {
                         },
                       },
                       senderId: '@user1:testing.com',
-                      eventId: 'hand_raise_user1',
+                      eventId: EventId('hand_raise_user1'),
                       originServerTs: DateTime.now(),
                     ),
                     MatrixEvent(
@@ -527,7 +527,7 @@ void main() {
                         },
                       },
                       senderId: '@user2:testing.com',
-                      eventId: 'hand_raise_user2',
+                      eventId: EventId('hand_raise_user2'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -572,7 +572,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'my_membership_event',
+        eventId: EventId('my_membership_event'),
       );
 
       // Set up the room state with the membership
@@ -582,7 +582,7 @@ void main() {
             'memberships': [membership.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'my_membership_event',
+          eventId: EventId('my_membership_event'),
           senderId: matrix.userID!,
           originServerTs: DateTime.now(),
           room: room,
@@ -636,7 +636,7 @@ void main() {
                         },
                       },
                       senderId: matrix.userID!,
-                      eventId: 'my_hand_raise',
+                      eventId: EventId('my_hand_raise'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -675,7 +675,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'send_membership_event',
+        eventId: EventId('send_membership_event'),
       );
 
       // Set up the room state with the membership
@@ -685,7 +685,7 @@ void main() {
             'memberships': [membership.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'send_membership_event',
+          eventId: EventId('send_membership_event'),
           senderId: matrix.userID!,
           originServerTs: DateTime.now(),
           room: room,
@@ -713,7 +713,7 @@ void main() {
       expect(eventId, isNotNull); // Expected with updated fake client
 
       // Test removing a reaction (will also fail with fake client)
-      await groupCall.removeReactionEvent(eventId: 'fake_reaction_id');
+      await groupCall.removeReactionEvent(eventId: EventId('fake_reaction_id'));
 
       // The test passes if we reach here without crashing
       expect(true, true);
@@ -732,7 +732,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'current_user_membership',
+        eventId: EventId('current_user_membership'),
       );
 
       final otherUserMembership = CallMembership(
@@ -746,7 +746,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'other_user_membership',
+        eventId: EventId('other_user_membership'),
       );
 
       // Set up the room state with both memberships
@@ -756,7 +756,7 @@ void main() {
             'memberships': [currentUserMembership.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'current_user_membership',
+          eventId: EventId('current_user_membership'),
           senderId: matrix.userID!,
           originServerTs: DateTime.now(),
           room: room,
@@ -770,7 +770,7 @@ void main() {
             'memberships': [otherUserMembership.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'other_user_membership',
+          eventId: EventId('other_user_membership'),
           senderId: '@other:testing.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -812,7 +812,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'membership_event_invalid_reactions',
+        eventId: EventId('membership_event_invalid_reactions'),
       );
 
       // Set up the room state with the membership
@@ -822,7 +822,7 @@ void main() {
             'memberships': [membership.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'membership_event_invalid_reactions',
+          eventId: EventId('membership_event_invalid_reactions'),
           senderId: '@alice:testing.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -874,7 +874,7 @@ void main() {
                         // Missing m.relates_to
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'invalid_reaction_1',
+                      eventId: EventId('invalid_reaction_1'),
                       originServerTs: DateTime.now(),
                     ),
                     // Missing key in content
@@ -892,7 +892,7 @@ void main() {
                         },
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'invalid_reaction_2',
+                      eventId: EventId('invalid_reaction_2'),
                       originServerTs: DateTime.now(),
                     ),
                     // Missing device_id
@@ -910,7 +910,7 @@ void main() {
                         },
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'invalid_reaction_3',
+                      eventId: EventId('invalid_reaction_3'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -943,7 +943,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'membership_event_invalid_redactions',
+        eventId: EventId('membership_event_invalid_redactions'),
       );
 
       // Set up the room state with the membership
@@ -953,7 +953,7 @@ void main() {
             'memberships': [membership.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'membership_event_invalid_redactions',
+          eventId: EventId('membership_event_invalid_redactions'),
           senderId: '@alice:testing.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -1001,7 +1001,7 @@ void main() {
                         'reason': 'Hand lowered',
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'invalid_redaction_1',
+                      eventId: EventId('invalid_redaction_1'),
                       originServerTs: DateTime.now(),
                     ),
                     // Empty content
@@ -1009,7 +1009,7 @@ void main() {
                       type: EventTypes.Redaction,
                       content: {},
                       senderId: '@alice:testing.com',
-                      eventId: 'invalid_redaction_2',
+                      eventId: EventId('invalid_redaction_2'),
                       originServerTs: DateTime.now(),
                     ),
                     // Belongs to another scope than the call it names
@@ -1023,7 +1023,7 @@ void main() {
                         'scope': 'm.user',
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'invalid_redaction_3',
+                      eventId: EventId('invalid_redaction_3'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -1056,7 +1056,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'membership_event_emoji_variety',
+        eventId: EventId('membership_event_emoji_variety'),
       );
 
       // Set up the room state with the membership
@@ -1066,7 +1066,7 @@ void main() {
             'memberships': [membership.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'membership_event_emoji_variety',
+          eventId: EventId('membership_event_emoji_variety'),
           senderId: '@alice:testing.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -1123,7 +1123,7 @@ void main() {
                           },
                         },
                         senderId: '@alice:testing.com',
-                        eventId: 'emoji_reaction_$i',
+                        eventId: EventId('emoji_reaction_$i'),
                         originServerTs: DateTime.now(),
                       ),
                     ],
@@ -1172,7 +1172,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'membership_event_ephemeral_permanent',
+        eventId: EventId('membership_event_ephemeral_permanent'),
       );
 
       // Set up the room state with the membership
@@ -1182,7 +1182,7 @@ void main() {
             'memberships': [membership.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'membership_event_ephemeral_permanent',
+          eventId: EventId('membership_event_ephemeral_permanent'),
           senderId: '@alice:testing.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -1237,7 +1237,7 @@ void main() {
                         },
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'ephemeral_reaction',
+                      eventId: EventId('ephemeral_reaction'),
                       originServerTs: DateTime.now(),
                     ),
                     // Permanent reaction
@@ -1255,7 +1255,7 @@ void main() {
                         },
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'permanent_reaction',
+                      eventId: EventId('permanent_reaction'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -1305,7 +1305,7 @@ void main() {
         roomId: room.id,
         membershipId: voip.currentSessionId,
         voip: voip,
-        eventId: 'membership_event_ephemeral_timeout',
+        eventId: EventId('membership_event_ephemeral_timeout'),
       );
 
       // Set up the room state with the membership
@@ -1315,7 +1315,7 @@ void main() {
             'memberships': [membership.toJson()],
           },
           type: EventTypes.GroupCallMember,
-          eventId: 'membership_event_ephemeral_timeout',
+          eventId: EventId('membership_event_ephemeral_timeout'),
           senderId: '@alice:testing.com',
           originServerTs: DateTime.now(),
           room: room,
@@ -1372,7 +1372,7 @@ void main() {
                         },
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'old_ephemeral_reaction',
+                      eventId: EventId('old_ephemeral_reaction'),
                       originServerTs: oldTimestamp,
                     ),
                     // Recent ephemeral reaction (should be processed)
@@ -1390,7 +1390,7 @@ void main() {
                         },
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'recent_ephemeral_reaction',
+                      eventId: EventId('recent_ephemeral_reaction'),
                       originServerTs: DateTime.now(),
                     ),
                     // Old permanent reaction (should still be processed)
@@ -1408,7 +1408,7 @@ void main() {
                         },
                       },
                       senderId: '@alice:testing.com',
-                      eventId: 'old_permanent_reaction',
+                      eventId: EventId('old_permanent_reaction'),
                       originServerTs: oldTimestamp,
                     ),
                   ],
@@ -1474,7 +1474,7 @@ void main() {
           roomId: room.id,
           membershipId: voip.currentSessionId,
           voip: voip,
-          eventId: 'send_emojis_membership_event',
+          eventId: EventId('send_emojis_membership_event'),
         );
 
         // Set up the room state with the membership
@@ -1484,7 +1484,7 @@ void main() {
               'memberships': [membership.toJson()],
             },
             type: EventTypes.GroupCallMember,
-            eventId: 'send_emojis_membership_event',
+            eventId: EventId('send_emojis_membership_event'),
             senderId: matrix.userID!,
             originServerTs: DateTime.now(),
             room: room,
@@ -1526,8 +1526,8 @@ void main() {
         }
 
         // Test removing reactions (will work with fake client)
-        await room.redactEvent('fake_reaction_id_1');
-        await room.redactEvent('fake_reaction_id_2');
+        await room.redactEvent(EventId('fake_reaction_id_1'));
+        await room.redactEvent(EventId('fake_reaction_id_2'));
 
         // The test passes if we reach here without crashing
         expect(true, true);

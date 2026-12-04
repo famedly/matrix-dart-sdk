@@ -653,16 +653,16 @@ void main() {
         }, room),
       );
       await waitForCount(1);
-      var event = await timeline.getEventById('abc');
+      var event = await timeline.getEventById(EventId('abc'));
       expect(event?.content, {'msgtype': 'm.text', 'body': 'Testcase'});
 
-      event = await timeline.getEventById('not_found');
+      event = await timeline.getEventById(EventId('not_found'));
       expect(event, null);
 
-      event = await timeline.getEventById('unencrypted_event');
+      event = await timeline.getEventById(EventId('unencrypted_event'));
       expect(event?.body, 'This is an example text message');
 
-      event = await timeline.getEventById('encrypted_event');
+      event = await timeline.getEventById(EventId('encrypted_event'));
       // the event is invalid but should have traces of attempting to decrypt
       expect(event?.messageType, MessageTypes.BadEncrypted);
     });
@@ -1099,7 +1099,7 @@ void main() {
               .body,
           'edit 11',
         );
-        final eventWithEdits = await timeline.getEventById('22');
+        final eventWithEdits = await timeline.getEventById(EventId('22'));
         await eventWithEdits!.redactEvent(redactAllEdits: true);
       },
     );

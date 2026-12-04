@@ -1487,7 +1487,7 @@ class CallSession {
   /// [invitee] The user ID of the person who is being invited. Invites without an invitee field are defined to be
   /// intended for any member of the room other than the sender of the event.
   /// [party_id] The party ID for call, Can be set to client.deviceId.
-  Future<String?> sendInviteToCall(
+  Future<EventId?> sendInviteToCall(
     Room room,
     String callId,
     int lifetime,
@@ -1532,7 +1532,7 @@ class CallSession {
   /// [version] is the version of the VoIP specification this message adheres to. This specification is version 1.
   /// [party_id] The party ID for call, Can be set to client.deviceId.
   /// [selected_party_id] The party ID for the selected answer.
-  Future<String?> sendSelectCallAnswer(
+  Future<EventId?> sendSelectCallAnswer(
     Room room,
     String callId,
     String party_id,
@@ -1562,7 +1562,7 @@ class CallSession {
   /// [callId] is a unique identifier for the call.
   /// [version] is the version of the VoIP specification this message adheres to. This specification is version 1.
   /// [party_id] The party ID for call, Can be set to client.deviceId.
-  Future<String?> sendCallReject(
+  Future<EventId?> sendCallReject(
     Room room,
     String callId,
     String party_id, {
@@ -1589,7 +1589,7 @@ class CallSession {
   /// [callId] is a unique identifier for the call.
   /// [version] is the version of the VoIP specification this message adheres to. This specification is version 1.
   /// [party_id] The party ID for call, Can be set to client.deviceId.
-  Future<String?> sendCallNegotiate(
+  Future<EventId?> sendCallNegotiate(
     Room room,
     String callId,
     int lifetime,
@@ -1641,7 +1641,7 @@ class CallSession {
   ///       }
   ///   ],
   /// ```
-  Future<String?> sendCallCandidates(
+  Future<EventId?> sendCallCandidates(
     Room room,
     String callId,
     String party_id,
@@ -1672,7 +1672,7 @@ class CallSession {
   /// [type] The type of session description. Must be 'answer'.
   /// [sdp] The SDP text of the session description.
   /// [party_id] The party ID for call, Can be set to client.deviceId.
-  Future<String?> sendAnswerCall(
+  Future<EventId?> sendAnswerCall(
     Room room,
     String callId,
     String sdp,
@@ -1704,7 +1704,7 @@ class CallSession {
   /// [callId] The ID of the call this event relates to.
   /// [version] is the version of the VoIP specification this message adheres to. This specification is version 1.
   /// [party_id] The party ID for call, Can be set to client.deviceId.
-  Future<String?> sendHangupCall(
+  Future<EventId?> sendHangupCall(
     Room room,
     String callId,
     String party_id,
@@ -1741,7 +1741,7 @@ class CallSession {
   /// [version] is the version of the VoIP specification this message adheres to. This specification is version 1.
   /// [party_id] The party ID for call, Can be set to client.deviceId.
   /// [metadata] The sdp_stream_metadata object.
-  Future<String?> sendSDPStreamMetadataChanged(
+  Future<EventId?> sendSDPStreamMetadataChanged(
     Room room,
     String callId,
     String party_id,
@@ -1772,7 +1772,7 @@ class CallSession {
   /// [version] is the version of the VoIP specification this message adheres to. This specification is version 1.
   /// [party_id] The party ID for call, Can be set to client.deviceId.
   /// [callReplaces] transfer info
-  Future<String?> sendCallReplaces(
+  Future<EventId?> sendCallReplaces(
     Room room,
     String callId,
     String party_id,
@@ -1803,7 +1803,7 @@ class CallSession {
   /// [version] is the version of the VoIP specification this message adheres to. This specification is version 1.
   /// [party_id] The party ID for call, Can be set to client.deviceId.
   /// [assertedIdentity] the asserted identity
-  Future<String?> sendAssertedIdentity(
+  Future<EventId?> sendAssertedIdentity(
     Room room,
     String callId,
     String party_id,
@@ -1828,7 +1828,7 @@ class CallSession {
     );
   }
 
-  Future<String?> _sendContent(
+  Future<EventId?> _sendContent(
     Room room,
     String type,
     Map<String, Object> content, {
@@ -1869,7 +1869,7 @@ class CallSession {
           remoteUserId!: {remoteDeviceId!: data},
         });
       }
-      return '';
+      return null;
     } else {
       final sendMessageContent = mustEncrypt
           ? await client.encryption!.encryptGroupMessagePayload(
@@ -1878,13 +1878,15 @@ class CallSession {
               type: type,
             )
           : content;
-      return await client.sendMessage(
-        room.id,
-        sendMessageContent.containsKey('ciphertext')
-            ? EventTypes.Encrypted
-            : type,
-        txid,
-        sendMessageContent,
+      return EventId(
+        await client.sendMessage(
+          room.id,
+          sendMessageContent.containsKey('ciphertext')
+              ? EventTypes.Encrypted
+              : type,
+          txid,
+          sendMessageContent,
+        ),
       );
     }
   }

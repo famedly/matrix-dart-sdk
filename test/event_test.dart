@@ -2423,7 +2423,7 @@ void main() async {
       final client = await getClient();
       final event = Event(
         room: client.rooms.first,
-        eventId: 'test',
+        eventId: EventId('test'),
         originServerTs: DateTime.now(),
         senderId: client.userID!,
         content: {
@@ -2819,7 +2819,7 @@ void main() async {
       expect(event.relationshipType, RelationshipTypes.thread);
       expect(event.relationshipEventId, '\$root');
       final targetEvent = Event(
-        eventId: '\$target',
+        eventId: EventId('\$target'),
         senderId: '@example:example.org',
         type: 'm.room.message',
         content: {'msgtype': 'text', 'body': 'Hello world'},

@@ -201,7 +201,7 @@ void main() {
         fragmented: false,
         onChange: (i) => expect(i, lessThan(live.events.length)),
       );
-      await live.fetchAggregatedEvents('task_5', stateRel);
+      await live.fetchAggregatedEvents(EventId('task_5'), stateRel);
       push(state('state_3', 'task_1', 'done', 5000));
       push({
         ...state('txid_2', 'task_1', 'done', 3000),
@@ -214,7 +214,7 @@ void main() {
 
       push(redaction('state_3'));
       push(redaction('state_5'));
-      client.onCancelSendEvent.add('txid_2');
+      client.onCancelSendEvent.add(EventId('txid_2'));
       await pumpEventQueue();
 
       expect(fragmented.aggregatedEvents['task_1']![stateRel], isEmpty);
@@ -259,13 +259,13 @@ void main() {
       final t = timeline([task('task_1', 1000)]);
 
       await Future.wait([
-        t.fetchAggregatedEvents('task_1', stateRel),
-        t.fetchAggregatedEvents('task_1', stateRel),
+        t.fetchAggregatedEvents(EventId('task_1'), stateRel),
+        t.fetchAggregatedEvents(EventId('task_1'), stateRel),
       ]);
       expect(t.aggregatedEvents['task_1'], isNull);
 
       fail = false;
-      await t.fetchAggregatedEvents('task_1', stateRel);
+      await t.fetchAggregatedEvents(EventId('task_1'), stateRel);
       expect(relIds(t, 'task_1'), {'state_1'});
     });
 
@@ -299,7 +299,7 @@ void main() {
               'can_request_session': true,
             },
             room: encryptedRoom,
-            eventId: 'state_enc',
+            eventId: EventId('state_enc'),
             senderId: client.userID!,
             originServerTs: DateTime.now(),
           ),

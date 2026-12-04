@@ -22,7 +22,7 @@ class Timeline {
   List<Event> get events => chunk.events;
 
   /// Map of event ID to map of type to set of aggregated events
-  final Map<String, Map<String, Set<Event>>> aggregatedEvents = {};
+  final Map<EventId, Map<String, Set<Event>>> aggregatedEvents = {};
 
   final void Function()? onUpdate;
   final void Function(int index)? onChange;
@@ -55,7 +55,7 @@ class Timeline {
   /// Searches for the event in this timeline. If not
   /// found, requests from the server. Requested events
   /// are cached.
-  Future<Event?> getEventById(String id) async {
+  Future<Event?> getEventById(EventId id) async {
     for (final event in events) {
       if (event.eventId == id) return event;
     }
@@ -371,7 +371,7 @@ class Timeline {
     }
   }
 
-  void _cleanUpCancelledEvent(String eventId) {
+  void _cleanUpCancelledEvent(EventId eventId) {
     final i = _findEvent(event_id: eventId);
     if (i < events.length) {
       removeAggregatedEvent(events[i]);
@@ -484,7 +484,7 @@ class Timeline {
   }
 
   /// Set the read marker to the last synced event in this timeline.
-  Future<void> setReadMarker({String? eventId, bool? public}) async {
+  Future<void> setReadMarker({EventId? eventId, bool? public}) async {
     eventId ??= events
         .firstWhereOrNull((event) => event.status.isSynced)
         ?.eventId;
@@ -564,11 +564,11 @@ class Timeline {
     }
   }
 
-  Event? _findAggregatedEvent(String eventId) {
+  Event? _findAggregatedEvent(String eventOrTransactionId) {
     for (final relations in aggregatedEvents.values) {
       for (final set in relations.values) {
         final event = set.firstWhereOrNull(
-          (e) => e.matchesEventOrTransactionId(eventId),
+          (e) => e.matchesEventOrTransactionId(eventOrTransactionId),
         );
         if (event != null) return event;
       }
@@ -625,7 +625,7 @@ class Timeline {
   Future<void> fetchMissingRelations(Iterable<Event> events) async {
     final relations = room.client.fragmentedTimelineRelations;
     final relTypes = relations.values.expand((types) => types).toSet();
-    final requests = <(String, String)>{};
+    final requests = <(EventId, String)>{};
     for (final event in events.where((e) => e.status.isSynced)) {
       for (final relType in relations[event.type] ?? const <String>{}) {
         requests.add((event.eventId, relType));
@@ -650,7 +650,7 @@ class Timeline {
   /// Skips if this relation has already been fetched. Concurrent calls for the
   /// same relation are coalesced into a single request.
   Future<void> fetchAggregatedEvents(
-    String eventId,
+    EventId eventId,
     String relType, {
     String? eventType,
   }) async {
@@ -668,7 +668,7 @@ class Timeline {
   }
 
   Future<void> _doFetchAggregatedEvents(
-    String eventId,
+    EventId eventId,
     String relType, {
     String? eventType,
   }) async {
@@ -822,7 +822,7 @@ class Timeline {
     String? searchTerm,
     int requestHistoryCount = 100,
     int maxHistoryRequests = 10,
-    String? sinceEventId,
+    EventId? sinceEventId,
     int? limit,
     bool Function(Event)? searchFunc,
   }) => startSearch(
@@ -849,7 +849,7 @@ class Timeline {
     int requestHistoryCount = 100,
     int maxHistoryRequests = 10,
     String? prevBatch,
-    @Deprecated('Use [prevBatch] instead.') String? sinceEventId,
+    @Deprecated('Use [prevBatch] instead.') EventId? sinceEventId,
     int? limit,
     bool Function(Event)? searchFunc,
   }) async* {

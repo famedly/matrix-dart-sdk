@@ -40,7 +40,7 @@ void main() {
         EventUpdateType.timeline,
         client,
       );
-      var event = await database.getEventById('\$event-1', room);
+      var event = await database.getEventById(EventId('\$event-1'), room);
       expect(event?.eventId, '\$event-1');
 
       // insert a transaction id
@@ -57,7 +57,7 @@ void main() {
         EventUpdateType.timeline,
         client,
       );
-      event = await database.getEventById('transaction-1', room);
+      event = await database.getEventById(EventId('transaction-1'), room);
       expect(event?.eventId, 'transaction-1');
 
       await database.storeEventUpdate(
@@ -74,9 +74,9 @@ void main() {
         EventUpdateType.timeline,
         client,
       );
-      event = await database.getEventById('transaction-1', room);
+      event = await database.getEventById(EventId('transaction-1'), room);
       expect(event, null);
-      event = await database.getEventById('\$event-2', room);
+      event = await database.getEventById(EventId('\$event-2'), room);
 
       // insert a transaction id if the event id for it already exists
       await database.storeEventUpdate(
@@ -92,7 +92,7 @@ void main() {
         EventUpdateType.timeline,
         client,
       );
-      event = await database.getEventById('\$event-3', room);
+      event = await database.getEventById(EventId('\$event-3'), room);
       expect(event?.eventId, '\$event-3');
 
       await database.storeEventUpdate(
@@ -109,10 +109,10 @@ void main() {
         EventUpdateType.timeline,
         client,
       );
-      event = await database.getEventById('\$event-3', room);
+      event = await database.getEventById(EventId('\$event-3'), room);
       expect(event?.eventId, '\$event-3');
       expect(event?.status, EventStatus.sent);
-      event = await database.getEventById('transaction-2', room);
+      event = await database.getEventById(EventId('transaction-2'), room);
       expect(event, null);
 
       // insert transaction id and not update status
@@ -129,7 +129,7 @@ void main() {
         EventUpdateType.timeline,
         client,
       );
-      event = await database.getEventById('\$event-4', room);
+      event = await database.getEventById(EventId('\$event-4'), room);
       expect(event?.eventId, '\$event-4');
 
       await database.storeEventUpdate(
@@ -146,10 +146,10 @@ void main() {
         EventUpdateType.timeline,
         client,
       );
-      event = await database.getEventById('\$event-4', room);
+      event = await database.getEventById(EventId('\$event-4'), room);
       expect(event?.eventId, '\$event-4');
       expect(event?.status, EventStatus.synced);
-      event = await database.getEventById('transaction-3', room);
+      event = await database.getEventById(EventId('transaction-3'), room);
       expect(event, null);
     });
   });

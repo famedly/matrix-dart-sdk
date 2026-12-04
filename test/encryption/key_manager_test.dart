@@ -407,7 +407,7 @@ void main() {
                       senderId: '@test:example.com',
                       type: 'm.room.encrypted',
                       room: room,
-                      eventId: '12345',
+                      eventId: EventId('12345'),
                       originServerTs: DateTime.now(),
                       content: {
                         'algorithm': AlgorithmTypes.megolmV1AesSha2,
@@ -627,7 +627,7 @@ void main() {
                         MatrixEvent(
                           senderId: '@test:example.com',
                           type: EventTypes.Encrypted,
-                          eventId: '\$late',
+                          eventId: EventId('\$late'),
                           originServerTs: DateTime.now(),
                           content: {
                             'algorithm': AlgorithmTypes.megolmV1AesSha2,

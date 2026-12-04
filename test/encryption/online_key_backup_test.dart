@@ -317,7 +317,7 @@ void main() {
 
         Event encryptedEvent(
           vod.GroupSession session, {
-          required String eventId,
+          required EventId eventId,
           required String body,
         }) => Event(
           eventId: eventId,
@@ -359,7 +359,7 @@ void main() {
         // 3. Room history returns one message encrypted with it.
         final searchEvent = encryptedEvent(
           searchSession,
-          eventId: '\$search',
+          eventId: EventId('\$search'),
           body: searchBody,
         );
         mockRoomHistory(searchEvent);
@@ -385,12 +385,12 @@ void main() {
         //    Export skips one stored row per event already on the timeline.
         final timelineEvent = encryptedEvent(
           exportSession,
-          eventId: '\$timeline',
+          eventId: EventId('\$timeline'),
           body: timelineBody,
         );
         final databaseEvent = encryptedEvent(
           exportSession,
-          eventId: '\$database',
+          eventId: EventId('\$database'),
           body: databaseBody,
         );
         for (final event in [timelineEvent, databaseEvent]) {
@@ -424,7 +424,7 @@ void main() {
         putInOnlineBackup(archiveSession, roomId: archiveRoomId);
         final archiveEvent = encryptedEvent(
           archiveSession,
-          eventId: '\$archive',
+          eventId: EventId('\$archive'),
           body: archiveBody,
         );
         // A session whose backup lookup keeps failing is only requested once,
@@ -446,7 +446,7 @@ void main() {
           for (var i = 0; i < 3; i++)
             encryptedEvent(
               rateLimitedSession,
-              eventId: '\$rateLimited$i',
+              eventId: EventId('\$rateLimited$i'),
               body: 'rate limited $i',
             ).toJson(),
         ];
@@ -492,7 +492,7 @@ void main() {
         putInOnlineBackup(archiveHistorySession, roomId: archiveRoomId);
         final archiveHistoryEvent = encryptedEvent(
           archiveHistorySession,
-          eventId: '\$archiveHistory',
+          eventId: EventId('\$archiveHistory'),
           body: archiveHistoryBody,
         );
         FakeMatrixApi

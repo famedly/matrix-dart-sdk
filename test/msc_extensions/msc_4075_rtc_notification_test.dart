@@ -416,7 +416,7 @@ void main() {
       'sendRtcNotification with member relation and custom lifetime',
       () async {
         FakeMatrixApi.calledEndpoints.clear();
-        const memberEventId = '\$member123';
+        const memberEventId = EventId('\$member123');
         final eventId = await room.sendRtcNotification(
           type: RtcNotificationType.ring,
           userIds: ['@bob:example.com'],

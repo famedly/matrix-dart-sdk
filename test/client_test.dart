@@ -773,7 +773,7 @@ void main() {
                     type: EventTypes.RoomMember,
                     content: {'displayname': 'Alice Catgirl'},
                     senderId: '@alice:example.com',
-                    eventId: 'oldEventId',
+                    eventId: EventId('oldEventId'),
                     stateKey: '@alice:example.com',
                     originServerTs: DateTime.now().subtract(
                       const Duration(days: 365 * 30),
@@ -837,7 +837,7 @@ void main() {
                 'invite_state': {
                   'events': [
                     MatrixEvent(
-                      eventId: '0',
+                      eventId: EventId('0'),
                       type: EventTypes.RoomCreate,
                       content: {'body': '0'},
                       senderId: '@alice:example.com',
@@ -871,7 +871,7 @@ void main() {
                 'timeline': {
                   'events': [
                     MatrixEvent(
-                      eventId: '2',
+                      eventId: EventId('2'),
                       type: EventTypes.RoomCreate,
                       content: {'body': '2'},
                       senderId: '@alice:example.com',
@@ -901,7 +901,7 @@ void main() {
                 'timeline': {
                   'events': [
                     MatrixEvent(
-                      eventId: '3',
+                      eventId: EventId('3'),
                       type: EventTypes.Message,
                       content: {'body': '3'},
                       senderId: '@alice2:example.com',
@@ -962,7 +962,7 @@ void main() {
                 timeline: TimelineUpdate(
                   events: [
                     MatrixEvent(
-                      eventId: 'abcd',
+                      eventId: EventId('abcd'),
                       type: EventTypes.RoomMember,
                       content: {'membership': 'join'},
                       senderId: '@alice:example.com',
@@ -1062,8 +1062,9 @@ void main() {
                     senderId: client.userID!,
                     stateKey: client.userID,
                     originServerTs: DateTime.now(),
-                    eventId:
-                        '\$abcdefwsjaskdfabsjfhabfsjgbahsjfkgbasjffsajfgsfd',
+                    eventId: EventId(
+                      '\$abcdefwsjaskdfabsjfhabfsjgbahsjfkgbasjffsajfgsfd',
+                    ),
                     content: {'membership': 'leave'},
                   ),
                 ],
@@ -1854,7 +1855,7 @@ void main() {
       event = await client.getEventByPushNotification(
         PushNotification(
           devices: [],
-          eventId: '123',
+          eventId: EventId('123'),
           roomId: RoomId('!localpart2:server.abc'),
           content: {'msgtype': 'm.text', 'body': 'Hello world'},
           roomAlias: '#testalias:blaaa',
@@ -1874,7 +1875,7 @@ void main() {
       expect(event?.room.name, 'TestRoomName');
       expect(event?.room.canonicalAlias, '#testalias:blaaa');
       final storedEvent = await client.database.getEventById(
-        '123',
+        EventId('123'),
         event!.room,
       );
       expect(storedEvent?.eventId, event.eventId);
@@ -1882,7 +1883,7 @@ void main() {
       event = await client.getEventByPushNotification(
         PushNotification(
           devices: [],
-          eventId: '1234',
+          eventId: EventId('1234'),
           roomId: RoomId('!localpart:server.abc'),
         ),
       );
@@ -1892,7 +1893,7 @@ void main() {
       expect(event?.messageType, 'm.text');
       expect(event?.type, 'm.room.message');
       final storedEvent2 = await client.database.getEventById(
-        '143273582443PhrSn:example.org',
+        EventId('143273582443PhrSn:example.org'),
         event!.room,
       );
       expect(storedEvent2?.eventId, event.eventId);

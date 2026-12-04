@@ -5,7 +5,7 @@
 import '../../matrix.dart';
 
 extension PollRoomExtension on Room {
-  Future<String?> startPoll({
+  Future<EventId?> startPoll({
     required String question,
     required List<PollAnswer> answers,
     String? body,

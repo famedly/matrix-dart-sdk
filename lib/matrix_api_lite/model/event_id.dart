@@ -26,6 +26,4 @@ extension type const EventId(String value) implements String {
 
   /// Server name, or `null` for modern room v3+ event IDs.
   String? get domain => identifierDomain(value);
-
-  String toJson() => value;
 }

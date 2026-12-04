@@ -18,11 +18,11 @@ extension RtcNotificationRoomExtension on Room {
   /// [mentionRoom] - If true, mentions the entire room (@room).
   /// [memberEventId] - Optional event ID of the related member state event.
   /// [lifetime] - How long the notification is active. Defaults to 30s.
-  Future<String?> sendRtcNotification({
+  Future<EventId?> sendRtcNotification({
     required RtcNotificationType type,
     List<String>? userIds,
     bool mentionRoom = false,
-    String? memberEventId,
+    EventId? memberEventId,
     Duration lifetime = RtcNotificationContent.defaultLifetime,
   }) {
     final notification = RtcNotificationContent.create(

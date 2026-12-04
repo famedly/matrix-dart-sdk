@@ -168,7 +168,7 @@ class GroupCallSession {
   /// to undo, so it lets them land first. Nothing else is awaited: delegates
   /// may call [leave].
   Future<WrappedMediaStream?>? _localStreamInit;
-  Future<String?>? _membershipWrite;
+  Future<EventId?>? _membershipWrite;
 
   bool _leaveStarted = false;
   final Completer<void> _left = Completer<void>();
@@ -230,10 +230,10 @@ class GroupCallSession {
   }
 
   /// [leave] waits for the latest write, so its removal lands after it.
-  Future<String?> sendMemberStateEvent() =>
+  Future<EventId?> sendMemberStateEvent() =>
       _membershipWrite = _sendMemberStateEvent();
 
-  Future<String?> _sendMemberStateEvent() async {
+  Future<EventId?> _sendMemberStateEvent() async {
     // Get current member event ID to preserve permanent reactions
     final currentMemberships = room.getCallMembershipsForUser(
       client.userID!,
@@ -501,7 +501,7 @@ class GroupCallSession {
   /// [isEphemeral] - Whether the reaction is ephemeral (default: true)
   ///
   /// Returns the event ID of the sent reaction event
-  Future<String> sendReactionEvent({
+  Future<EventId> sendReactionEvent({
     required String emoji,
     bool isEphemeral = true,
   }) async {
@@ -544,11 +544,13 @@ class GroupCallSession {
     // Send reaction as unencrypted event to avoid decryption issues
     final txid = client.generateUniqueTransactionId();
     _reactionsTicker++;
-    return await client.sendMessage(
-      room.id,
-      EventTypes.GroupCallMemberReaction,
-      txid,
-      payload.toJson(),
+    return EventId(
+      await client.sendMessage(
+        room.id,
+        EventTypes.GroupCallMemberReaction,
+        txid,
+        payload.toJson(),
+      ),
     );
   }
 
@@ -557,18 +559,19 @@ class GroupCallSession {
   /// [eventId] - The event ID of the reaction to remove
   ///
   /// Returns the event ID of the removed reaction event
-  Future<String?> removeReactionEvent({required String eventId}) async {
+  Future<EventId?> removeReactionEvent({required EventId eventId}) async {
     return await client.redactEventWithMetadata(
-      room.id,
-      eventId,
-      client.generateUniqueTransactionId(),
-      metadata: {
-        'device_id': client.deviceID,
-        'call_id': groupCallId,
-        'scope': scope,
-        'redacts_type': EventTypes.GroupCallMemberReaction,
-      },
-    );
+          room.id,
+          eventId,
+          client.generateUniqueTransactionId(),
+          metadata: {
+            'device_id': client.deviceID,
+            'call_id': groupCallId,
+            'scope': scope,
+            'redacts_type': EventTypes.GroupCallMemberReaction,
+          },
+        )
+        as EventId?;
   }
 
   /// Get all reactions of a specific type for all participants in the call
@@ -623,7 +626,7 @@ class GroupCallSession {
   ///
   /// Returns a list of [MatrixEvent] objects representing permanent reactions
   Future<List<MatrixEvent>> _getPermanentReactionsForEvent(
-    String eventId,
+    EventId eventId,
   ) async {
     final permanentReactions = <MatrixEvent>[];
 
@@ -668,7 +671,7 @@ class GroupCallSession {
   /// [newEventId] - The event ID of the new membership event
   Future<void> _copyPermanentReactionsToNewEvent(
     List<MatrixEvent> permanentReactions,
-    String newEventId,
+    EventId newEventId,
   ) async {
     // Re-send each permanent reaction with the new event ID
     for (final reactionEvent in permanentReactions) {
