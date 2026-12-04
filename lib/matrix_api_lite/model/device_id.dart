@@ -12,6 +12,4 @@ extension type const DeviceId(String value) implements String {
   }
 
   bool get isValid => isValidOpaqueIdentifier(value);
-
-  String toJson() => value;
 }

@@ -23,6 +23,4 @@ extension type const UserId(String value) implements String {
   String get localpart => identifierLocalpart(value, sigil);
 
   String? get domain => identifierDomain(value);
-
-  String toJson() => value;
 }

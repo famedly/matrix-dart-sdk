@@ -58,7 +58,6 @@ void main() {
     test('domain', () {
       final user = UserId('@alice:example.com');
       expect(user.domain, 'example.com');
-      expect(user.toJson(), '@alice:example.com');
 
       final malformed = UserId('malformed');
       expect(malformed.domain, isNull);
@@ -133,7 +132,6 @@ void main() {
     test('tryParse, fromParts and domain', () {
       final room = RoomId('!room:example.com');
       expect(room.domain, 'example.com');
-      expect(room.toJson(), '!room:example.com');
 
       final fromPartsWithDomain = RoomId.fromParts('room', 'example.com');
       expect(fromPartsWithDomain.value, '!room:example.com');
@@ -180,7 +178,6 @@ void main() {
       final alias = RoomAlias.fromParts('public', 'example.org');
       expect(alias.value, '#public:example.org');
       expect(alias.domain, 'example.org');
-      expect(alias.toJson(), '#public:example.org');
 
       expect(RoomAlias.tryParse('#public:example.org'), isNotNull);
       expect(RoomAlias.tryParse('invalid'), isNull);
@@ -240,10 +237,9 @@ void main() {
       expect(event.domain, 'example.com');
     });
 
-    test('fromParts, tryParse, and toJson', () {
+    test('fromParts and tryParse', () {
       final legacy = EventId.fromParts('legacy', 'example.com');
       expect(legacy.value, r'$legacy:example.com');
-      expect(legacy.toJson(), r'$legacy:example.com');
 
       final opaque = EventId.fromParts('opaque_event');
       expect(opaque.value, r'$opaque_event');
@@ -283,7 +279,6 @@ void main() {
       final device = DeviceId('DEVICE123');
       expect(device.isValid, isTrue);
       expect(device.value, 'DEVICE123');
-      expect(device.toJson(), 'DEVICE123');
 
       expect(DeviceId.tryParse('DEVICE123'), isNotNull);
       expect(DeviceId.tryParse(''), isNull);

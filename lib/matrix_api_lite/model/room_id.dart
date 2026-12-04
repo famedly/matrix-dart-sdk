@@ -26,6 +26,4 @@ extension type const RoomId(String value) implements String {
 
   /// Server name, or `null` for domainless room IDs (room v12).
   String? get domain => identifierDomain(value);
-
-  String toJson() => value;
 }
