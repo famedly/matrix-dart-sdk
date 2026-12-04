@@ -1543,6 +1543,108 @@ void main() {
       await client.dispose();
     });
 
+    test('a refresh does not put back an older olm account', () async {
+      final client = await getClient();
+      final olmAccount = client.encryption!.pickledOlmAccount;
+      final heldTransaction = Completer<void>();
+      final transaction = client.database.transaction(
+        () => heldTransaction.future,
+      );
+      final refresh = client.refreshAccessToken();
+      while (client.accessToken != 'a_new_token') {
+        await Future.delayed(Duration.zero);
+      }
+      await client.encryption!.olmManager.uploadKeys();
+      expect(client.encryption!.pickledOlmAccount, isNot(olmAccount));
+      heldTransaction.complete();
+      await Future.wait([transaction, refresh]);
+
+      final storedClient = await client.database.getClient(client.clientName);
+      expect(storedClient?['token'], 'a_new_token');
+      expect(
+        storedClient?['olm_account'],
+        client.encryption!.pickledOlmAccount,
+      );
+      await client.dispose();
+    });
+
+    test('an init during a soft logout stores only the tokens', () async {
+      final client = await getClient();
+      await client.database.updateClientKeys('stored_olm_account');
+      await client.database.storePrevBatch('stored_prev_batch');
+      client.onLoginStateChanged.add(LoginState.softLoggedOut);
+      await client.init(
+        newToken: 'a_new_token',
+        newRefreshToken: 'a_new_refresh_token',
+        newOidcClientId: 'oidc_client',
+        newHomeserver: client.homeserver,
+        newUserID: client.userID,
+        newDeviceID: client.deviceID,
+        newDeviceName: client.deviceName,
+      );
+
+      final storedClient = await client.database.getClient(client.clientName);
+      expect(storedClient?['token'], 'a_new_token');
+      expect(storedClient?['refresh_token'], 'a_new_refresh_token');
+      expect(storedClient?['oidc_client_id'], 'oidc_client');
+      expect(storedClient?['olm_account'], 'stored_olm_account');
+      expect(storedClient?['prev_batch'], 'stored_prev_batch');
+      await client.dispose();
+    });
+
+    test('dispose waits for a running refresh', () async {
+      final client = await getClient();
+      final olmAccount = (await client.database.getClient(
+        client.clientName,
+      ))?['olm_account'];
+      final heldRefresh = _HeldRefresh(client.httpClient);
+      client.httpClient = heldRefresh;
+      final refresh = client.refreshAccessToken();
+      await heldRefresh.reached.future;
+      var disposed = false;
+      final dispose = client
+          .dispose(closeDatabase: false)
+          .then((_) => disposed = true);
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      expect(disposed, isFalse);
+      heldRefresh.release.complete();
+      await Future.wait([refresh, dispose]);
+
+      final storedClient = await client.database.getClient(client.clientName);
+      expect(storedClient?['token'], 'a_new_token');
+      expect(olmAccount, isNotNull);
+      expect(storedClient?['olm_account'], olmAccount);
+      await client.database.close();
+    });
+
+    test('no refresh starts after dispose', () async {
+      final client = await getClient();
+      final refreshes = _CountedRefresh(client.httpClient);
+      client.httpClient = refreshes;
+      await client.dispose(closeDatabase: false);
+
+      await expectLater(client.refreshAccessToken(), throwsException);
+      expect(refreshes.count, 0);
+      await client.database.close();
+    });
+
+    test('a client imported from a dump syncs and refreshes', () async {
+      final export = await (await getClient()).exportDump();
+      final client = Client(
+        'testclient',
+        httpClient: FakeMatrixApi(),
+        database: await getDatabase(),
+      );
+      final synced = client.onSync.stream.first;
+      expect(await client.importDump(export!), isTrue);
+      await client.refreshAccessToken();
+      await synced;
+
+      expect(client.accessToken, 'a_new_token');
+      await client.dispose();
+    });
+
     test('a logout waits for a running refresh before clearing', () async {
       final client = await getClient();
       final heldRefresh = _HeldRefresh(client.httpClient);

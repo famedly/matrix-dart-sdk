@@ -338,9 +338,19 @@ class Client extends MatrixApi {
   Future<void>? _refreshAccessTokenFuture;
   var _clearing = false;
 
+  /// Waits for a running refresh, so its tokens are stored before the session
+  /// is cleared or the database closes. The request itself has no timeout
+  /// until its headers arrive.
+  Future<void> _waitForRunningRefresh() async => await _refreshAccessTokenFuture
+      ?.timeout(const Duration(seconds: 30))
+      .catchError((_) {});
+
   Future<void> _refreshAccessToken({
     Duration? customRefreshTokenLifetime,
   }) async {
+    if (_disposed) {
+      throw Exception('Cannot refresh access token after dispose()');
+    }
     // ignore: deprecated_member_use_from_same_package
     customRefreshTokenLifetime ??= this.customRefreshTokenLifetime;
     final storedClient = await database.getClient(clientName);
@@ -349,10 +359,9 @@ class Client extends MatrixApi {
     if (refreshToken == null) {
       throw Exception('No refresh token available');
     }
-    final homeserverUrl = homeserver?.toString();
     final userId = userID;
     final deviceId = deviceID;
-    if (homeserverUrl == null || userId == null || deviceId == null) {
+    if (homeserver == null || userId == null || deviceId == null) {
       throw Exception('Cannot refresh access token when not logged in');
     }
 
@@ -389,18 +398,13 @@ class Client extends MatrixApi {
         ? null
         : DateTime.now().add(expiresIn);
     _accessTokenExpiresAt = tokenExpiresAt;
-    await database.storeClient(
-      homeserverUrl: homeserverUrl,
+    // Only the tokens: values read before waiting for the database, like the
+    // olm account, may be outdated by the time they are written.
+    await database.updateClientTokens(
       token: tokenResponse.accessToken,
       tokenExpiresAt: tokenExpiresAt,
       // Without a new one, the spec keeps the old refresh token valid.
       refreshToken: tokenResponse.refreshToken ?? refreshToken,
-      userId: userId,
-      deviceId: deviceId,
-      deviceName: deviceName,
-      prevBatch: prevBatch,
-      olmAccount: encryption?.pickledOlmAccount,
-      oidcClientId: oidcClientId,
     );
   }
 
@@ -2269,16 +2273,10 @@ class Client extends MatrixApi {
       if (onLoginStateChanged.value == LoginState.softLoggedOut) {
         if (newRefreshToken != null && accessToken != null && userID != null) {
           // Store the new tokens:
-          await database.storeClient(
-            homeserverUrl: homeserver.toString(),
+          await database.updateClientTokens(
             token: accessToken,
             tokenExpiresAt: accessTokenExpiresAt,
             refreshToken: newRefreshToken,
-            userId: userID,
-            deviceId: _deviceID,
-            deviceName: _deviceName,
-            prevBatch: prevBatch,
-            olmAccount: encryption?.pickledOlmAccount,
             oidcClientId: newOidcClientId,
           );
         }
@@ -2286,6 +2284,9 @@ class Client extends MatrixApi {
         onLoginStateChanged.add(LoginState.loggedIn);
         return;
       }
+
+      // importDump() initializes this client again after disposing it.
+      _disposed = false;
 
       if (accessToken != null && (userID == null || deviceID == null)) {
         final userInfo = await getTokenOwner();
@@ -2413,10 +2414,7 @@ class Client extends MatrixApi {
     _clearing = true;
     try {
       // A refresh still storing its token would write the credentials back.
-      // The request itself has no timeout until its headers arrive.
-      await _refreshAccessTokenFuture
-          ?.timeout(const Duration(seconds: 30))
-          .catchError((_) {});
+      await _waitForRunningRefresh();
       await abortSync();
       await database.clear();
       await legacyDatabase?.clear();
@@ -4251,6 +4249,8 @@ class Client extends MatrixApi {
   Future<void> dispose({bool closeDatabase = true}) async {
     _disposed = true;
     await abortSync();
+    // A rotated refresh token that is never stored ends the session.
+    await _waitForRunningRefresh();
     await encryption?.dispose();
     _encryption = null;
     try {
