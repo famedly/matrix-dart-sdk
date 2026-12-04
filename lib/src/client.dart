@@ -1270,8 +1270,8 @@ class Client extends MatrixApi {
 
   final Map<String, Future<ProfileInformation>> _userProfileRequests = {};
 
-  final CachedStreamController<String> onUserProfileUpdate =
-      CachedStreamController<String>();
+  final CachedStreamController<UserId> onUserProfileUpdate =
+      CachedStreamController<UserId>();
 
   /// Get the combined profile information for this user from the server or
   /// from the cache depending on the cache value. Returns a `Profile` object
@@ -3147,7 +3147,7 @@ class Client extends MatrixApi {
           // an unknown amount of network requests as we never know how many
           // member change events can come down in a single sync update.
           await database.markUserProfileAsOutdated(UserId(userId));
-          onUserProfileUpdate.add(userId);
+          onUserProfileUpdate.add(UserId(userId));
         }
       }
 
@@ -4140,11 +4140,11 @@ class Client extends MatrixApi {
   }
 
   /// A list of mxids of users who are ignored.
-  List<String> get ignoredUsers => List<String>.from(
+  List<UserId> get ignoredUsers => List<UserId>.from(
     _accountData['m.ignored_user_list']?.content
             .tryGetMap<String, Object?>('ignored_users')
             ?.keys ??
-        <String>[],
+        <UserId>[],
   );
 
   /// Ignore another user. This will clear the local cached messages to

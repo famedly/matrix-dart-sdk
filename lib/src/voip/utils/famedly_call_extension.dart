@@ -45,7 +45,7 @@ extension FamedlyCallMemberEventsExtension on Room {
   /// returns a list of memberships in the room for `user`
   /// if room version is org.matrix.msc3757.11 it also uses the deviceId
   List<CallMembership> getCallMembershipsForUser(
-    String userId,
+    UserId userId,
     DeviceId deviceId,
     VoIP voip,
   ) {

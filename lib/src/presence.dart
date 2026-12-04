@@ -9,7 +9,7 @@ class CachedPresence {
   DateTime? lastActiveTimestamp;
   String? statusMsg;
   bool? currentlyActive;
-  String userid;
+  UserId userid;
 
   factory CachedPresence.fromJson(Map<String, Object?> json) =>
       CachedPresence._(
@@ -23,7 +23,7 @@ class CachedPresence {
             : null,
         statusMsg: json['status_msg'] as String?,
         currentlyActive: json['currently_active'] as bool?,
-        userid: json['user_id'] as String,
+        userid: json['user_id'] as UserId,
       );
 
   Map<String, Object?> toJson() => {
@@ -66,7 +66,7 @@ class CachedPresence {
         event.senderId,
       );
 
-  CachedPresence.fromPresenceResponse(GetPresenceResponse event, String userid)
+  CachedPresence.fromPresenceResponse(GetPresenceResponse event, UserId userid)
     : this(
         event.presence,
         event.lastActiveAgo,
