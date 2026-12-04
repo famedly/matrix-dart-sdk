@@ -49,7 +49,7 @@ Future<Client> getClient({
     newUserID: UserId('@test:fakeServer.notExisting'),
     newHomeserver: client.homeserver,
     newDeviceName: 'Text Matrix Client',
-    newDeviceID: 'GHTYAJCE',
+    newDeviceID: DeviceId('GHTYAJCE'),
     newOlmAccount: pickledOlmAccount,
   );
   await Future.delayed(Duration(milliseconds: 10));
@@ -73,7 +73,7 @@ Future<Client> getOtherClient() async {
     newUserID: UserId('@test:fakeServer.notExisting'),
     newHomeserver: client.homeserver,
     newDeviceName: 'Text Matrix Client',
-    newDeviceID: 'OTHERDEVICE',
+    newDeviceID: DeviceId('OTHERDEVICE'),
   );
   await Future.delayed(Duration(milliseconds: 10));
   return client;

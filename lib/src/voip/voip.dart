@@ -206,7 +206,7 @@ class VoIP {
     GroupCallSession? groupCallSession;
     Room? room;
     final remoteUserId = event.senderId;
-    String? remoteDeviceId;
+    DeviceId? remoteDeviceId;
 
     if (event is Event) {
       room = event.room;
@@ -225,17 +225,17 @@ class VoIP {
 
         // well this is a bit of a mess, but we use normal Events for reactions,
         // therefore have to setup the deviceId here
-        remoteDeviceId = event.content.tryGet<String>('device_id');
+        remoteDeviceId = event.content.tryGet<DeviceId>('device_id');
       } else {
         /// this can also be sent in p2p calls when they want to call a specific device
-        remoteDeviceId = event.content.tryGet<String>('invitee_device_id');
+        remoteDeviceId = event.content.tryGet<DeviceId>('invitee_device_id');
       }
     } else if (event is ToDeviceEvent) {
       final roomId = event.content.tryGet<String>('room_id');
       final confId = event.content.tryGet<String>('conf_id');
 
       /// to-device events specifically, m.call.invite and encryption key sending and requesting
-      remoteDeviceId = event.content.tryGet<String>('device_id');
+      remoteDeviceId = event.content.tryGet<DeviceId>('device_id');
 
       if (roomId != null && confId != null) {
         room = client.getRoomById(RoomId(roomId));
@@ -437,7 +437,7 @@ class VoIP {
   Future<void> onCallInvite(
     Room room,
     UserId remoteUserId,
-    String? remoteDeviceId,
+    DeviceId? remoteDeviceId,
     Map<String, dynamic> content,
   ) async {
     Logs().v(
@@ -583,7 +583,7 @@ class VoIP {
   Future<void> onCallAnswer(
     Room room,
     UserId remoteUserId,
-    String? remoteDeviceId,
+    DeviceId? remoteDeviceId,
     Map<String, dynamic> content,
   ) async {
     Logs().v('[VOIP] onCallAnswer => $content');
@@ -802,7 +802,7 @@ class VoIP {
     final membershipEventId = content
         .tryGetMap<String, String>('m.relates_to')
         ?.tryGet<EventId>('event_id');
-    final deviceId = content.tryGet<String>('device_id');
+    final deviceId = content.tryGet<DeviceId>('device_id');
 
     if (membershipEventId == null || deviceId == null) {
       Logs().w(
@@ -888,7 +888,7 @@ class VoIP {
       return;
     }
 
-    final deviceId = event.content.tryGet<String>('device_id');
+    final deviceId = event.content.tryGet<DeviceId>('device_id');
     if (deviceId == null) {
       Logs().w(
         '[VOIP] _handleRedactionEvent: Could not find device_id in redacted event $redactedEventId',
@@ -985,7 +985,7 @@ class VoIP {
     Room room,
     CallType type, {
     UserId? userId,
-    String? deviceId,
+    DeviceId? deviceId,
   }) async {
     final roomId = room.id;
     final callId = genCallID();

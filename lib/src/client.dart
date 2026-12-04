@@ -419,8 +419,8 @@ class Client extends MatrixApi {
   String? _prevBatch;
 
   /// The device ID is an unique identifier for this device.
-  String? get deviceID => _deviceID;
-  String? _deviceID;
+  DeviceId? get deviceID => _deviceID;
+  DeviceId? _deviceID;
 
   /// The device name is a human readable identifier for this device.
   String? get deviceName => _deviceName;
@@ -759,7 +759,7 @@ class Client extends MatrixApi {
       newUserID: UserId(userId),
       newHomeserver: homeserver,
       newDeviceName: initialDeviceDisplayName ?? '',
-      newDeviceID: deviceId_,
+      newDeviceID: DeviceId(deviceId_),
       onInitStateChanged: onInitStateChanged,
     );
     return response;
@@ -833,7 +833,7 @@ class Client extends MatrixApi {
       newUserID: UserId(userId),
       newHomeserver: homeserver_,
       newDeviceName: initialDeviceDisplayName ?? '',
-      newDeviceID: deviceId_,
+      newDeviceID: DeviceId(deviceId_),
       onInitStateChanged: onInitStateChanged,
     );
     return response;
@@ -2189,7 +2189,7 @@ class Client extends MatrixApi {
     Uri? newHomeserver,
     UserId? newUserID,
     String? newDeviceName,
-    String? newDeviceID,
+    DeviceId? newDeviceID,
     String? newOlmAccount,
     String? newOidcClientId,
     bool waitForFirstSync = true,
@@ -2296,7 +2296,7 @@ class Client extends MatrixApi {
       if (accessToken != null && (userID == null || deviceID == null)) {
         final userInfo = await getTokenOwner();
         _userID = userID = UserId(userInfo.userId);
-        _deviceID = userInfo.deviceId;
+        _deviceID = userInfo.deviceId as DeviceId?;
       }
 
       if (accessToken == null || homeserver == null || userID == null) {
@@ -3637,7 +3637,7 @@ class Client extends MatrixApi {
             userKeys.deviceKeys = {};
             for (final rawDeviceKeyEntry
                 in rawDeviceKeyListEntry.value.entries) {
-              final deviceId = rawDeviceKeyEntry.key;
+              final deviceId = DeviceId(rawDeviceKeyEntry.key);
 
               // Set the new device key for this device
               final entry = DeviceKeys.fromMatrixDeviceKeys(
@@ -3722,7 +3722,7 @@ class Client extends MatrixApi {
 
             // delete old/unused entries
             for (final oldDeviceKeyEntry in oldKeys.entries) {
-              final deviceId = oldDeviceKeyEntry.key;
+              final deviceId = DeviceId(oldDeviceKeyEntry.key);
               if (!userKeys.deviceKeys.containsKey(deviceId)) {
                 // we need to remove an old key
                 dbActions.add(

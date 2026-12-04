@@ -86,7 +86,7 @@ class MatrixCrossSigningKey extends MatrixSignableKey {
 }
 
 class MatrixDeviceKeys extends MatrixSignableKey {
-  String deviceId;
+  DeviceId deviceId;
   List<String> algorithms;
 
   String? get deviceDisplayName =>
@@ -106,7 +106,7 @@ class MatrixDeviceKeys extends MatrixSignableKey {
 
   MatrixDeviceKeys.fromJson(super.json)
     : algorithms = json.tryGetList<String>('algorithms') ?? [],
-      deviceId = json['device_id'] as String,
+      deviceId = json['device_id'] as DeviceId,
       super.fromJson();
 
   @override

@@ -21,7 +21,7 @@ class OlmManager {
   final Encryption encryption;
   Client get client => encryption.client;
   vod.Account? _olmAccount;
-  String? ourDeviceId;
+  DeviceId? ourDeviceId;
 
   /// Returns the base64 encoded keys to store them in a store.
   /// This String should **never** leave the device!
@@ -50,7 +50,7 @@ class OlmManager {
   // NOTE(Nico): On initial login we pass null to create a new account
   Future<void> init({
     String? olmAccount,
-    required String? deviceId,
+    required DeviceId? deviceId,
     String? pickleKey,
     String? dehydratedDeviceAlgorithm,
   }) async {

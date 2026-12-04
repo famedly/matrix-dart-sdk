@@ -579,13 +579,13 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   @override
   Future<void> removeLastSentMessageUserDeviceKey(
     UserId userId,
-    String deviceId,
+    DeviceId deviceId,
   ) => _lastSentOlmMessagesBox.delete(TupleKey(userId, deviceId).toString());
 
   @override
   Future<List<String>> getLastSentMessageUserDeviceKey(
     UserId userId,
-    String deviceId,
+    DeviceId deviceId,
   ) async {
     final messageStr = await _lastSentOlmMessagesBox.get(
       TupleKey(userId, deviceId).toString(),
@@ -917,7 +917,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
     DateTime? tokenExpiresAt,
     String? refreshToken,
     required UserId userId,
-    String? deviceId,
+    DeviceId? deviceId,
     String? deviceName,
     String? prevBatch,
     String? olmAccount,
@@ -1059,7 +1059,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   Future<void> setLastSentMessageUserDeviceKey(
     String lastSentMessage,
     UserId userId,
-    String deviceId,
+    DeviceId deviceId,
   ) => _lastSentOlmMessagesBox.put(
     TupleKey(userId, deviceId).toString(),
     lastSentMessage,
@@ -1460,16 +1460,16 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   @override
   Future<void> addSeenDeviceId(
     UserId userId,
-    String deviceId,
+    DeviceId deviceId,
     String publicKeys,
   ) => _seenDeviceIdsBox.put(TupleKey(userId, deviceId).toString(), publicKeys);
 
   @override
-  Future<void> addSeenPublicKey(String publicKey, String deviceId) =>
+  Future<void> addSeenPublicKey(String publicKey, DeviceId deviceId) =>
       _seenDeviceKeysBox.put(publicKey, deviceId);
 
   @override
-  Future<String?> deviceIdSeen(UserId userId, String deviceId) async {
+  Future<String?> deviceIdSeen(UserId userId, DeviceId deviceId) async {
     final raw = await _seenDeviceIdsBox.get(
       TupleKey(userId, deviceId).toString(),
     );
@@ -1478,10 +1478,10 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
-  Future<String?> publicKeySeen(String publicKey) async {
+  Future<DeviceId?> publicKeySeen(String publicKey) async {
     final raw = await _seenDeviceKeysBox.get(publicKey);
     if (raw == null) return null;
-    return raw;
+    return DeviceId(raw);
   }
 
   @override

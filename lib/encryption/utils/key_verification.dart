@@ -201,8 +201,8 @@ class KeyVerification {
   final Room? room;
   final UserId userId;
   void Function()? onUpdate;
-  String? get deviceId => _deviceId;
-  String? _deviceId;
+  DeviceId? get deviceId => _deviceId;
+  DeviceId? _deviceId;
   bool startedVerification = false;
   _KeyVerificationMethod? _method;
 
@@ -232,7 +232,7 @@ class KeyVerification {
     required this.encryption,
     this.room,
     required this.userId,
-    String? deviceId,
+    DeviceId? deviceId,
     this.onUpdate,
   }) : _deviceId = deviceId,
        lastActivity = DateTime.now();

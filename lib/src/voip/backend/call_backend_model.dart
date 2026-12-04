@@ -90,14 +90,14 @@ abstract class CallBackend {
   Future<void> onCallEncryption(
     GroupCallSession groupCall,
     UserId userId,
-    String deviceId,
+    DeviceId deviceId,
     Map<String, dynamic> content,
   );
 
   Future<void> onCallEncryptionKeyRequest(
     GroupCallSession groupCall,
     UserId userId,
-    String deviceId,
+    DeviceId deviceId,
     Map<String, dynamic> content,
   );
 

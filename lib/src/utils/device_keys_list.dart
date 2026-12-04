@@ -115,7 +115,7 @@ class DeviceKeysList {
       final request = KeyVerification(
         encryption: encryption,
         userId: userId,
-        deviceId: '*',
+        deviceId: const DeviceId('*'),
       );
       await request.start();
       encryption.keyVerificationManager.addRequest(request);
@@ -584,7 +584,7 @@ class DeviceKeys extends SignableKey {
   @override
   String? identifier;
 
-  String? get deviceId => identifier;
+  DeviceId? get deviceId => identifier as DeviceId?;
   late List<String> algorithms;
   late DateTime lastActive;
 

@@ -167,7 +167,7 @@ void main() {
         newUserID: UserId('@test:fakeServer.notExisting'),
         newHomeserver: matrix.homeserver,
         newDeviceName: 'Text Matrix Client',
-        newDeviceID: 'GHTYAJCE',
+        newDeviceID: DeviceId('GHTYAJCE'),
         newOlmAccount: pickledOlmAccount,
       );
 
@@ -465,7 +465,7 @@ void main() {
         newUserID: UserId('@test:fakeServer.notExisting'),
         newHomeserver: matrix.homeserver,
         newDeviceName: 'Text Matrix Client',
-        newDeviceID: 'GHTYAJCE',
+        newDeviceID: DeviceId('GHTYAJCE'),
         newOlmAccount: pickledOlmAccount,
       );
 
@@ -547,7 +547,7 @@ void main() {
             newUserID: UserId('@test:fakeServer.notExisting'),
             newHomeserver: Uri.parse('https://fakeserver.notexisting'),
             newDeviceName: 'Test Client',
-            newDeviceID: 'TESTDEVICE',
+            newDeviceID: DeviceId('TESTDEVICE'),
             waitUntilLoadCompletedLoaded: true,
             waitForFirstSync: false,
           )
@@ -1455,7 +1455,7 @@ void main() {
         newUserID: UserId('@test:fakeServer.notExisting'),
         newHomeserver: Uri.parse('https://fakeServer.notExisting'),
         newDeviceName: 'Text Matrix Client',
-        newDeviceID: 'GHTYAJCE',
+        newDeviceID: DeviceId('GHTYAJCE'),
         newOlmAccount: pickledOlmAccount,
       );
 
@@ -1813,7 +1813,7 @@ void main() {
         newUserID: UserId('@test:fakeServer.notExisting'),
         newHomeserver: firstClient.homeserver,
         newDeviceName: 'Text Matrix Client',
-        newDeviceID: 'GHTYAJCE',
+        newDeviceID: DeviceId('GHTYAJCE'),
         newOlmAccount: pickledOlmAccount,
       );
       await Future.delayed(Duration(milliseconds: 200));
@@ -1934,7 +1934,7 @@ void main() {
       try {
         await customClient.init(
           newToken: 'testtoken',
-          newDeviceID: 'testdeviceid',
+          newDeviceID: DeviceId('testdeviceid'),
           newDeviceName: 'testdevicename',
           newHomeserver: Uri.parse('https://test.server'),
           newOlmAccount: 'abcd',

@@ -7,7 +7,7 @@ import '../../../matrix.dart';
 class CallParticipant {
   final VoIP voip;
   final UserId userId;
-  final String? deviceId;
+  final DeviceId? deviceId;
 
   CallParticipant(this.voip, {required this.userId, this.deviceId});
 

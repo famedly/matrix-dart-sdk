@@ -169,7 +169,7 @@ void main() {
                   application: groupCall.application,
                   scope: groupCall.scope,
                   backend: backend,
-                  deviceId: 'DEVICE123',
+                  deviceId: DeviceId('DEVICE123'),
                   expiresTs: DateTime.now()
                       .add(Duration(hours: 1))
                       .millisecondsSinceEpoch,
@@ -225,7 +225,7 @@ void main() {
                   application: groupCall.application,
                   scope: groupCall.scope,
                   backend: backend,
-                  deviceId: 'DEVICE123',
+                  deviceId: DeviceId('DEVICE123'),
                   expiresTs: DateTime.now()
                       .add(Duration(hours: 1))
                       .millisecondsSinceEpoch,
@@ -287,7 +287,7 @@ void main() {
           void setRemoteMembership(
             String membershipId, {
             UserId userId = const UserId('@remoteuser:example.com'),
-            String deviceId = 'DEVICE123',
+            DeviceId deviceId = const DeviceId('DEVICE123'),
             bool left = false,
           }) => room.setState(
             Event(
@@ -382,7 +382,7 @@ void main() {
             CallParticipant(
               voip,
               userId: UserId('@remoteuser:example.com'),
-              deviceId: 'DEVICE123',
+              deviceId: DeviceId('DEVICE123'),
             ),
           ];
 
@@ -463,7 +463,7 @@ void main() {
                   application: groupCall.application,
                   scope: groupCall.scope,
                   backend: backend,
-                  deviceId: 'ZANEDEVICE',
+                  deviceId: DeviceId('ZANEDEVICE'),
                   expiresTs: DateTime.now()
                       .add(Duration(hours: 1))
                       .millisecondsSinceEpoch,
@@ -548,7 +548,7 @@ void main() {
                   application: groupCall.application,
                   scope: groupCall.scope,
                   backend: backend,
-                  deviceId: 'ZOEDEVICE',
+                  deviceId: DeviceId('ZOEDEVICE'),
                   expiresTs: DateTime.now()
                       .add(Duration(hours: 1))
                       .millisecondsSinceEpoch,
@@ -653,7 +653,7 @@ void main() {
                   application: groupCall.application,
                   scope: groupCall.scope,
                   backend: backend,
-                  deviceId: 'ZARADEVICE',
+                  deviceId: DeviceId('ZARADEVICE'),
                   expiresTs: DateTime.now()
                       .add(Duration(hours: 1))
                       .millisecondsSinceEpoch,
@@ -688,7 +688,7 @@ void main() {
           ),
         );
         replacementCall.remoteUserId = UserId('@zara:example.com');
-        replacementCall.remoteDeviceId = 'ZARADEVICE';
+        replacementCall.remoteDeviceId = DeviceId('ZARADEVICE');
 
         existingCall.onCallReplaced.add(replacementCall);
         await pumpEventQueue();
@@ -842,7 +842,7 @@ void main() {
           );
 
           const remoteUserId = UserId('@zach:example.com');
-          const remoteDeviceId = 'ZACHDEVICE';
+          const remoteDeviceId = DeviceId('ZACHDEVICE');
 
           room.setState(
             Event(

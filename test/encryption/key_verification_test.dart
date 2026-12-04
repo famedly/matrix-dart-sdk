@@ -61,7 +61,7 @@ void main() async {
         newUserID: UserId('@othertest:fakeServer.notExisting'),
         newHomeserver: client2.homeserver,
         newDeviceName: 'Text Matrix Client',
-        newDeviceID: 'FOXDEVICE',
+        newDeviceID: DeviceId('FOXDEVICE'),
         newOlmAccount: otherPickledOlmAccount,
       );
       await Future.delayed(Duration(milliseconds: 10));
