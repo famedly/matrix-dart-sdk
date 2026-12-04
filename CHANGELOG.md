@@ -7,15 +7,15 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 ## [19.0.0] 4th Dec 2026
 
 - feat: fetch configurable relations for fragmented timelines (yurtemre7)
-- feat: introduce Matrix identifier extension types (Abrish Sabri)
+- feat: introduce Matrix identifier extension types (ab)
 - fix: clear the access token expiry with the session (Karthikeyan S)
 - fix: keep a single sync loop after abortSync (td)
 - fix: merge event power levels instead of replacing server defaults (td)
-- refactor: [BREAKING] type remaining user ID and alias APIs (Abrish Sabri)
-- refactor: [BREAKING] use DeviceId for device IDs (Abrish Sabri)
-- refactor: [BREAKING] use EventId for event IDs (Abrish Sabri)
-- refactor: [BREAKING] use RoomId for room IDs (Abrish Sabri)
-- refactor: [BREAKING] use UserId and RoomAlias for user IDs and room aliases (Abrish Sabri)
+- refactor: [BREAKING] type remaining user ID and alias APIs (ab)
+- refactor: [BREAKING] use DeviceId for device IDs (ab)
+- refactor: [BREAKING] use EventId for event IDs (ab)
+- refactor: [BREAKING] use RoomId for room IDs (ab)
+- refactor: [BREAKING] use UserId and RoomAlias for user IDs and room aliases (ab)
 - refactor: drop unused toJson from identifier types (td)
 - refactor: keep DelayedEventCanceller.delayedEventId as a deprecated alias (td)
 - refactor: read typed IDs with tryGet and casts instead of switch blocks (td)
@@ -295,9 +295,9 @@ Client(
 
 ## [7.2.1] 28th May 2026
 
-- feat: update ssss to centralise key logic (Abrish Sabri)
+- feat: update ssss to centralise key logic (ab)
 - fix: Account data not existing throws exception while function expects empty json object (Christian Kußowski)
-- fix: encryption loop iteration (Abrish Sabri)
+- fix: encryption loop iteration (ab)
 
 ## [7.2.0] 26th May 2026
 
