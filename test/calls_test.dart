@@ -837,6 +837,37 @@ void main() {
     });
 
     test('Enabling group calls', () async {
+      Future<void> enableGroupCallsWithSyncEcho() async {
+        FakeMatrixApi.calledEndpoints.clear();
+        final enabling = room.enableGroupCalls();
+        final action = await FakeMatrixApi.firstWhere(
+          (action) => action.contains('/state/m.room.power_levels'),
+        );
+        final body = FakeMatrixApi.calledEndpoints[action]!.last as String;
+        await matrix.handleSync(
+          SyncUpdate(
+            nextBatch: '',
+            rooms: RoomsUpdate(
+              join: {
+                room.id: JoinedRoomUpdate(
+                  state: [
+                    MatrixEvent(
+                      type: EventTypes.RoomPowerLevels,
+                      content: jsonDecode(body),
+                      senderId: matrix.userID!,
+                      stateKey: '',
+                      eventId: '\$powerLevelsEcho',
+                      originServerTs: DateTime.now(),
+                    ),
+                  ],
+                ),
+              },
+            ),
+          ),
+        );
+        await enabling;
+      }
+
       // users default is 0 and so group calls not enabled
       room.setState(
         Event(
@@ -892,7 +923,7 @@ void main() {
       );
       expect(room.canJoinGroupCall, true); // because admin
       expect(room.groupCallsEnabledForEveryone, false);
-      await room.enableGroupCalls();
+      await enableGroupCallsWithSyncEcho();
       expect(room.canJoinGroupCall, true);
       expect(room.groupCallsEnabledForEveryone, true);
 
@@ -914,7 +945,7 @@ void main() {
 
       expect(room.canJoinGroupCall, true); // because admin
       expect(room.groupCallsEnabledForEveryone, false);
-      await room.enableGroupCalls();
+      await enableGroupCallsWithSyncEcho();
       expect(room.canJoinGroupCall, true);
       expect(room.groupCallsEnabledForEveryone, true);
 
