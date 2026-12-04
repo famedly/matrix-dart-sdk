@@ -20,7 +20,7 @@ class User extends StrippedStateEvent {
   final DateTime? originServerTs;
 
   factory User(
-    String id, {
+    UserId id, {
     String? membership,
     String? displayName,
     String? avatarUrl,
@@ -58,7 +58,7 @@ class User extends StrippedStateEvent {
   };
 
   /// The full qualified Matrix ID in the format @username:server.abc.
-  String get id => stateKey ?? '@unknown:unknown';
+  UserId get id => UserId(stateKey ?? '@unknown:unknown');
 
   /// The displayname of the user if the user has set one.
   String? get displayName =>

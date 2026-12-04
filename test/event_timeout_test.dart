@@ -99,7 +99,7 @@ void main() {
                       eventId: eventId!,
                       content: {'msgtype': 'm.text', 'body': 'test'},
                       type: 'm.room.message',
-                      senderId: '@test:example.com',
+                      senderId: UserId('@test:example.com'),
                       originServerTs: DateTime.now(),
                       room: room,
                       unsigned: {'transaction_id': '1234'},

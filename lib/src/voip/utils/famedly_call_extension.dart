@@ -379,7 +379,7 @@ extension FamedlyCallMemberEventsExtension on Room {
   /// returns a list of memberships from a famedly call matrix event
   List<CallMembership> getCallMembershipsFromEventContent(
     Map<String, Object?> content,
-    String senderId,
+    UserId senderId,
     RoomId roomId,
     EventId? eventId,
     VoIP voip,

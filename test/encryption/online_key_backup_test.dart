@@ -334,7 +334,7 @@ void main() {
             ),
             'device_id': client.deviceID,
           },
-          senderId: '@alice:example.com',
+          senderId: UserId('@alice:example.com'),
           originServerTs: DateTime.now(),
           room: room,
         );

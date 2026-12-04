@@ -29,7 +29,7 @@ void main() {
 
       client.encryption!.keyManager.clearInboundGroupSessions();
       var event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.room_key',
         content: {
           'algorithm': AlgorithmTypes.megolmV1AesSha2,
@@ -54,7 +54,7 @@ void main() {
       // not encrypted
       client.encryption!.keyManager.clearInboundGroupSessions();
       event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.room_key',
         content: {
           'algorithm': AlgorithmTypes.megolmV1AesSha2,
@@ -404,7 +404,7 @@ void main() {
                 timeline: TimelineUpdate(
                   events: [
                     Event(
-                      senderId: '@test:example.com',
+                      senderId: UserId('@test:example.com'),
                       type: 'm.room.encrypted',
                       room: room,
                       eventId: EventId('12345'),
@@ -625,7 +625,7 @@ void main() {
                     timeline: TimelineUpdate(
                       events: [
                         MatrixEvent(
-                          senderId: '@test:example.com',
+                          senderId: UserId('@test:example.com'),
                           type: EventTypes.Encrypted,
                           eventId: EventId('\$late'),
                           originServerTs: DateTime.now(),

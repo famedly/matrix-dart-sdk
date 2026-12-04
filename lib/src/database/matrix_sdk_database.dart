@@ -578,13 +578,13 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   @override
   Future<void> removeLastSentMessageUserDeviceKey(
-    String userId,
+    UserId userId,
     String deviceId,
   ) => _lastSentOlmMessagesBox.delete(TupleKey(userId, deviceId).toString());
 
   @override
   Future<List<String>> getLastSentMessageUserDeviceKey(
-    String userId,
+    UserId userId,
     String deviceId,
   ) async {
     final messageStr = await _lastSentOlmMessagesBox.get(
@@ -614,7 +614,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   @override
   Future<List<OlmSession>> getOlmSessions(
     String identityKey,
-    String userId,
+    UserId userId,
   ) async {
     final rawSessions = await _olmSessionsBox.get(identityKey);
     if (rawSessions == null || rawSessions.isEmpty) return <OlmSession>[];
@@ -630,7 +630,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   @override
   Future<List<OlmSession>> getOlmSessionsForDevices(
     List<String> identityKeys,
-    String userId,
+    UserId userId,
   ) async {
     final sessions = await Future.wait(
       identityKeys.map((identityKey) => getOlmSessions(identityKey, userId)),
@@ -641,7 +641,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   @override
   Future<OutboundGroupSession?> getOutboundGroupSession(
     RoomId roomId,
-    String userId,
+    UserId userId,
   ) async {
     final raw = await _outboundGroupSessionsBox.get(roomId);
     if (raw == null) return null;
@@ -812,7 +812,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
-  Future<User?> getUser(String userId, Room room) async {
+  Future<User?> getUser(UserId userId, Room room) async {
     final state = await _roomMembersBox.get(
       TupleKey(room.id, userId).toString(),
     );
@@ -916,7 +916,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
     required String token,
     DateTime? tokenExpiresAt,
     String? refreshToken,
-    required String userId,
+    required UserId userId,
     String? deviceId,
     String? deviceName,
     String? prevBatch,
@@ -1058,7 +1058,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   @override
   Future<void> setLastSentMessageUserDeviceKey(
     String lastSentMessage,
-    String userId,
+    UserId userId,
     String deviceId,
   ) => _lastSentOlmMessagesBox.put(
     TupleKey(userId, deviceId).toString(),
@@ -1459,7 +1459,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   @override
   Future<void> addSeenDeviceId(
-    String userId,
+    UserId userId,
     String deviceId,
     String publicKeys,
   ) => _seenDeviceIdsBox.put(TupleKey(userId, deviceId).toString(), publicKeys);
@@ -1469,7 +1469,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
       _seenDeviceKeysBox.put(publicKey, deviceId);
 
   @override
-  Future<String?> deviceIdSeen(String userId, String deviceId) async {
+  Future<String?> deviceIdSeen(UserId userId, String deviceId) async {
     final raw = await _seenDeviceIdsBox.get(
       TupleKey(userId, deviceId).toString(),
     );
@@ -1643,11 +1643,11 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   });
 
   @override
-  Future<void> storePresence(String userId, CachedPresence presence) =>
+  Future<void> storePresence(UserId userId, CachedPresence presence) =>
       _presencesBox.put(userId, presence.toJson());
 
   @override
-  Future<CachedPresence?> getPresence(String userId) async {
+  Future<CachedPresence?> getPresence(UserId userId) async {
     final rawPresence = await _presencesBox.get(userId);
     if (rawPresence == null) return null;
 
@@ -1711,7 +1711,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
-  Future<CachedProfileInformation?> getUserProfile(String userId) =>
+  Future<CachedProfileInformation?> getUserProfile(UserId userId) =>
       _userProfilesBox
           .get(userId)
           .then(
@@ -1722,7 +1722,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   @override
   Future<void> storeUserProfile(
-    String userId,
+    UserId userId,
     CachedProfileInformation profile,
   ) => _userProfilesBox.put(userId, profile.toJson());
 
@@ -1734,7 +1734,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   @override
   Future<DeviceKeysList?> getDeviceKeysList(
-    String userId,
+    UserId userId,
     Client client, {
     bool skipSignatureCheck = false,
   }) async {
@@ -1768,7 +1768,10 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
             );
           } catch (e, s) {
             Logs().w('Unable to parse device keys list for $k', e, s);
-            return MapEntry(k, DeviceKeysList(k, client, outdated: true));
+            return MapEntry(
+              k,
+              DeviceKeysList(UserId(k), client, outdated: true),
+            );
           }
         });
       });

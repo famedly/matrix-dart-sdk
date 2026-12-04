@@ -45,7 +45,7 @@ void main() {
           stateKey: '',
           eventId: EventId('\$fakeeventid'),
           originServerTs: DateTime.now(),
-          senderId: '@fakeuser:fakeServer.notExisting',
+          senderId: UserId('@fakeuser:fakeServer.notExisting'),
         ),
       );
       room.setState(
@@ -56,7 +56,7 @@ void main() {
           stateKey: client.userID,
           eventId: EventId('\$fakeeventid'),
           originServerTs: DateTime.now(),
-          senderId: '@fakeuser:fakeServer.notExisting',
+          senderId: UserId('@fakeuser:fakeServer.notExisting'),
         ),
       );
     });
@@ -154,7 +154,7 @@ void main() {
           },
           room: room,
           stateKey: '',
-          senderId: '@fakeuser:fakeServer.notExisting',
+          senderId: UserId('@fakeuser:fakeServer.notExisting'),
           eventId: EventId('\$fakeid5:fakeServer.notExisting'),
           originServerTs: DateTime.now(),
         ),

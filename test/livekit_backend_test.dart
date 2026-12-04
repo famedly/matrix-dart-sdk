@@ -125,7 +125,7 @@ void main() {
         await backend.onRejoinedParticipant(groupCall, [
           CallParticipant(
             voip,
-            userId: '@alice:example.com',
+            userId: UserId('@alice:example.com'),
             deviceId: 'JLAFKJWSCS',
           ),
         ]);
@@ -150,7 +150,7 @@ void main() {
       await backend.onRejoinedParticipant(groupCall, [
         CallParticipant(
           voip,
-          userId: '@alice:example.com',
+          userId: UserId('@alice:example.com'),
           deviceId: 'JLAFKJWSCS',
         ),
       ]);

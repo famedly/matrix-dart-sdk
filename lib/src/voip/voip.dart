@@ -436,7 +436,7 @@ class VoIP {
 
   Future<void> onCallInvite(
     Room room,
-    String remoteUserId,
+    UserId remoteUserId,
     String? remoteDeviceId,
     Map<String, dynamic> content,
   ) async {
@@ -582,7 +582,7 @@ class VoIP {
 
   Future<void> onCallAnswer(
     Room room,
-    String remoteUserId,
+    UserId remoteUserId,
     String? remoteDeviceId,
     Map<String, dynamic> content,
   ) async {
@@ -984,7 +984,7 @@ class VoIP {
   Future<CallSession> inviteToCall(
     Room room,
     CallType type, {
-    String? userId,
+    UserId? userId,
     String? deviceId,
   }) async {
     final roomId = room.id;

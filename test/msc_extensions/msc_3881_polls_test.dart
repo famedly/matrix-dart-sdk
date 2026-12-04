@@ -388,7 +388,7 @@ void main() {
           ),
         ).toJson();
 
-        Event poll(String sender) => Event(
+        Event poll(UserId sender) => Event(
           content: content,
           type: PollEventContent.startType,
           eventId: EventId('poll_$sender'),
@@ -402,7 +402,7 @@ void main() {
                     {})['/client/v3/rooms/!696r7674%3Aexample.com/send/org.matrix.msc3381.poll.end/$txid'] =
                 (req) => {'event_id': txid};
 
-        const other = '@someone:example.com';
+        const other = UserId('@someone:example.com');
 
         // A non-creator without redact power may not end the poll.
         await expectLater(

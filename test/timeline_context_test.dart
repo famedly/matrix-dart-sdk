@@ -377,7 +377,7 @@ void main() {
                       eventId: EventId('\$somerandomfox'),
                       type: 'm.room.message',
                       content: {'msgtype': 'm.text', 'body': 'Testcase'},
-                      senderId: '@alice:example.com',
+                      senderId: UserId('@alice:example.com'),
                       originServerTs: DateTime.fromMillisecondsSinceEpoch(
                         testTimeStamp,
                       ),

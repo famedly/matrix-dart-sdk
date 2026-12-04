@@ -20,7 +20,7 @@ void main() {
       await database.storeClient(
         homeserverUrl: 'https://example.org',
         token: 'blubb',
-        userId: '@test:example.org',
+        userId: UserId('@test:example.org'),
       );
     });
 

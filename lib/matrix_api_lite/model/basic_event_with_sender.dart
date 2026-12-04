@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'basic_event.dart';
+import 'user_id.dart';
 
 class BasicEventWithSender extends BasicEvent {
-  String senderId;
+  UserId senderId;
 
   BasicEventWithSender({
     required super.type,
@@ -14,7 +15,7 @@ class BasicEventWithSender extends BasicEvent {
   });
 
   BasicEventWithSender.fromJson(super.json)
-    : senderId = json['sender'] as String,
+    : senderId = json['sender'] as UserId,
       super.fromJson();
 
   @override

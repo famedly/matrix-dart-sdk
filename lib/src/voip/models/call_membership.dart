@@ -60,7 +60,7 @@ class FamedlyCallMemberEvent {
 ///
 /// roomId - The roomId for the call
 class CallMembership {
-  final String userId;
+  final UserId userId;
   final String callId;
   final String? application;
   final String? scope;
@@ -103,7 +103,7 @@ class CallMembership {
 
   static CallMembership? fromJson(
     Map json,
-    String userId,
+    UserId userId,
     RoomId roomId,
     EventId? eventId,
     VoIP voip,

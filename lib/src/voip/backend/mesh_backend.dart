@@ -1040,7 +1040,7 @@ class MeshBackend extends CallBackend {
   @override
   Future<void> onCallEncryption(
     GroupCallSession groupCall,
-    String userId,
+    UserId userId,
     String deviceId,
     Map<String, dynamic> content,
   ) async {
@@ -1050,7 +1050,7 @@ class MeshBackend extends CallBackend {
   @override
   Future<void> onCallEncryptionKeyRequest(
     GroupCallSession groupCall,
-    String userId,
+    UserId userId,
     String deviceId,
     Map<String, dynamic> content,
   ) async {

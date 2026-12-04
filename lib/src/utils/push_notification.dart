@@ -5,7 +5,9 @@
 import 'dart:convert';
 
 import '../../matrix_api_lite/model/event_id.dart';
+import '../../matrix_api_lite/model/room_alias.dart';
 import '../../matrix_api_lite/model/room_id.dart';
+import '../../matrix_api_lite/model/user_id.dart';
 
 /// Push Notification object from https://spec.matrix.org/v1.2/push-gateway-api/
 class PushNotification {
@@ -14,10 +16,10 @@ class PushNotification {
   final List<PushNotificationDevice>? devices;
   final EventId? eventId;
   final String? prio;
-  final String? roomAlias;
+  final RoomAlias? roomAlias;
   final RoomId? roomId;
   final String? roomName;
-  final String? sender;
+  final UserId? sender;
   final String? senderDisplayName;
   final String? type;
   final Map<String, Object?> additionalProperties;
@@ -66,10 +68,10 @@ class PushNotification {
             : null,
         eventId: json['event_id'] as EventId?,
         prio: json['prio'] as String?,
-        roomAlias: json['room_alias'] as String?,
+        roomAlias: json['room_alias'] as RoomAlias?,
         roomId: json['room_id'] as RoomId?,
         roomName: json['room_name'] as String?,
-        sender: json['sender'] as String?,
+        sender: json['sender'] as UserId?,
         senderDisplayName: json['sender_display_name'] as String?,
         type: json['type'] as String?,
         additionalProperties: json,

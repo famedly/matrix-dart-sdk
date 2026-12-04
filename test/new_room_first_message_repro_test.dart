@@ -22,7 +22,7 @@ import 'fake_client.dart';
 /// A fake remote user with a real vodozemac account so that we can *actually
 /// decrypt* what the client under test sends to it.
 class FakeRemoteUser {
-  final String userId;
+  final UserId userId;
   final String deviceId;
   final vod.Account account;
 
@@ -155,7 +155,7 @@ void main() {
       };
     }
 
-    MatrixEvent memberEvent(String userId, String membership, int ts) =>
+    MatrixEvent memberEvent(UserId userId, String membership, int ts) =>
         MatrixEvent(
           type: 'm.room.member',
           content: {'membership': membership},
@@ -243,7 +243,7 @@ void main() {
         const roomId = RoomId('!1234:fakeServer.notExisting');
         roomCounter++;
         final charlie = FakeRemoteUser(
-          '@charlie$roomCounter:remote.server',
+          UserId('@charlie$roomCounter:remote.server'),
           'CHARLIEDEV',
         );
         registerRemoteUsers([charlie]);
@@ -293,7 +293,7 @@ void main() {
         const roomId = RoomId('!1234:fakeServer.notExisting');
         roomCounter++;
         final dave = FakeRemoteUser(
-          '@dave$roomCounter:remote.server',
+          UserId('@dave$roomCounter:remote.server'),
           'DAVEDEV',
         );
         registerRemoteUsers([dave]);
@@ -363,7 +363,7 @@ void main() {
         const roomId = RoomId('!1234:fakeServer.notExisting');
         roomCounter++;
         final dave = FakeRemoteUser(
-          '@dave$roomCounter:remote.server',
+          UserId('@dave$roomCounter:remote.server'),
           'DAVEDEV',
         );
         registerRemoteUsers([dave]);
@@ -463,7 +463,7 @@ void main() {
         const roomId = RoomId('!1234:fakeServer.notExisting');
         roomCounter++;
         final dave = FakeRemoteUser(
-          '@dave$roomCounter:remote.server',
+          UserId('@dave$roomCounter:remote.server'),
           'DAVEDEV',
         );
         registerRemoteUsers([dave]);
@@ -518,7 +518,7 @@ void main() {
         roomCounter++;
         // frank created the room and invited us.
         final frank = FakeRemoteUser(
-          '@frank$roomCounter:remote.server',
+          UserId('@frank$roomCounter:remote.server'),
           'FRANKDEV',
         );
         registerRemoteUsers([frank]);
@@ -635,7 +635,7 @@ void main() {
         const roomId = RoomId('!1234:fakeServer.notExisting');
         roomCounter++;
         final erin = FakeRemoteUser(
-          '@erin$roomCounter:remote.server',
+          UserId('@erin$roomCounter:remote.server'),
           'ERINDEV',
         );
         registerRemoteUsers([erin]);

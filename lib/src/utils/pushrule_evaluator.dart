@@ -273,7 +273,7 @@ class _OptimizedRules {
     }
 
     if (notificationPermissions.isNotEmpty) {
-      final sender = flattenedEventJson.tryGet<String>('sender');
+      final sender = flattenedEventJson.tryGet<UserId>('sender');
       if (sender == null ||
           notificationPermissions.any(
             (notificationType) => !room.canSendNotification(

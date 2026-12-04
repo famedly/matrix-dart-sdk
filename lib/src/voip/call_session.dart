@@ -76,7 +76,7 @@ class CallSession {
   CallParticipant? get localParticipant => voip.localParticipant;
 
   /// The ID of the user being called. If omitted, any user in the room can answer.
-  String? remoteUserId;
+  UserId? remoteUserId;
 
   User? get remoteUser => remoteUserId != null
       ? room.unsafeGetUserFromMemoryOrFallback(remoteUserId!)

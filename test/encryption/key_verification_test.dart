@@ -58,7 +58,7 @@ void main() async {
       );
       await client2.init(
         newToken: 'abc',
-        newUserID: '@othertest:fakeServer.notExisting',
+        newUserID: UserId('@othertest:fakeServer.notExisting'),
         newHomeserver: client2.homeserver,
         newDeviceName: 'Text Matrix Client',
         newDeviceID: 'FOXDEVICE',

@@ -16,7 +16,7 @@ enum UserVerifiedStatus { verified, unknown, unknownDevice }
 
 class DeviceKeysList {
   Client client;
-  String userId;
+  UserId userId;
   bool outdated = true;
   Map<String, DeviceKeys> deviceKeys = {};
   Map<String, CrossSigningKey> crossSigningKeys = {};
@@ -174,7 +174,7 @@ class DeviceKeysList {
     }
 
     return DeviceKeysList(
-      json['user_id'] as String,
+      json['user_id'] as UserId,
       client,
       outdated: outdated,
       deviceKeys: deviceKeys,

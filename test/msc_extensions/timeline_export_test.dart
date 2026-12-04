@@ -87,7 +87,7 @@ Event createTestEvent({
     eventId: eventId,
     type: type,
     content: {'msgtype': msgtype, 'body': 'Test message $eventId'},
-    senderId: '@user:example.com',
+    senderId: UserId('@user:example.com'),
     originServerTs: timestamp,
     room: room,
     status: EventStatus.synced,
