@@ -78,7 +78,7 @@ class Event extends MatrixEvent {
     EventStatus status = defaultStatus,
     required Map<String, dynamic> super.content,
     required super.type,
-    required String eventId,
+    required EventId eventId,
     required super.senderId,
     required DateTime originServerTs,
     Map<String, dynamic>? unsigned,
@@ -395,7 +395,7 @@ class Event extends MatrixEvent {
           type: EventTypes.Redaction,
           content: {'redacts': eventId},
           senderId: senderId,
-          eventId: '${eventId}_cancel_send',
+          eventId: EventId('${eventId}_cancel_send'),
           originServerTs: DateTime.now(),
         ),
         room,
@@ -492,7 +492,7 @@ class Event extends MatrixEvent {
   /// If this is a file event and the file was not uploaded yet and the file is
   /// not found in the cache locally, this throws a
   /// `FileNoLongerInCacheException`.
-  Future<String?> sendAgain({String? txid}) async {
+  Future<EventId?> sendAgain({String? txid}) async {
     if (!status.isError) return null;
 
     // Retry sending a file:
@@ -533,7 +533,7 @@ class Event extends MatrixEvent {
   bool get canRedact => senderId == room.client.userID || room.canRedact;
 
   /// Redacts this event. Throws `ErrorResponse` on error.
-  Future<String?> redactEvent({
+  Future<EventId?> redactEvent({
     String? reason,
     String? txid,
     bool redactAllEdits = false,
@@ -548,13 +548,10 @@ class Event extends MatrixEvent {
   /// event fallback if the relationship type is `m.thread`.
   /// https://spec.matrix.org/v1.14/client-server-api/#fallback-for-unthreaded-clients
   Future<Event?> getReplyEvent(Timeline timeline) async {
-    final relationshipEventId = content
-        .tryGetMap<String, Object?>('m.relates_to')
-        ?.tryGetMap<String, Object?>('m.in_reply_to')
-        ?.tryGet<String>('event_id');
-    return relationshipEventId == null
+    final replyEventId = inReplyToEventId();
+    return replyEventId == null
         ? null
-        : await timeline.getEventById(relationshipEventId);
+        : await timeline.getEventById(replyEventId);
   }
 
   /// Whether this event is an encrypted event that failed to decrypt.
@@ -1149,21 +1146,27 @@ class Event extends MatrixEvent {
   /// is none. This could for example be the thread root, the original event for
   /// an edit or the event, this is an reaction for. For replies please use
   /// `Event.inReplyToEventId()` instead!
-  String? get relationshipEventId => content
+  EventId? get relationshipEventId => switch (content
       .tryGetMap<String, Object?>('m.relates_to')
-      ?.tryGet<String>('event_id');
+      ?.tryGet<String>('event_id')) {
+    final String id => EventId(id),
+    _ => null,
+  };
 
   /// If this event is in reply to another event, this returns the event ID or
   /// null if this event is not a reply.
-  String? inReplyToEventId({bool includingFallback = true}) {
+  EventId? inReplyToEventId({bool includingFallback = true}) {
     final isFallback = content
         .tryGetMap<String, Object?>('m.relates_to')
         ?.tryGet<bool>('is_falling_back');
     if (isFallback == true && !includingFallback) return null;
-    return content
+    return switch (content
         .tryGetMap<String, Object?>('m.relates_to')
         ?.tryGetMap<String, Object?>('m.in_reply_to')
-        ?.tryGet<String>('event_id');
+        ?.tryGet<String>('event_id')) {
+      final String id => EventId(id),
+      _ => null,
+    };
   }
 
   /// Get whether this event has aggregated events from a certain [type]

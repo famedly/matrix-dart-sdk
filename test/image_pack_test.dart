@@ -24,7 +24,7 @@ void main() {
           room: room,
           stateKey: '',
           senderId: client.userID!,
-          eventId: '\$fakeid1:fakeServer.notExisting',
+          eventId: EventId('\$fakeid1:fakeServer.notExisting'),
           originServerTs: DateTime.now(),
         ),
       );
@@ -35,7 +35,7 @@ void main() {
           room: room,
           stateKey: client.userID,
           senderId: '@fakeuser:fakeServer.notExisting',
-          eventId: '\$fakeid2:fakeServer.notExisting',
+          eventId: EventId('\$fakeid2:fakeServer.notExisting'),
           originServerTs: DateTime.now(),
         ),
       );
@@ -46,7 +46,7 @@ void main() {
           room: room2,
           stateKey: '',
           senderId: client.userID!,
-          eventId: '\$fakeid3:fakeServer.notExisting',
+          eventId: EventId('\$fakeid3:fakeServer.notExisting'),
           originServerTs: DateTime.now(),
         ),
       );
@@ -57,7 +57,7 @@ void main() {
           room: room2,
           stateKey: client.userID,
           senderId: '@fakeuser:fakeServer.notExisting',
-          eventId: '\$fakeid4:fakeServer.notExisting',
+          eventId: EventId('\$fakeid4:fakeServer.notExisting'),
           originServerTs: DateTime.now(),
         ),
       );
@@ -77,7 +77,7 @@ void main() {
           room: room,
           stateKey: '',
           senderId: '@fakeuser:fakeServer.notExisting',
-          eventId: '\$fakeid5:fakeServer.notExisting',
+          eventId: EventId('\$fakeid5:fakeServer.notExisting'),
           originServerTs: DateTime.now(),
         ),
       );
@@ -110,7 +110,7 @@ void main() {
           room: room,
           stateKey: '',
           senderId: '@fakeuser:fakeServer.notExisting',
-          eventId: '\$fakeid6:fakeServer.notExisting',
+          eventId: EventId('\$fakeid6:fakeServer.notExisting'),
           originServerTs: DateTime.now(),
         ),
       );
@@ -137,7 +137,7 @@ void main() {
           room: room,
           stateKey: '',
           senderId: '@fakeuser:fakeServer.notExisting',
-          eventId: '\$fakeid7:fakeServer.notExisting',
+          eventId: EventId('\$fakeid7:fakeServer.notExisting'),
           originServerTs: DateTime.now(),
         ),
       );
@@ -162,7 +162,7 @@ void main() {
           room: room,
           stateKey: 'fox',
           senderId: '@fakeuser:fakeServer.notExisting',
-          eventId: '\$fakeid8:fakeServer.notExisting',
+          eventId: EventId('\$fakeid8:fakeServer.notExisting'),
           originServerTs: DateTime.now(),
         ),
       );
@@ -205,7 +205,7 @@ void main() {
           room: room2,
           stateKey: '',
           senderId: '@fakeuser:fakeServer.notExisting',
-          eventId: '\$fakeid9:fakeServer.notExisting',
+          eventId: EventId('\$fakeid9:fakeServer.notExisting'),
           originServerTs: DateTime.now(),
         ),
       );
@@ -240,7 +240,7 @@ void main() {
           room: room2,
           stateKey: 'fox',
           senderId: '@fakeuser:fakeServer.notExisting',
-          eventId: '\$fakeid10:fakeServer.notExisting',
+          eventId: EventId('\$fakeid10:fakeServer.notExisting'),
           originServerTs: DateTime.now(),
         ),
       );

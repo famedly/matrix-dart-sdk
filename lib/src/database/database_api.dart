@@ -112,7 +112,7 @@ abstract class DatabaseApi {
     Client client,
   );
 
-  Future<Event?> getEventById(String eventId, Room room);
+  Future<Event?> getEventById(EventId eventId, Room room);
 
   Future<void> forgetRoom(RoomId roomId);
 
@@ -140,7 +140,7 @@ abstract class DatabaseApi {
     int? limit,
   });
 
-  Future<List<String>> getEventIdList(
+  Future<List<EventId>> getEventIdList(
     Room room, {
     int start = 0,
     bool includeSending = false,
@@ -245,7 +245,7 @@ abstract class DatabaseApi {
 
   Future deleteFromToDeviceQueue(int id);
 
-  Future removeEvent(String eventId, RoomId roomId);
+  Future removeEvent(EventId eventId, RoomId roomId);
 
   Future setRoomPrevBatch(String? prevBatch, RoomId roomId, Client client);
 

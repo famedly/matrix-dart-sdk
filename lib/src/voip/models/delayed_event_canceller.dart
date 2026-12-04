@@ -7,11 +7,8 @@
 import 'dart:async';
 
 class DelayedEventCanceller {
-  final String delayedEventId;
+  final String delayId;
   final Timer restartTimer;
 
-  DelayedEventCanceller({
-    required this.delayedEventId,
-    required this.restartTimer,
-  });
+  DelayedEventCanceller({required this.delayId, required this.restartTimer});
 }

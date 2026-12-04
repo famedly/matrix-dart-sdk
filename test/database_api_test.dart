@@ -131,7 +131,7 @@ void main() {
           LatestReceiptState(
             global: LatestReceiptStateForTimeline(
               latestOwnReceipt: LatestReceiptStateData(
-                '\$1234',
+                EventId('\$1234'),
                 DateTime.now().millisecondsSinceEpoch,
               ),
               ownPrivate: null,
@@ -392,7 +392,7 @@ void main() {
       });
       test('getEventById', () async {
         final event = await database.getEventById(
-          '\$event:example.com',
+          EventId('\$event:example.com'),
           Room(
             id: RoomId('!testroom:example.com'),
             client: Client(
@@ -410,7 +410,10 @@ void main() {
         );
         // A newer event arrives, then the sent event comes down the sync and
         // must move to the front.
-        for (final eventId in ['\$other:example.com', '\$event:example.com']) {
+        for (final eventId in [
+          const EventId('\$other:example.com'),
+          const EventId('\$event:example.com'),
+        ]) {
           await database.storeEventUpdate(
             room.id,
             MatrixEvent(
@@ -457,11 +460,11 @@ void main() {
       });
       test('removeEvent', () async {
         await database.removeEvent(
-          '\$event:example.com',
+          EventId('\$event:example.com'),
           RoomId('!testroom:example.com'),
         );
         final event = await database.getEventById(
-          '\$event:example.com',
+          EventId('\$event:example.com'),
           Room(
             id: RoomId('!testroom:example.com'),
             client: Client(

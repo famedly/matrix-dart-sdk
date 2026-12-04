@@ -81,7 +81,7 @@ void main() {
       room.setState(
         Event(
           content: {'room_version': '11'},
-          eventId: '\$143273582443PhrSn:example.org',
+          eventId: EventId('\$143273582443PhrSn:example.org'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1432735824653),
           senderId: '@example:example.org',
           type: 'm.room.create',
@@ -93,7 +93,7 @@ void main() {
       room.setState(
         Event(
           room: room,
-          eventId: '143273582443PhrSn:example.org',
+          eventId: EventId('143273582443PhrSn:example.org'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1432735824653),
           senderId: '@example:example.org',
           type: 'm.room.join_rules',
@@ -105,7 +105,7 @@ void main() {
       room.setState(
         Event(
           room: room,
-          eventId: '143273582443PhrSnY:example.org',
+          eventId: EventId('143273582443PhrSnY:example.org'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1432735824653),
           senderId: matrix.userID!,
           type: 'm.room.member',
@@ -117,7 +117,7 @@ void main() {
       room.setState(
         Event(
           room: room,
-          eventId: '143273582443PhrSnA:example.org',
+          eventId: EventId('143273582443PhrSnA:example.org'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1432735824653),
           senderId: '@alice:matrix.org',
           type: 'm.room.member',
@@ -129,7 +129,7 @@ void main() {
       room.setState(
         Event(
           room: room,
-          eventId: '143273582443PhrSnB:example.org',
+          eventId: EventId('143273582443PhrSnB:example.org'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1432735824653),
           senderId: '@bob:example.com',
           type: 'm.room.member',
@@ -141,7 +141,7 @@ void main() {
       room.setState(
         Event(
           room: room,
-          eventId: '143273582443PhrSnC:example.org',
+          eventId: EventId('143273582443PhrSnC:example.org'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1432735824653),
           senderId: '@charley:example.org',
           type: 'm.room.member',
@@ -177,7 +177,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.canonical_alias',
           room: room,
-          eventId: '123',
+          eventId: EventId('123'),
           content: {'alias': '#testalias:example.com'},
           originServerTs: DateTime.now(),
           stateKey: '',
@@ -191,7 +191,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.name',
           room: room,
-          eventId: '123',
+          eventId: EventId('123'),
           content: {'name': 'testname'},
           originServerTs: DateTime.now(),
           stateKey: '',
@@ -205,7 +205,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.topic',
           room: room,
-          eventId: '123',
+          eventId: EventId('123'),
           content: {'topic': 'testtopic'},
           originServerTs: DateTime.now(),
           stateKey: '',
@@ -219,7 +219,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.avatar',
           room: room,
-          eventId: '123',
+          eventId: EventId('123'),
           content: {'url': 'mxc://testurl'},
           originServerTs: DateTime.now(),
           stateKey: '',
@@ -233,7 +233,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.pinned_events',
           room: room,
-          eventId: '123',
+          eventId: EventId('123'),
           content: {
             'pinned': ['1234'],
           },
@@ -247,7 +247,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.message',
           room: room,
-          eventId: '12345',
+          eventId: EventId('12345'),
           originServerTs: DateTime.now(),
           content: {'msgtype': 'm.text', 'body': 'abc'},
         ),
@@ -263,7 +263,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.message',
           room: room,
-          eventId: '0',
+          eventId: EventId('0'),
           originServerTs: DateTime.now(),
           content: {'msgtype': 'm.text', 'body': 'meow'},
         ),
@@ -274,7 +274,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '1',
+          eventId: EventId('1'),
           originServerTs: DateTime.now(),
           content: {'msgtype': 'm.text', 'body': 'cd'},
         ),
@@ -289,7 +289,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '2',
+          eventId: EventId('2'),
           originServerTs: DateTime.now(),
           content: {'msgtype': 'm.text', 'body': 'cdc'},
         ),
@@ -300,7 +300,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '3',
+          eventId: EventId('3'),
           originServerTs: DateTime.now(),
           content: {
             'm.new_content': {'msgtype': 'm.text', 'body': 'test ok'},
@@ -319,7 +319,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '4',
+          eventId: EventId('4'),
           originServerTs: DateTime.now(),
           content: {
             'msgtype': 'm.text',
@@ -342,7 +342,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '5',
+          eventId: EventId('5'),
           originServerTs: DateTime.now(),
           content: {
             'msgtype': 'm.text',
@@ -370,7 +370,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '6',
+          eventId: EventId('6'),
           unsigned: {
             'transaction_id': '4',
             messageSendingStatusKey: EventStatus.sent.intValue,
@@ -399,7 +399,7 @@ void main() {
           senderId: '@test:example.com',
           type: EventTypes.Reaction,
           room: room,
-          eventId: 'lastEvent_reactions_dont_matter',
+          eventId: EventId('lastEvent_reactions_dont_matter'),
           originServerTs: DateTime.now(),
           content: {
             'm.relates_to': {
@@ -422,7 +422,7 @@ void main() {
           senderId: '@callee:example.com',
           type: EventTypes.CallReject,
           room: room,
-          eventId: 'call-reject',
+          eventId: EventId('call-reject'),
           originServerTs: DateTime.now(),
           content: {'call_id': '', 'application': 'm.call.audio'},
         );
@@ -434,7 +434,7 @@ void main() {
             senderId: '@caller:example.com',
             type: EventTypes.GroupCallMember,
             room: room,
-            eventId: 'caller-left-call',
+            eventId: EventId('caller-left-call'),
             originServerTs: rejectEvent.originServerTs.add(
               const Duration(seconds: 1),
             ),
@@ -473,7 +473,7 @@ void main() {
                         'msgtype': 'm.text',
                       },
                       type: 'm.room.message',
-                      eventId: 'testLastEventBeforeEdit',
+                      eventId: EventId('testLastEventBeforeEdit'),
                       senderId: '@test:example.com',
                       originServerTs: DateTime.now(),
                       room: room,
@@ -512,7 +512,7 @@ void main() {
                         'msgtype': 'm.text',
                       },
                       type: 'm.room.message',
-                      eventId: 'testLastEventAfterEdit',
+                      eventId: EventId('testLastEventAfterEdit'),
                       senderId: '@test:example.com',
                       originServerTs: DateTime.now(),
                       room: room,
@@ -538,7 +538,7 @@ void main() {
                     Event(
                       content: {'redacts': 'testLastEventBeforeEdit'},
                       type: 'm.room.redaction',
-                      eventId: 'testLastEventAfterEditAndDelete',
+                      eventId: EventId('testLastEventAfterEditAndDelete'),
                       senderId: '@test:example.com',
                       originServerTs: DateTime.now(),
                       room: room,
@@ -562,7 +562,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '5',
+          eventId: EventId('5'),
           originServerTs: DateTime.now(),
           content: {'msgtype': 'm.text', 'body': 'A'},
         ),
@@ -574,7 +574,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '6',
+          eventId: EventId('6'),
           originServerTs: DateTime.now(),
           content: {
             'msgtype': 'm.text',
@@ -589,7 +589,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '7',
+          eventId: EventId('7'),
           originServerTs: DateTime.now(),
           content: {
             'msgtype': 'm.text',
@@ -608,7 +608,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '8',
+          eventId: EventId('8'),
           originServerTs: DateTime.now(),
           content: {'msgtype': 'm.text', 'body': 'AA'},
           stateKey: '',
@@ -621,7 +621,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '9',
+          eventId: EventId('9'),
           originServerTs: DateTime.now(),
           content: {
             'msgtype': 'm.text',
@@ -638,7 +638,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '10',
+          eventId: EventId('10'),
           originServerTs: DateTime.now(),
           content: {
             'type': 'm.room.redaction',
@@ -657,7 +657,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '11',
+          eventId: EventId('11'),
           originServerTs: DateTime.now(),
           content: {'msgtype': 'm.text', 'body': 'BB'},
           stateKey: '',
@@ -669,7 +669,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.encrypted',
           room: room,
-          eventId: '12',
+          eventId: EventId('12'),
           originServerTs: DateTime.now(),
           content: {
             'm.new_content': {'msgtype': 'm.text', 'body': 'BBB'},
@@ -686,7 +686,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.name',
           room: room,
-          eventId: '12',
+          eventId: EventId('12'),
           originServerTs: DateTime.now(),
           content: {'body': 'brainfarts'},
           stateKey: '',
@@ -696,7 +696,7 @@ void main() {
     });
 
     test('sendReadMarker', () async {
-      await room.setReadMarker('§1234:fakeServer.notExisting');
+      await room.setReadMarker(EventId('§1234:fakeServer.notExisting'));
     });
 
     test('requestParticipants', () async {
@@ -737,7 +737,7 @@ void main() {
     }, tags: 'olm');
 
     test('getEventByID', () async {
-      final event = await room.getEventById('1234');
+      final event = await room.getEventById(EventId('1234'));
       expect(event?.eventId, '143273582443PhrSn:example.org');
     });
 
@@ -769,7 +769,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.power_levels',
           room: room,
-          eventId: '123',
+          eventId: EventId('123'),
           content: {
             'ban': 50,
             'events': {'m.room.name': 100, 'm.room.power_levels': 100},
@@ -804,7 +804,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.power_levels',
           room: room,
-          eventId: '123',
+          eventId: EventId('123'),
           content: {
             'ban': 50,
             'events': {
@@ -833,7 +833,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.power_levels',
           room: room,
-          eventId: '123abc',
+          eventId: EventId('123abc'),
           content: {
             'ban': 50,
             'events': {'m.room.name': 0, 'm.room.power_levels': 100},
@@ -897,7 +897,7 @@ void main() {
                       content: {'membership': 'invite'},
                       senderId: room.client.userID!,
                       stateKey: '@testuser:example.com',
-                      eventId: '\$abcdfake',
+                      eventId: EventId('\$abcdfake'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -963,7 +963,7 @@ void main() {
           senderId: '@alice:test.abc',
           type: 'm.room.member',
           room: room,
-          eventId: '12345',
+          eventId: EventId('12345'),
           originServerTs: DateTime.now(),
           content: {'displayname': 'alice'},
           stateKey: '@alice:test.abc',
@@ -1059,7 +1059,7 @@ void main() {
           senderId: bobId,
           type: EventTypes.RoomMember,
           room: dmRoom,
-          eventId: '\$bob_old_avatar',
+          eventId: EventId('\$bob_old_avatar'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1000),
           content: {
             'membership': 'join',
@@ -1083,7 +1083,7 @@ void main() {
                     MatrixEvent(
                       type: EventTypes.RoomMember,
                       senderId: bobId,
-                      eventId: '\$bob_new_avatar',
+                      eventId: EventId('\$bob_new_avatar'),
                       originServerTs: DateTime.fromMillisecondsSinceEpoch(2000),
                       stateKey: bobId,
                       content: {
@@ -1118,7 +1118,7 @@ void main() {
                   MatrixEvent(
                     type: EventTypes.RoomMember,
                     senderId: unknownId,
-                    eventId: '\$unknown_join',
+                    eventId: EventId('\$unknown_join'),
                     originServerTs: DateTime.fromMillisecondsSinceEpoch(3000),
                     stateKey: unknownId,
                     content: {
@@ -1141,7 +1141,7 @@ void main() {
           senderId: bobId,
           type: EventTypes.RoomMember,
           room: dmRoom,
-          eventId: '\$bob_stale_memory',
+          eventId: EventId('\$bob_stale_memory'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(4000),
           content: {
             'membership': 'join',
@@ -1157,7 +1157,7 @@ void main() {
           senderId: bobId,
           type: EventTypes.RoomMember,
           room: dmRoom,
-          eventId: '\$bob_db_fresh',
+          eventId: EventId('\$bob_db_fresh'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(5000),
           content: {
             'membership': 'join',
@@ -1188,7 +1188,7 @@ void main() {
         senderId: leftId,
         type: EventTypes.RoomMember,
         room: dmRoom,
-        eventId: '\$left_member',
+        eventId: EventId('\$left_member'),
         originServerTs: DateTime.fromMillisecondsSinceEpoch(6000),
         content: {'membership': 'leave'},
         unsigned: {
@@ -1421,7 +1421,7 @@ void main() {
       final dynamic resp = await room.sendTextEvent(
         'Hello world',
         txid: 'testtxid',
-        editEventId: '\$otherEvent',
+        editEventId: EventId('\$otherEvent'),
       );
       expect(resp?.startsWith('\$event'), true);
       final entry = FakeMatrixApi.calledEndpoints.entries.firstWhere(
@@ -1615,7 +1615,7 @@ void main() {
     test('send reaction', () async {
       FakeMatrixApi.calledEndpoints.clear();
       final dynamic resp = await room.sendReaction(
-        '\$otherEvent',
+        EventId('\$otherEvent'),
         '🦊',
         txid: 'testtxid',
       );
@@ -1892,7 +1892,7 @@ void main() {
           senderId: '@alice:test.abc',
           type: 'm.room.encryption',
           room: room,
-          eventId: '12345',
+          eventId: EventId('12345'),
           originServerTs: DateTime.now(),
           content: {
             'algorithm': AlgorithmTypes.megolmV1AesSha2,
@@ -2245,7 +2245,7 @@ void main() {
           senderId: '@test:example.com',
           type: 'm.room.canonical_alias',
           room: room,
-          eventId: '123',
+          eventId: EventId('123'),
           content: {'alias': ''},
           originServerTs: DateTime.now(),
           stateKey: '',
@@ -2265,7 +2265,7 @@ void main() {
 
       // check if persisted in db
       final sentEventFromDB = await matrix.database.getEventById(
-        'older_event',
+        EventId('older_event'),
         room,
       );
       expect(sentEventFromDB?.eventId, 'older_event');
@@ -2307,7 +2307,7 @@ void main() {
 
       // check if persisted in db
       final lastEventFromDB = await matrix.database.getEventById(
-        'event_too_large',
+        EventId('event_too_large'),
         room,
       );
 

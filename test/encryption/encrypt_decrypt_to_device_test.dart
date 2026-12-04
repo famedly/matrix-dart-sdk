@@ -123,7 +123,7 @@ void main() async {
           'session_id': sessions[i].sessionId,
         },
         senderId: otherClient.userID!,
-        eventId: '\$late$i',
+        eventId: EventId('\$late$i'),
         originServerTs: DateTime.now(),
       );
       Future<void> sendKey(int i) async {

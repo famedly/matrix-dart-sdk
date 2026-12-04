@@ -77,7 +77,7 @@ class MockDatabase implements DatabaseApi {
 
 // Test helpers
 Event createTestEvent({
-  required String eventId,
+  required EventId eventId,
   required String type,
   required String msgtype,
   required DateTime timestamp,
@@ -102,7 +102,7 @@ List<Event> createMockEvents({
   return List.generate(
     count,
     (i) => createTestEvent(
-      eventId: 'event$i',
+      eventId: EventId('event$i'),
       type: i % 3 == 0 ? EventTypes.Message : EventTypes.Encrypted,
       msgtype: i % 3 == 0 ? MessageTypes.Text : MessageTypes.BadEncrypted,
       timestamp: startTime.subtract(Duration(hours: i)),
@@ -289,28 +289,28 @@ void main() {
       test('correctly counts media and UTD events', () async {
         final mixedEvents = [
           createTestEvent(
-            eventId: 'image1',
+            eventId: EventId('image1'),
             type: EventTypes.Message,
             msgtype: MessageTypes.Image,
             timestamp: now,
             room: room,
           ),
           createTestEvent(
-            eventId: 'video1',
+            eventId: EventId('video1'),
             type: EventTypes.Message,
             msgtype: MessageTypes.Video,
             timestamp: now,
             room: room,
           ),
           createTestEvent(
-            eventId: 'text1',
+            eventId: EventId('text1'),
             type: EventTypes.Message,
             msgtype: MessageTypes.Text,
             timestamp: now,
             room: room,
           ),
           createTestEvent(
-            eventId: 'utd1',
+            eventId: EventId('utd1'),
             type: EventTypes.Encrypted,
             msgtype: MessageTypes.BadEncrypted,
             timestamp: now,

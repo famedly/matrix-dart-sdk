@@ -45,7 +45,7 @@ void main() {
         content: payload,
         room: room,
         originServerTs: now,
-        eventId: '\$event',
+        eventId: EventId('\$event'),
         senderId: client.userID!,
       );
       final decryptedEvent = await client.encryption!.decryptRoomEvent(
@@ -65,7 +65,7 @@ void main() {
         content: payload,
         room: room,
         originServerTs: now,
-        eventId: '\$event',
+        eventId: EventId('\$event'),
         senderId: client.userID!,
       );
       final decryptedEvent = await client.encryption!.decryptRoomEvent(
@@ -84,7 +84,7 @@ void main() {
         content: payload,
         room: room,
         originServerTs: now,
-        eventId: '\$event',
+        eventId: EventId('\$event'),
         senderId: '@alice:example.com',
       );
       final decryptedEvent = await client.encryption!.decryptRoomEvent(
@@ -115,7 +115,7 @@ void main() {
         },
         room: room,
         originServerTs: now,
-        eventId: '\$late_keys',
+        eventId: EventId('\$late_keys'),
         senderId: '@alice:example.com',
       );
       await client.database.storeEventUpdate(
@@ -151,7 +151,7 @@ void main() {
         content: {'msgtype': 'm.text', 'body': 'Original'},
         room: room,
         originServerTs: now,
-        eventId: '\$edited',
+        eventId: EventId('\$edited'),
         senderId: senderId,
       );
       // Stored as the sync stores it when the keys are missing.
@@ -180,7 +180,7 @@ void main() {
           },
           room: room,
           originServerTs: now,
-          eventId: '\$edit',
+          eventId: EventId('\$edit'),
           senderId: senderId,
         ),
       );
@@ -226,7 +226,7 @@ void main() {
           },
           room: room,
           originServerTs: now,
-          eventId: '\$retry_source',
+          eventId: EventId('\$retry_source'),
           senderId: client.userID!,
         );
         final decrypted = await client.encryption!.decryptRoomEvent(
@@ -249,7 +249,7 @@ void main() {
         content: Map.of(content),
         room: room,
         originServerTs: now,
-        eventId: '\$keeps_content',
+        eventId: EventId('\$keeps_content'),
         senderId: client.userID!,
       );
       final decrypted = client.encryption!.decryptRoomEventSync(encryptedEvent);

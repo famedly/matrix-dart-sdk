@@ -66,7 +66,7 @@ class CallMembership {
   final String? scope;
   final CallBackend backend;
   final String deviceId;
-  final String? eventId;
+  final EventId? eventId;
   final int expiresTs;
   final String membershipId;
   final List? feeds;
@@ -105,7 +105,7 @@ class CallMembership {
     Map json,
     String userId,
     RoomId roomId,
-    String? eventId,
+    EventId? eventId,
     VoIP voip,
   ) {
     try {

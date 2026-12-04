@@ -118,7 +118,7 @@ void main() {
         room.setState(
           Event(
             room: room,
-            eventId: '123',
+            eventId: EventId('123'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
             content: {
@@ -157,7 +157,7 @@ void main() {
         room.setState(
           Event(
             room: room,
-            eventId: '1234',
+            eventId: EventId('1234'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
             content: {
@@ -211,7 +211,7 @@ void main() {
         room.setState(
           Event(
             room: room,
-            eventId: '1234',
+            eventId: EventId('1234'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
             senderId: '@remoteuser:example.com',
@@ -250,7 +250,7 @@ void main() {
         room.setState(
           Event(
             room: room,
-            eventId: '1234',
+            eventId: EventId('1234'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
             senderId: '@remoteuser:example.com',
@@ -292,7 +292,7 @@ void main() {
           }) => room.setState(
             Event(
               room: room,
-              eventId: '$userId-$membershipId-$left',
+              eventId: EventId('$userId-$membershipId-$left'),
               originServerTs: DateTime.now(),
               type: EventTypes.GroupCallMember,
               senderId: userId,
@@ -416,7 +416,7 @@ void main() {
         room.setState(
           Event(
             room: room,
-            eventId: 'local-123',
+            eventId: EventId('local-123'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
             content: {
@@ -449,7 +449,7 @@ void main() {
         room.setState(
           Event(
             room: room,
-            eventId: 'remote-call-add-123',
+            eventId: EventId('remote-call-add-123'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
             senderId: '@zane:example.com',
@@ -501,7 +501,7 @@ void main() {
         room.setState(
           Event(
             room: room,
-            eventId: 'local-456',
+            eventId: EventId('local-456'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
             content: {
@@ -534,7 +534,7 @@ void main() {
         room.setState(
           Event(
             room: room,
-            eventId: 'remote-call-remove-456',
+            eventId: EventId('remote-call-remove-456'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
             senderId: '@zoe:example.com',
@@ -606,7 +606,7 @@ void main() {
         room.setState(
           Event(
             room: room,
-            eventId: 'local-789',
+            eventId: EventId('local-789'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
             content: {
@@ -639,7 +639,7 @@ void main() {
         room.setState(
           Event(
             room: room,
-            eventId: 'remote-call-replace-789',
+            eventId: EventId('remote-call-replace-789'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
             senderId: '@zara:example.com',
@@ -814,7 +814,7 @@ void main() {
           room.setState(
             Event(
               room: room,
-              eventId: 'local-membership',
+              eventId: EventId('local-membership'),
               originServerTs: DateTime.now(),
               type: EventTypes.GroupCallMember,
               senderId: room.client.userID!,
@@ -847,7 +847,7 @@ void main() {
           room.setState(
             Event(
               room: room,
-              eventId: 'remote-member-1',
+              eventId: EventId('remote-member-1'),
               originServerTs: DateTime.now(),
               type: EventTypes.GroupCallMember,
               senderId: remoteUserId,

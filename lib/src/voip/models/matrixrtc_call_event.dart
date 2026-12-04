@@ -31,8 +31,8 @@ sealed class CallReactionEvent implements MatrixRTCCallEvent {}
 final class CallReactionAddedEvent implements CallReactionEvent {
   final CallParticipant participant;
   final String reactionKey;
-  final String membershipEventId;
-  final String reactionEventId;
+  final EventId membershipEventId;
+  final EventId reactionEventId;
   final bool isEphemeral;
 
   CallReactionAddedEvent({
@@ -46,7 +46,7 @@ final class CallReactionAddedEvent implements CallReactionEvent {
 
 final class CallReactionRemovedEvent implements CallReactionEvent {
   final CallParticipant participant;
-  final String redactedEventId;
+  final EventId redactedEventId;
 
   CallReactionRemovedEvent({
     required this.participant,

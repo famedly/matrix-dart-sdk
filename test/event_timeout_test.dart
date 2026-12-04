@@ -38,13 +38,13 @@ void main() {
       final completer = Completer();
       room.sendingQueue.add(completer); // to block the events from being sent
 
-      String? eventId;
+      EventId? eventId;
       // we don't await this because the actual sending will only be done after
       // `sendingQueue` is unblocked.
       // but the fake sync will be called with this event in sending state right away
       unawaited(
         room.sendTextEvent('test', txid: '1234').then((value) {
-          eventId = value;
+          eventId = value == null ? null : EventId(value);
         }),
       );
 
