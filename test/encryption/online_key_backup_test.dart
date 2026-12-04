@@ -17,7 +17,7 @@ void main() {
 
     late Client client;
 
-    const roomId = '!726s6s6q:example.com';
+    const roomId = RoomId('!726s6s6q:example.com');
     const sessionId = 'ciM/JWTPrmiWPPZNkRLDPQYf9AW/I46bxyLSr+Bx5oU';
     const senderKey = 'JBG7ZaPn54OBC7TuIEiylW3BZ+7WcGQhFBPB9pogbAg';
 
@@ -190,7 +190,7 @@ void main() {
 
     test('Load all Room Keys', () async {
       final keyManager = client.encryption!.keyManager;
-      const roomId = '!getroomkeys726s6s6q:example.com';
+      const roomId = RoomId('!getroomkeys726s6s6q:example.com');
       const sessionId = 'ciM/JWTPrmiWPPZNkRLDPQYf9AW/I46bxyLSr+Bx5oU';
       expect(keyManager.getInboundGroupSession(roomId, sessionId), null);
       await client.encryption!.keyManager.loadAllKeysFromRoom(roomId);
@@ -202,7 +202,7 @@ void main() {
 
     test('Load all Keys', () async {
       final keyManager = client.encryption!.keyManager;
-      const roomId = '!getallkeys726s6s6q:example.com';
+      const roomId = RoomId('!getallkeys726s6s6q:example.com');
       const sessionId = 'ciM/JWTPrmiWPPZNkRLDPQYf9AW/I46bxyLSr+Bx5oU';
       expect(keyManager.getInboundGroupSession(roomId, sessionId), null);
       await client.encryption!.keyManager.loadAllKeys();
@@ -217,7 +217,7 @@ void main() {
       final inbound = vod.InboundGroupSession(session.sessionKey);
 
       final senderKey = client.identityKey;
-      const roomId = '!someroom:example.org';
+      const roomId = RoomId('!someroom:example.org');
       final sessionId = inbound.sessionId;
       // set a payload...
       final sessionPayload = <String, dynamic>{
@@ -267,7 +267,7 @@ void main() {
     test(
       'searchEvents, Timeline.export and archived timeline history decrypt events whose session is only in online key backup',
       () async {
-        const backupRoomId = '!searchBackupOnly:example.com';
+        const backupRoomId = RoomId('!searchBackupOnly:example.com');
         const searchBody = 'a needle in the encrypted haystack';
         const timelineBody = 'from the timeline';
         const databaseBody = 'from the database';
@@ -281,7 +281,7 @@ void main() {
         // which is wrong once a message has been encrypted.
         void putInOnlineBackup(
           vod.GroupSession session, {
-          String roomId = backupRoomId,
+          RoomId roomId = backupRoomId,
         }) {
           final inbound = vod.InboundGroupSession(session.sessionKey);
           final encryptor = vod.PkEncryption.fromPublicKey(
@@ -417,7 +417,7 @@ void main() {
 
         // 9. An archived room isn't in client.rooms, so the listing and later
         //    history both wait for the key backup.
-        const archiveRoomId = '!archiveBackupOnly:example.com';
+        const archiveRoomId = RoomId('!archiveBackupOnly:example.com');
         const archiveBody = 'from the archive';
         const archiveHistoryBody = 'from the archive history';
         final archiveSession = vod.GroupSession();

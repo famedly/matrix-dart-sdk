@@ -11,7 +11,7 @@ import 'fake_client.dart';
 
 const taskType = 'com.example.task';
 const stateRel = 'com.example.task.state';
-const roomId = '!fragmented:example.com';
+const roomId = RoomId('!fragmented:example.com');
 final encRoomId = Uri.encodeComponent(roomId);
 
 Map<String, Object?> task(String id, int ts) => {
@@ -273,7 +273,9 @@ void main() {
       'decrypts fetched relations once the key arrives',
       tags: 'olm',
       () async {
-        final encryptedRoom = client.getRoomById('!726s6s6q:example.com')!;
+        final encryptedRoom = client.getRoomById(
+          RoomId('!726s6s6q:example.com'),
+        )!;
         final payload = await client.encryption!.encryptGroupMessagePayload(
           encryptedRoom.id,
           {

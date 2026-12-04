@@ -44,7 +44,7 @@ void main() {
     });
 
     test('Create from json', () async {
-      const id = '!localpart:server.abc';
+      const id = RoomId('!localpart:server.abc');
       const membership = Membership.join;
       const notificationCount = 2;
       const highlightCount = 1;
@@ -912,7 +912,7 @@ void main() {
     });
 
     test('join and leave wait for sync', () async {
-      final room = Room(id: '!localpart:example.com', client: matrix);
+      final room = Room(id: RoomId('!localpart:example.com'), client: matrix);
       Future<void> expectWaitsForSync(
         Future<void> action,
         RoomsUpdate rooms,
@@ -980,13 +980,13 @@ void main() {
 
     test('isDirectChat', () async {
       // Room !726s6s6q:example.com is in m.direct with @bob:example.com
-      final dmRoom = matrix.getRoomById('!726s6s6q:example.com');
+      final dmRoom = matrix.getRoomById(RoomId('!726s6s6q:example.com'));
       expect(dmRoom, isNotNull);
       expect(dmRoom!.isDirectChat, true);
       expect(dmRoom.directChatMatrixID, '@bob:example.com');
 
       // Room !calls:example.com is NOT in m.direct
-      final nonDmRoom = matrix.getRoomById('!calls:example.com');
+      final nonDmRoom = matrix.getRoomById(RoomId('!calls:example.com'));
       expect(nonDmRoom, isNotNull);
       expect(nonDmRoom!.isDirectChat, false);
       expect(nonDmRoom.directChatMatrixID, isNull);
@@ -1031,7 +1031,7 @@ void main() {
     });
 
     test('partial DM keeps hero avatar in sync', () async {
-      final dmRoom = matrix.getRoomById('!726s6s6q:example.com')!;
+      final dmRoom = matrix.getRoomById(RoomId('!726s6s6q:example.com'))!;
       expect(dmRoom.partial, true);
       const bobId = '@bob:example.com';
 
@@ -1180,7 +1180,7 @@ void main() {
     });
 
     test('partial requestUser does not loop on leave prev_content', () async {
-      final dmRoom = matrix.getRoomById('!726s6s6q:example.com')!;
+      final dmRoom = matrix.getRoomById(RoomId('!726s6s6q:example.com'))!;
       expect(dmRoom.partial, true);
       const leftId = '@left:example.com';
 
@@ -1697,7 +1697,7 @@ void main() {
       // A dedicated room so the sent video events don't leak into tests
       // using the shared `room`:
       final videoRoom = Room(
-        id: '!video:server.abc',
+        id: RoomId('!video:server.abc'),
         client: matrix,
         membership: Membership.join,
       );
@@ -1785,7 +1785,7 @@ void main() {
     test('sendFileEvent video keeps generated thumbnail cached on '
         'failure', () async {
       final videoRoom = Room(
-        id: '!video:server.abc',
+        id: RoomId('!video:server.abc'),
         client: matrix,
         membership: Membership.join,
       );
@@ -1830,7 +1830,7 @@ void main() {
 
     test('sendFileEvent video ignores failing thumbnail generator', () async {
       final videoRoom = Room(
-        id: '!video:server.abc',
+        id: RoomId('!video:server.abc'),
         client: matrix,
         membership: Membership.join,
       );

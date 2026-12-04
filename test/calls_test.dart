@@ -109,7 +109,7 @@ void main() {
 
       voip = VoIP(matrix, MockWebRTCDelegate());
       VoIP.customTxid = '1234';
-      const id = '!calls:example.com';
+      const id = RoomId('!calls:example.com');
       room = matrix.getRoomById(id)!;
     });
 

@@ -33,7 +33,7 @@ const String fileSendingStatusKey =
 /// Represents a Matrix room.
 class Room {
   /// The full qualified Matrix ID for the room in the format '!localid:server.abc'.
-  final String id;
+  final RoomId id;
 
   /// Membership status of the user for this room.
   Membership get membership => _membership;
@@ -2955,7 +2955,7 @@ class Room {
 
   /// Remove a child from this space by removing the space child and optionally
   /// space parent state events.
-  Future<void> removeSpaceChild(String roomId) async {
+  Future<void> removeSpaceChild(RoomId roomId) async {
     if (!isSpace) throw Exception('Room is not a space!');
 
     await client.setRoomStateWithKey(id, EventTypes.SpaceChild, roomId, {});

@@ -44,7 +44,7 @@ class SessionKey {
   bool get isValid => inboundGroupSession != null;
 
   /// roomId for this session
-  String roomId;
+  RoomId roomId;
 
   /// Id of this session
   String sessionId;

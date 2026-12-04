@@ -14,7 +14,7 @@ void main() {
     test('setupDatabase', () async {
       final database = await getDatabase();
       room = Room(
-        id: '!room:blubb',
+        id: RoomId('!room:blubb'),
         client: Client('testclient', database: database),
       );
       await database.storeClient(

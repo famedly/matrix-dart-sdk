@@ -53,7 +53,7 @@ extension ImagePackRoomExtension on Room {
     if (packRooms != null && rooms != null) {
       for (final roomEntry in rooms.entries) {
         final roomId = roomEntry.key;
-        final room = client.getRoomById(roomId);
+        final room = client.getRoomById(RoomId(roomId));
         final roomEntryValue = roomEntry.value;
         if (room != null && roomEntryValue is Map<String, Object?>) {
           for (final stateKeyEntry in roomEntryValue.entries) {

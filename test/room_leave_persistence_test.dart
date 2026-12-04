@@ -15,7 +15,7 @@ import 'fake_client.dart';
 
 void main() {
   group('Leave persistence', () {
-    const roomId = '!leftRoom:example.com';
+    const roomId = RoomId('!leftRoom:example.com');
 
     late Client client;
 

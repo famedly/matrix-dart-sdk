@@ -235,7 +235,7 @@ class FakeMatrixApi extends BaseClient {
           action.split('/client/v3/rooms/').last.split('/members').first,
         );
         final members = _client
-            ?.getRoomById(roomId)
+            ?.getRoomById(RoomId(roomId))
             ?.states[EventTypes.RoomMember];
         res = {
           'chunk':

@@ -4,11 +4,12 @@
 
 import '../utils/map_copy_extension.dart';
 import '../utils/try_get_map_extension.dart';
+import 'room_id.dart';
 import 'stripped_state_event.dart';
 
 class MatrixEvent extends StrippedStateEvent {
   String eventId;
-  String? roomId;
+  RoomId? roomId;
   DateTime originServerTs;
   Map<String, Object?>? unsigned;
   String? redacts;
@@ -27,7 +28,10 @@ class MatrixEvent extends StrippedStateEvent {
 
   MatrixEvent.fromJson(super.json)
     : eventId = json['event_id'] as String,
-      roomId = json['room_id'] as String?,
+      roomId = switch (json['room_id']) {
+        final String id => RoomId(id),
+        _ => null,
+      },
       originServerTs = DateTime.fromMillisecondsSinceEpoch(
         json['origin_server_ts'] as int,
       ),

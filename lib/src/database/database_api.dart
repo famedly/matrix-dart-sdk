@@ -86,7 +86,7 @@ abstract class DatabaseApi {
 
   Future<Room?> getSingleRoom(
     Client client,
-    String roomId, {
+    RoomId roomId, {
     bool loadImportantStates = true,
   });
 
@@ -95,18 +95,18 @@ abstract class DatabaseApi {
   /// Stores a RoomUpdate object in the database. Must be called inside of
   /// [transaction].
   Future<void> storeRoomUpdate(
-    String roomId,
+    RoomId roomId,
     SyncRoomUpdate roomUpdate,
     Event? lastEvent,
     Client client,
   );
 
-  Future<void> deleteTimelineForRoom(String roomId);
+  Future<void> deleteTimelineForRoom(RoomId roomId);
 
   /// Stores an EventUpdate object in the database. Must be called inside of
   /// [transaction].
   Future<void> storeEventUpdate(
-    String roomId,
+    RoomId roomId,
     StrippedStateEvent event,
     EventUpdateType type,
     Client client,
@@ -114,7 +114,7 @@ abstract class DatabaseApi {
 
   Future<Event?> getEventById(String eventId, Room room);
 
-  Future<void> forgetRoom(String roomId);
+  Future<void> forgetRoom(RoomId roomId);
 
   Future<CachedProfileInformation?> getUserProfile(String userId);
 
@@ -161,32 +161,32 @@ abstract class DatabaseApi {
 
   Future storeAccountData(String type, Map<String, Object?> content);
 
-  Future storeRoomAccountData(String roomId, BasicEvent event);
+  Future storeRoomAccountData(RoomId roomId, BasicEvent event);
 
   Future<Map<String, DeviceKeysList>> getUserDeviceKeys(Client client);
 
   Future<SSSSCache?> getSSSSCache(String type);
 
   Future<OutboundGroupSession?> getOutboundGroupSession(
-    String roomId,
+    RoomId roomId,
     String userId,
   );
 
   Future<List<StoredInboundGroupSession>> getAllInboundGroupSessions();
 
   Future<StoredInboundGroupSession?> getInboundGroupSession(
-    String roomId,
+    RoomId roomId,
     String sessionId,
   );
 
   Future updateInboundGroupSessionIndexes(
     String indexes,
-    String roomId,
+    RoomId roomId,
     String sessionId,
   );
 
   Future storeInboundGroupSession(
-    String roomId,
+    RoomId roomId,
     String sessionId,
     String pickle,
     String content,
@@ -196,18 +196,18 @@ abstract class DatabaseApi {
     String senderClaimedKey,
   );
 
-  Future markInboundGroupSessionAsUploaded(String roomId, String sessionId);
+  Future markInboundGroupSessionAsUploaded(RoomId roomId, String sessionId);
 
   Future updateInboundGroupSessionAllowedAtIndex(
     String allowedAtIndex,
-    String roomId,
+    RoomId roomId,
     String sessionId,
   );
 
-  Future removeOutboundGroupSession(String roomId);
+  Future removeOutboundGroupSession(RoomId roomId);
 
   Future storeOutboundGroupSession(
-    String roomId,
+    RoomId roomId,
     String pickle,
     String deviceIds,
     int creationTime,
@@ -245,9 +245,9 @@ abstract class DatabaseApi {
 
   Future deleteFromToDeviceQueue(int id);
 
-  Future removeEvent(String eventId, String roomId);
+  Future removeEvent(String eventId, RoomId roomId);
 
-  Future setRoomPrevBatch(String? prevBatch, String roomId, Client client);
+  Future setRoomPrevBatch(String? prevBatch, RoomId roomId, Client client);
 
   Future<List<Event>> getUnimportantRoomEventStatesForRoom(
     List<String> events,
@@ -315,7 +315,7 @@ abstract class DatabaseApi {
   Future<void> delete();
 
   Future<void> storeLatestReceiptState(
-    String roomId,
+    RoomId roomId,
     LatestReceiptState receiptState,
   );
 

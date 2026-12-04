@@ -176,7 +176,7 @@ Future<void> _initVodozemac() async {
 Future<Room?> _pickRoom(Client client) async {
   final fromEnv = Platform.environment['CONTENT_SCANNER_ROOM_ID']?.trim();
   if (fromEnv != null && fromEnv.isNotEmpty) {
-    final room = client.getRoomById(fromEnv);
+    final room = client.getRoomById(RoomId(fromEnv));
     if (room == null) {
       _die('CONTENT_SCANNER_ROOM_ID "$fromEnv" not found in joined rooms.');
     }
@@ -211,7 +211,7 @@ Future<Room?> _pickRoom(Client client) async {
       selectedIndex <= rooms.length) {
     return rooms[selectedIndex - 1];
   }
-  final room = client.getRoomById(choice);
+  final room = client.getRoomById(RoomId(choice));
   if (room != null && !room.encrypted) {
     _die('Room "$choice" is not encrypted.');
   }

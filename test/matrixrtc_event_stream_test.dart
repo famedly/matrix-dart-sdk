@@ -50,7 +50,7 @@ void main() {
       await matrix.abortSync();
 
       voip = VoIP(matrix, MockWebRTCDelegate());
-      const id = '!calls:example.com';
+      const id = RoomId('!calls:example.com');
       room = matrix.getRoomById(id)!;
       backend = MeshBackend();
     });

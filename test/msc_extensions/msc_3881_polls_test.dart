@@ -13,7 +13,7 @@ import '../fake_client.dart';
 void main() {
   group('MSC 3881 Polls', () {
     late Client client;
-    const roomId = '!696r7674:example.com';
+    const roomId = RoomId('!696r7674:example.com');
     setUpAll(() async {
       client = await getClient();
     });

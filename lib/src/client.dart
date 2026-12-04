@@ -513,7 +513,7 @@ class Client extends MatrixApi {
 
   /// Searches in the local cache for the given room and returns null if not
   /// found. This does not include archived rooms.
-  Room? getRoomById(String id) {
+  Room? getRoomById(RoomId id) {
     for (final room in rooms) {
       if (room.id == id) return room;
     }
@@ -532,12 +532,12 @@ class Client extends MatrixApi {
   /// Returns the first room ID from the store (the room with the latest event)
   /// which is a private chat with the user [userId].
   /// Returns null if there is none.
-  String? getDirectChatFromUserId(String userId) {
+  RoomId? getDirectChatFromUserId(String userId) {
     final directChats = _accountData['m.direct']?.content[userId];
     if (directChats is List<dynamic> && directChats.isNotEmpty) {
       final potentialRooms = directChats
           .cast<String>()
-          .map(getRoomById)
+          .map((id) => getRoomById(RoomId(id)))
           .where((room) => room != null && room.membership == Membership.join);
       if (potentialRooms.isNotEmpty) {
         return potentialRooms.fold<Room>(potentialRooms.first!, (
@@ -925,7 +925,7 @@ class Client extends MatrixApi {
   ///
   /// Synapse replaces each top-level key of [powerLevelContentOverride], so an
   /// `events` map drops server defaults like `m.room.power_levels: 100`.
-  Future<String> startDirectChat(
+  Future<RoomId> startDirectChat(
     String mxid, {
     bool? enableEncryption,
     List<StateEvent>? initialState,
@@ -975,12 +975,14 @@ class Client extends MatrixApi {
     }
 
     // Start a new direct chat
-    final roomId = await createRoom(
-      invite: [mxid],
-      isDirect: true,
-      preset: preset,
-      initialState: initialState,
-      powerLevelContentOverride: powerLevelContentOverride,
+    final roomId = RoomId(
+      await createRoom(
+        invite: [mxid],
+        isDirect: true,
+        preset: preset,
+        initialState: initialState,
+        powerLevelContentOverride: powerLevelContentOverride,
+      ),
     );
 
     if (waitForSync) {
@@ -1002,7 +1004,7 @@ class Client extends MatrixApi {
   ///
   /// Synapse replaces each top-level key of [powerLevelContentOverride], so an
   /// `events` map drops server defaults like `m.room.power_levels: 100`.
-  Future<String> createGroupChat({
+  Future<RoomId> createGroupChat({
     String? groupName,
     bool? enableEncryption,
     List<String>? invite,
@@ -1039,14 +1041,16 @@ class Client extends MatrixApi {
         );
       }
     }
-    final roomId = await createRoom(
-      creationContent: federated ? null : {'m.federate': false},
-      invite: invite,
-      preset: preset,
-      name: groupName,
-      initialState: initialState,
-      visibility: visibility,
-      powerLevelContentOverride: powerLevelContentOverride,
+    final roomId = RoomId(
+      await createRoom(
+        creationContent: federated ? null : {'m.federate': false},
+        invite: invite,
+        preset: preset,
+        name: groupName,
+        initialState: initialState,
+        visibility: visibility,
+        powerLevelContentOverride: powerLevelContentOverride,
+      ),
     );
     if (groupCall) {
       try {
@@ -1105,7 +1109,7 @@ class Client extends MatrixApi {
   /// By default, the function will listen for room in invite, join and leave
   /// sections of the sync.
   Future<SyncUpdate> waitForRoomInSync(
-    String roomId, {
+    RoomId roomId, {
     bool join = false,
     bool invite = false,
     bool leave = false,
@@ -1149,7 +1153,7 @@ class Client extends MatrixApi {
   /// room as a space with `room.toSpace()`.
   ///
   /// https://github.com/matrix-org/matrix-doc/blob/matthew/msc1772/proposals/1772-groups-as-rooms.md
-  Future<String> createSpace({
+  Future<RoomId> createSpace({
     String? name,
     String? topic,
     Visibility visibility = Visibility.public,
@@ -1159,16 +1163,18 @@ class Client extends MatrixApi {
     String? roomVersion,
     bool waitForSync = false,
   }) async {
-    final id = await createRoom(
-      name: name,
-      topic: topic,
-      visibility: visibility,
-      roomAliasName: spaceAliasName,
-      creationContent: {'type': 'm.space'},
-      powerLevelContentOverride: {'events_default': 100},
-      invite: invite,
-      invite3pid: invite3pid,
-      roomVersion: roomVersion,
+    final id = RoomId(
+      await createRoom(
+        name: name,
+        topic: topic,
+        visibility: visibility,
+        roomAliasName: spaceAliasName,
+        creationContent: {'type': 'm.space'},
+        powerLevelContentOverride: {'events_default': 100},
+        invite: invite,
+        invite3pid: invite3pid,
+        roomVersion: roomVersion,
+      ),
     );
 
     if (waitForSync) {
@@ -1342,7 +1348,7 @@ class Client extends MatrixApi {
       final decryptJobs = <Future<void> Function()>[];
       for (final entry in leave.entries) {
         final room = Room(
-          id: entry.key,
+          id: RoomId(entry.key),
           prev_batch: entry.value.timeline?.prevBatch,
           membership: Membership.leave,
           client: this,
@@ -1754,10 +1760,10 @@ class Client extends MatrixApi {
     int? timeout,
   }) async {
     await super.setTyping(userId, roomId, typing, timeout: timeout);
-    final room = getRoomById(roomId);
+    final room = getRoomById(RoomId(roomId));
     if (typing && room != null && encryptionEnabled && room.encrypted) {
       // ignore: unawaited_futures
-      encryption?.keyManager.prepareOutboundGroupSession(roomId);
+      encryption?.keyManager.prepareOutboundGroupSession(room.id);
     }
   }
 
@@ -2803,7 +2809,7 @@ class Client extends MatrixApi {
   }
 
   Future<void> _handleToDeviceEvents(List<BasicEventWithSender> events) async {
-    final roomsWithNewKeyToSessionId = <String, List<String>>{};
+    final roomsWithNewKeyToSessionId = <RoomId, List<String>>{};
     final callToDeviceEvents = <ToDeviceEvent>[];
     for (final event in events) {
       var toDeviceEvent = ToDeviceEvent.fromJson(event.toJson());
@@ -2819,7 +2825,9 @@ class Client extends MatrixApi {
             final roomId = toDeviceEvent.content['room_id'];
             final sessionId = toDeviceEvent.content['session_id'];
             if (roomId is String && sessionId is String) {
-              (roomsWithNewKeyToSessionId[roomId] ??= []).add(sessionId);
+              (roomsWithNewKeyToSessionId[RoomId(roomId)] ??= []).add(
+                sessionId,
+              );
             }
           }
         }
@@ -2887,7 +2895,7 @@ class Client extends MatrixApi {
           progress: ++handledRooms / rooms.length,
         ),
       );
-      final id = entry.key;
+      final id = RoomId(entry.key);
       final syncRoomUpdate = entry.value;
 
       // Must be sampled before _updateRoomsByRoomUpdate, which evicts left
@@ -3229,7 +3237,7 @@ class Client extends MatrixApi {
   DateTime lastStaleCallRun = DateTime(0);
 
   Future<Room> _updateRoomsByRoomUpdate(
-    String roomId,
+    RoomId roomId,
     SyncRoomUpdate chatUpdate,
   ) async {
     // Update the chat list item.
