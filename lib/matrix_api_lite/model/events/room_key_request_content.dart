@@ -4,6 +4,7 @@
 
 import '../../utils/try_get_map_extension.dart';
 import '../basic_event.dart';
+import '../room_id.dart';
 
 extension RoomKeyRequestContentBasicEventExtension on BasicEvent {
   RoomKeyRequestContent get parsedRoomKeyRequestContent =>
@@ -36,7 +37,7 @@ class RoomKeyRequestContent {
 
 class RequestedKeyInfo {
   String algorithm;
-  String roomId;
+  RoomId roomId;
   String sessionId;
   String senderKey;
 
@@ -49,7 +50,7 @@ class RequestedKeyInfo {
 
   RequestedKeyInfo.fromJson(Map<String, Object?> json)
     : algorithm = json.tryGet('algorithm', TryGet.required) ?? '',
-      roomId = json.tryGet('room_id', TryGet.required) ?? '',
+      roomId = RoomId(json.tryGet('room_id', TryGet.required) ?? ''),
       sessionId = json.tryGet('session_id', TryGet.required) ?? '',
       senderKey = json.tryGet('sender_key', TryGet.required) ?? '';
 

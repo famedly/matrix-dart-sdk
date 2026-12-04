@@ -45,10 +45,10 @@ void main() async {
       'status': EventStatus.synced.intValue,
       'content': contentJson,
     };
-    final room = Room(id: '!testroom:example.abc', client: client);
+    final room = Room(id: RoomId('!testroom:example.abc'), client: client);
     final event = Event.fromJson(
       jsonObj,
-      Room(id: '!testroom:example.abc', client: client),
+      Room(id: RoomId('!testroom:example.abc'), client: client),
     );
 
     tearDownAll(() async => client.dispose());
@@ -242,7 +242,7 @@ void main() async {
       for (final testType in testTypes) {
         redactJsonObj['type'] = testType;
         final room = Room(
-          id: '1234',
+          id: RoomId('1234'),
           client: Client('testclient', database: await getDatabase()),
         );
         final redactionEventJson = {
@@ -272,7 +272,7 @@ void main() async {
       final event = Event.fromJson(
         jsonObj,
         Room(
-          id: '1234',
+          id: RoomId('1234'),
           client: Client('testclient', database: await getDatabase()),
         ),
       );
@@ -308,7 +308,7 @@ void main() async {
         password: '1234',
       );
 
-      final room = Room(id: '!1234:example.com', client: matrix);
+      final room = Room(id: RoomId('!1234:example.com'), client: matrix);
 
       final event = Event.fromJson(jsonObj, room);
       // Returns null when status is not error.
@@ -423,7 +423,7 @@ void main() async {
 
       final event = Event.fromJson(
         jsonObj,
-        Room(id: '!1234:example.com', client: matrix),
+        Room(id: RoomId('!1234:example.com'), client: matrix),
       );
       String? exception;
       try {
@@ -450,7 +450,7 @@ void main() async {
           'sender_key': 'IlRMeOPX2e0MurIyfWEucYBRVOEEUMrOHqn/8mLqMjA',
           'session_id': 'X3lUlvLELLYxeTx4yOVu6UDpasGEVO0Jbu+QFnm0cKQ',
         }),
-      }, Room(id: '!1234:example.com', client: matrix));
+      }, Room(id: RoomId('!1234:example.com'), client: matrix));
 
       await event2.requestKey();
 
@@ -461,7 +461,7 @@ void main() async {
       jsonObj['state_key'] = '@alice:example.com';
       final event = Event.fromJson(
         jsonObj,
-        Room(id: '!localpart:server.abc', client: client),
+        Room(id: RoomId('!localpart:server.abc'), client: client),
       );
       expect(event.stateKeyUser?.id, '@alice:example.com');
     });
@@ -470,7 +470,7 @@ void main() async {
       jsonObj['sender'] = client.userID;
       final event = Event.fromJson(
         jsonObj,
-        Room(id: '!localpart:server.abc', client: client),
+        Room(id: RoomId('!localpart:server.abc'), client: client),
       );
       expect(event.canRedact, true);
 
@@ -482,7 +482,7 @@ void main() async {
         httpClient: FakeMatrixApi(),
         database: await getDatabase(),
       );
-      final room = Room(id: '!1234:example.com', client: matrix);
+      final room = Room(id: RoomId('!1234:example.com'), client: matrix);
       var event = Event.fromJson({
         'content': {
           'avatar_url': 'mxc://example.org/SEsfnsuifSDFSSEF',
@@ -1225,7 +1225,7 @@ void main() async {
         httpClient: FakeMatrixApi(),
         database: await getDatabase(),
       );
-      final room = Room(id: '!1234:example.com', client: matrix);
+      final room = Room(id: RoomId('!1234:example.com'), client: matrix);
       var event = Event.fromJson({
         'content': {
           'body': 'This is an example text message',
@@ -1399,7 +1399,7 @@ void main() async {
     });
 
     test('aggregations', () {
-      final room = Room(id: '!1234', client: client);
+      final room = Room(id: RoomId('!1234'), client: client);
       final event = Event.fromJson({
         'content': {'body': 'blah', 'msgtype': 'm.text'},
         'type': 'm.room.message',
@@ -2055,7 +2055,7 @@ void main() async {
     });
 
     test('getDisplayEvent', () {
-      final room = Room(id: '!1234', client: client);
+      final room = Room(id: RoomId('!1234'), client: client);
       var event = Event.fromJson({
         'type': EventTypes.Message,
         'content': {'body': 'blah', 'msgtype': 'm.text'},
@@ -2179,7 +2179,7 @@ void main() async {
         Uri.parse('https://fakeserver.notexisting'),
         checkWellKnown: false,
       );
-      final room = Room(id: '!localpart:server.abc', client: client);
+      final room = Room(id: RoomId('!localpart:server.abc'), client: client);
       var event = Event.fromJson({
         'type': EventTypes.Message,
         'content': {
@@ -2324,7 +2324,10 @@ void main() async {
         }[uri.path]!;
       }
 
-      final room = Room(id: '!localpart:server.abc', client: await getClient());
+      final room = Room(
+        id: RoomId('!localpart:server.abc'),
+        client: await getClient(),
+      );
       var event = Event.fromJson({
         'type': EventTypes.Message,
         'content': {
@@ -2453,7 +2456,10 @@ void main() async {
         Uri.parse('https://fakeserver.notexisting'),
         checkWellKnown: false,
       );
-      final room = Room(id: '!localpart:server.abc', client: await getClient());
+      final room = Room(
+        id: RoomId('!localpart:server.abc'),
+        client: await getClient(),
+      );
       final event = Event.fromJson({
         'type': EventTypes.Message,
         'content': {
@@ -2501,7 +2507,10 @@ void main() async {
         Uri.parse('https://fakeserver.notexisting'),
         checkWellKnown: false,
       );
-      final room = Room(id: '!localpart:server.abc', client: await getClient());
+      final room = Room(
+        id: RoomId('!localpart:server.abc'),
+        client: await getClient(),
+      );
       final event = Event.fromJson({
         'type': EventTypes.Message,
         'content': {
@@ -2562,7 +2571,7 @@ void main() async {
           checkWellKnown: false,
         );
         final room = Room(
-          id: '!localpart:server.abc',
+          id: RoomId('!localpart:server.abc'),
           client: await getClient(),
         );
         final event = Event.fromJson({

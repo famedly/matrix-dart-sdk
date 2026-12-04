@@ -2,8 +2,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import '../../../matrix_api_lite/model/room_id.dart';
+
 class VoipId {
-  final String roomId;
+  final RoomId roomId;
   final String callId;
 
   String get id => '$roomId:$callId';
@@ -11,7 +13,7 @@ class VoipId {
   factory VoipId.fromId(String id) {
     final lastIndex = id.lastIndexOf(':');
     return VoipId(
-      roomId: id.substring(0, lastIndex),
+      roomId: RoomId(id.substring(0, lastIndex)),
       callId: id.substring(lastIndex + 1),
     );
   }

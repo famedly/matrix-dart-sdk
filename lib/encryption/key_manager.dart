@@ -82,7 +82,7 @@ class KeyManager {
   }
 
   Future<void> setInboundGroupSession(
-    String roomId,
+    RoomId roomId,
     String sessionId,
     String senderKey,
     Map<String, dynamic> content, {
@@ -215,7 +215,7 @@ class KeyManager {
     return storeFuture;
   }
 
-  SessionKey? getInboundGroupSession(String roomId, String sessionId) {
+  SessionKey? getInboundGroupSession(RoomId roomId, String sessionId) {
     final sess = _inboundGroupSessions[roomId]?[sessionId];
     if (sess != null) {
       if (sess.sessionId != sessionId && sess.sessionId.isNotEmpty) {
@@ -293,7 +293,7 @@ class KeyManager {
 
   /// Loads an inbound group session
   Future<SessionKey?> loadInboundGroupSession(
-    String roomId,
+    RoomId roomId,
     String sessionId,
   ) async {
     final sess = _inboundGroupSessions[roomId]?[sessionId];
@@ -347,7 +347,7 @@ class KeyManager {
   /// devices have been changed. Returns false if the session has not been cleared because
   /// it wasn't necessary. Otherwise returns true.
   Future<bool> clearOrUseOutboundGroupSession(
-    String roomId, {
+    RoomId roomId, {
     bool wipe = false,
     bool use = true,
   }) async {
@@ -516,7 +516,7 @@ class KeyManager {
 
   /// Store an outbound group session in the database
   Future<void> storeOutboundGroupSession(
-    String roomId,
+    RoomId roomId,
     OutboundGroupSession sess,
   ) async {
     final userID = client.userID;
@@ -533,7 +533,7 @@ class KeyManager {
   _pendingNewOutboundGroupSessions = {};
 
   /// Creates an outbound group session for a given room id
-  Future<OutboundGroupSession> createOutboundGroupSession(String roomId) async {
+  Future<OutboundGroupSession> createOutboundGroupSession(RoomId roomId) async {
     final sess = _pendingNewOutboundGroupSessions[roomId];
     if (sess != null) {
       return sess;
@@ -554,7 +554,7 @@ class KeyManager {
 
   /// Prepares an outbound group session for a given room ID. That is, load it from
   /// the database, cycle it if needed and create it if absent.
-  Future<void> prepareOutboundGroupSession(String roomId) async {
+  Future<void> prepareOutboundGroupSession(RoomId roomId) async {
     if (getOutboundGroupSession(roomId) == null) {
       await loadOutboundGroupSession(roomId);
     }
@@ -565,7 +565,7 @@ class KeyManager {
   }
 
   Future<OutboundGroupSession> _createOutboundGroupSession(
-    String roomId,
+    RoomId roomId,
   ) async {
     await clearOrUseOutboundGroupSession(roomId, wipe: true);
     await client.firstSyncReceived;
@@ -636,12 +636,12 @@ class KeyManager {
   }
 
   /// Get an outbound group session for a room id
-  OutboundGroupSession? getOutboundGroupSession(String roomId) {
+  OutboundGroupSession? getOutboundGroupSession(RoomId roomId) {
     return _outboundGroupSessions[roomId];
   }
 
   /// Load an outbound group session from database
-  Future<void> loadOutboundGroupSession(String roomId) async {
+  Future<void> loadOutboundGroupSession(RoomId roomId) async {
     final database = client.database;
     final userID = client.userID;
     if (_loadedOutboundGroupSessions.contains(roomId) ||
@@ -705,7 +705,7 @@ class KeyManager {
       return;
     }
     for (final roomEntry in keys.rooms.entries) {
-      final roomId = roomEntry.key;
+      final roomId = RoomId(roomEntry.key);
       for (final sessionEntry in roomEntry.value.sessions.entries) {
         final sessionId = sessionEntry.key;
         final session = sessionEntry.value;
@@ -754,7 +754,7 @@ class KeyManager {
 
   /// Loads all room keys for a single room and stores them. This may take a
   /// while for older and big rooms.
-  Future<void> loadAllKeysFromRoom(String roomId) async {
+  Future<void> loadAllKeysFromRoom(RoomId roomId) async {
     final info = await getRoomKeysBackupInfo();
     final ret = await client.getRoomKeysByRoomId(roomId, info.version);
     final keys = RoomKeys.fromJson({
@@ -769,7 +769,7 @@ class KeyManager {
 
   /// Loads a single key for the specified room from the online key backup
   /// and stores it.
-  Future<void> loadSingleKey(String roomId, String sessionId) async {
+  Future<void> loadSingleKey(RoomId roomId, String sessionId) async {
     final info = await getRoomKeysBackupInfo();
     late KeyBackupData ret;
     try {
@@ -1023,7 +1023,7 @@ class KeyManager {
           Logs().i('[KeyManager] Request is by ourself, ignoring');
           return; // ignore requests by ourself
         }
-        final room = client.getRoomById(roomId);
+        final room = client.getRoomById(RoomId(roomId));
         if (room == null) {
           Logs().i('[KeyManager] Unknown room, ignoring');
           return; // unknown room
@@ -1200,7 +1200,7 @@ class KeyManager {
       }
       Logs().v('[KeyManager] Keeping room key');
       await setInboundGroupSession(
-        roomId,
+        RoomId(roomId),
         sessionId,
         encryptedContent['sender_key'],
         event.content,

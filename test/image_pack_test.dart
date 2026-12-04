@@ -15,8 +15,8 @@ void main() {
 
     test('setupClient', () async {
       client = await getClient();
-      room = Room(id: '!1234:fakeServer.notExisting', client: client);
-      room2 = Room(id: '!abcd:fakeServer.notExisting', client: client);
+      room = Room(id: RoomId('!1234:fakeServer.notExisting'), client: client);
+      room2 = Room(id: RoomId('!abcd:fakeServer.notExisting'), client: client);
       room.setState(
         Event(
           type: 'm.room.power_levels',

@@ -2,8 +2,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import '../../matrix_api_lite/model/room_id.dart';
+
 class StoredInboundGroupSession {
-  final String roomId;
+  final RoomId roomId;
   final String sessionId;
   final String pickle;
   final String content;
@@ -28,7 +30,7 @@ class StoredInboundGroupSession {
 
   factory StoredInboundGroupSession.fromJson(Map<String, dynamic> json) =>
       StoredInboundGroupSession(
-        roomId: json['room_id'],
+        roomId: RoomId(json['room_id'] as String),
         sessionId: json['session_id'],
         pickle: json['pickle'],
         content: json['content'],

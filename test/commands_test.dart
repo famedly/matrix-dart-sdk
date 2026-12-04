@@ -36,7 +36,7 @@ void main() {
     test('setupClient', () async {
       await vod.init(wasmPath: './pkg/', libraryPath: './rust/target/debug/');
       client = await getClient();
-      room = Room(id: '!1234:fakeServer.notExisting', client: client);
+      room = Room(id: RoomId('!1234:fakeServer.notExisting'), client: client);
       room.setState(
         Event(
           type: 'm.room.power_levels',

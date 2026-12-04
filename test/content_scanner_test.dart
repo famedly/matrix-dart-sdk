@@ -282,7 +282,7 @@ void main() {
         scanner: _config(),
         encryptionEnabled: true,
       );
-      final room = Room(id: '!room:example.org', client: client);
+      final room = Room(id: RoomId('!room:example.org'), client: client);
       final event = buildEncryptedEvent(room);
 
       await expectLater(
@@ -325,7 +325,7 @@ void main() {
         nativeImplementations: nativeImplementations,
         encryptionEnabled: true,
       );
-      final room = Room(id: '!room:example.org', client: client);
+      final room = Room(id: RoomId('!room:example.org'), client: client);
       final event = buildEncryptedEvent(room);
 
       final file = await event.downloadAndDecryptAttachment();
@@ -366,7 +366,7 @@ void main() {
         scanner: _config(withAuthHeader: false),
         encryptionEnabled: true,
       );
-      final room = Room(id: '!room:example.org', client: client);
+      final room = Room(id: RoomId('!room:example.org'), client: client);
       final event = buildEncryptedEvent(room);
 
       await expectLater(
@@ -389,7 +389,7 @@ void main() {
         httpClient: mockHttp,
         scanner: _config(),
       );
-      final room = Room(id: '!room:example.org', client: client);
+      final room = Room(id: RoomId('!room:example.org'), client: client);
       final event = Event.fromJson({
         'type': EventTypes.Message,
         'event_id': '\$evt2',
@@ -429,7 +429,7 @@ void main() {
           httpClient: mockHttp,
           scanner: _config(withAuthHeader: false),
         );
-        final room = Room(id: '!room:example.org', client: client);
+        final room = Room(id: RoomId('!room:example.org'), client: client);
         final event = Event.fromJson({
           'type': EventTypes.Message,
           'event_id': '\$evt3',
@@ -469,7 +469,7 @@ void main() {
           httpClient: mockHttp,
           scanner: _config(),
         );
-        final room = Room(id: '!room:example.org', client: client);
+        final room = Room(id: RoomId('!room:example.org'), client: client);
         final event = Event.fromJson({
           'type': EventTypes.Message,
           'event_id': '\$evt4',
@@ -518,7 +518,7 @@ void main() {
         nativeImplementations: nativeImplementations,
         encryptionEnabled: true,
       );
-      final room = Room(id: '!room:example.org', client: client);
+      final room = Room(id: RoomId('!room:example.org'), client: client);
       final event = buildEncryptedEvent(room);
 
       await expectLater(

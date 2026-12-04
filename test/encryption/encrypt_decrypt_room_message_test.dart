@@ -15,7 +15,7 @@ void main() {
     Logs().level = Level.error;
 
     late Client client;
-    const roomId = '!726s6s6q:example.com';
+    const roomId = RoomId('!726s6s6q:example.com');
     late Room room;
     late Map<String, dynamic> payload;
     final now = DateTime.now();

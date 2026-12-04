@@ -13,7 +13,7 @@ import 'fake_client.dart';
 void main() {
   group('Timeline context', tags: 'olm', () {
     Logs().level = Level.error;
-    const roomID = '!1234:example.com';
+    const roomID = RoomId('!1234:example.com');
     var testTimeStamp = 0;
     var updateCount = 0;
     final insertList = <int>[];

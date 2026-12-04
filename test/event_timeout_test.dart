@@ -21,7 +21,11 @@ void main() {
         sendTimelineEventTimeout: const Duration(seconds: 5),
         databasePath: join(Directory.current.path, 'test.sqlite'),
       );
-      room = Room(id: '!1234:example.com', client: client, roomAccountData: {});
+      room = Room(
+        id: RoomId('!1234:example.com'),
+        client: client,
+        roomAccountData: {},
+      );
       client.rooms.add(room);
     });
 

@@ -430,7 +430,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
-  Future<void> forgetRoom(String roomId) async {
+  Future<void> forgetRoom(RoomId roomId) async {
     await _timelineFragmentsBox.delete(TupleKey(roomId, '').toString());
     final eventsBoxKeys = await _eventsBox.getAllKeys();
     for (final key in eventsBoxKeys) {
@@ -556,7 +556,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   @override
   Future<StoredInboundGroupSession?> getInboundGroupSession(
-    String roomId,
+    RoomId roomId,
     String sessionId,
   ) async {
     final raw = await _inboundGroupSessionsBox.get(sessionId);
@@ -571,7 +571,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
         .getAllValues();
     final sessionFutures = uploadQueue.entries
         .take(50)
-        .map((entry) => getInboundGroupSession(entry.value, entry.key));
+        .map((entry) => getInboundGroupSession(RoomId(entry.value), entry.key));
     final sessions = await Future.wait(sessionFutures);
     return sessions.whereType<StoredInboundGroupSession>().toList();
   }
@@ -640,7 +640,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   @override
   Future<OutboundGroupSession?> getOutboundGroupSession(
-    String roomId,
+    RoomId roomId,
     String userId,
   ) async {
     final raw = await _outboundGroupSessionsBox.get(roomId);
@@ -651,7 +651,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   @override
   Future<Room?> getSingleRoom(
     Client client,
-    String roomId, {
+    RoomId roomId, {
     bool loadImportantStates = true,
   }) async {
     // Get raw room from database:
@@ -1010,7 +1010,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   @override
   Future<void> markInboundGroupSessionAsUploaded(
-    String roomId,
+    RoomId roomId,
     String sessionId,
   ) async {
     await _inboundGroupSessionsUploadQueueBox.delete(sessionId);
@@ -1031,7 +1031,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
-  Future<void> removeEvent(String eventId, String roomId) async {
+  Future<void> removeEvent(String eventId, RoomId roomId) async {
     await _eventsBox.delete(TupleKey(roomId, eventId).toString());
     final keys = await _timelineFragmentsBox.getAllKeys();
     for (final key in keys) {
@@ -1050,7 +1050,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
-  Future<void> removeOutboundGroupSession(String roomId) async {
+  Future<void> removeOutboundGroupSession(RoomId roomId) async {
     await _outboundGroupSessionsBox.delete(roomId);
     return;
   }
@@ -1068,7 +1068,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   @override
   Future<void> setRoomPrevBatch(
     String? prevBatch,
-    String roomId,
+    RoomId roomId,
     Client client,
   ) async {
     final raw = await _roomsBox.get(roomId);
@@ -1089,7 +1089,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
-  Future<void> storeRoomAccountData(String roomId, BasicEvent event) async {
+  Future<void> storeRoomAccountData(RoomId roomId, BasicEvent event) async {
     await _roomAccountDataBox.put(
       TupleKey(roomId, event.type).toString(),
       event.toJson(),
@@ -1099,7 +1099,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   @override
   Future<void> storeEventUpdate(
-    String roomId,
+    RoomId roomId,
     StrippedStateEvent event,
     EventUpdateType type,
     Client client,
@@ -1235,7 +1235,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   @override
   Future<void> storeInboundGroupSession(
-    String roomId,
+    RoomId roomId,
     String sessionId,
     String pickle,
     String content,
@@ -1262,7 +1262,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   @override
   Future<void> storeOutboundGroupSession(
-    String roomId,
+    RoomId roomId,
     String pickle,
     String deviceIds,
     int creationTime,
@@ -1285,7 +1285,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   @override
   Future<void> storeRoomUpdate(
-    String roomId,
+    RoomId roomId,
     SyncRoomUpdate roomUpdate,
     Event? lastEvent,
     Client client,
@@ -1367,7 +1367,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
-  Future<void> deleteTimelineForRoom(String roomId) =>
+  Future<void> deleteTimelineForRoom(RoomId roomId) =>
       _timelineFragmentsBox.delete(TupleKey(roomId, '').toString());
 
   @override
@@ -1414,7 +1414,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   @override
   Future<void> updateInboundGroupSessionAllowedAtIndex(
     String allowedAtIndex,
-    String roomId,
+    RoomId roomId,
     String sessionId,
   ) async {
     final raw = await _inboundGroupSessionsBox.get(sessionId);
@@ -1433,7 +1433,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   @override
   Future<void> updateInboundGroupSessionIndexes(
     String indexes,
-    String roomId,
+    RoomId roomId,
     String sessionId,
   ) async {
     final raw = await _inboundGroupSessionsBox.get(sessionId);
@@ -1728,7 +1728,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   @override
   Future<void> storeLatestReceiptState(
-    String roomId,
+    RoomId roomId,
     LatestReceiptState receiptState,
   ) => _readReceiptsBox.put(roomId, receiptState.toJson());
 

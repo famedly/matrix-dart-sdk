@@ -240,7 +240,7 @@ void main() {
     test(
       'Scenario 1: create room with invite in initial sync, first message',
       () async {
-        const roomId = '!1234:fakeServer.notExisting';
+        const roomId = RoomId('!1234:fakeServer.notExisting');
         roomCounter++;
         final charlie = FakeRemoteUser(
           '@charlie$roomCounter:remote.server',
@@ -290,7 +290,7 @@ void main() {
     test(
       'Scenario 2: user joins (not invited) in a later sync, then first message',
       () async {
-        const roomId = '!1234:fakeServer.notExisting';
+        const roomId = RoomId('!1234:fakeServer.notExisting');
         roomCounter++;
         final dave = FakeRemoteUser(
           '@dave$roomCounter:remote.server',
@@ -360,7 +360,7 @@ void main() {
     test(
       'Scenario 2c: join in later sync WITH device_lists.changed hint',
       () async {
-        const roomId = '!1234:fakeServer.notExisting';
+        const roomId = RoomId('!1234:fakeServer.notExisting');
         roomCounter++;
         final dave = FakeRemoteUser(
           '@dave$roomCounter:remote.server',
@@ -460,7 +460,7 @@ void main() {
     test(
       'Scenario 2b: same as 2 but room was postLoaded (open in UI)',
       () async {
-        const roomId = '!1234:fakeServer.notExisting';
+        const roomId = RoomId('!1234:fakeServer.notExisting');
         roomCounter++;
         final dave = FakeRemoteUser(
           '@dave$roomCounter:remote.server',
@@ -514,7 +514,7 @@ void main() {
     test(
       'Scenario 4: we join a new room ourselves and send the first message',
       () async {
-        const roomId = '!1234:fakeServer.notExisting';
+        const roomId = RoomId('!1234:fakeServer.notExisting');
         roomCounter++;
         // frank created the room and invited us.
         final frank = FakeRemoteUser(
@@ -632,7 +632,7 @@ void main() {
     test(
       'Scenario 3: invite arrives in a later sync (room.invite after creation)',
       () async {
-        const roomId = '!1234:fakeServer.notExisting';
+        const roomId = RoomId('!1234:fakeServer.notExisting');
         roomCounter++;
         final erin = FakeRemoteUser(
           '@erin$roomCounter:remote.server',

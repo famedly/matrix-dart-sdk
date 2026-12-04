@@ -314,14 +314,14 @@ void main() {
 
       expect(
         matrix
-            .getRoomById('!726s6s6q:example.com')
+            .getRoomById(RoomId('!726s6s6q:example.com'))
             ?.roomAccountData['org.example.custom.room.config']
             ?.type,
         'org.example.custom.room.config',
       );
       expect(
         matrix
-            .getRoomById('!726s6s6q:example.com')
+            .getRoomById(RoomId('!726s6s6q:example.com'))
             ?.receiptState
             .global
             .otherUsers['@alice:example.com']!
@@ -330,7 +330,7 @@ void main() {
       );
       expect(
         matrix
-            .getRoomById('!726s6s6q:example.com')
+            .getRoomById(RoomId('!726s6s6q:example.com'))
             ?.roomAccountData['m.tag']
             ?.type,
         'm.tag',
@@ -338,7 +338,7 @@ void main() {
 
       expect(
         matrix
-            .getRoomById('!726s6s6q:example.com')
+            .getRoomById(RoomId('!726s6s6q:example.com'))
             ?.ephemerals['m.typing']
             ?.content,
         {
@@ -348,7 +348,7 @@ void main() {
 
       expect(
         matrix
-            .getRoomById('!726s6s6q:example.com')
+            .getRoomById(RoomId('!726s6s6q:example.com'))
             ?.ephemerals['m.receipt']
             ?.content,
         {
@@ -398,7 +398,7 @@ void main() {
       final content = {'bla': 'blub'};
 
       const key = 'abc def!/_-';
-      const roomId = '!726s6s6q:example.com';
+      const roomId = RoomId('!726s6s6q:example.com');
       await matrix.setAccountDataPerRoom(matrix.userID!, roomId, key, content);
       final roomFromList = (await matrix.database.getRoomList(
         matrix,
@@ -606,7 +606,7 @@ void main() {
     });
 
     test('sync state event in-memory handling', () async {
-      const roomId = '!726s6s6q:example.com';
+      const roomId = RoomId('!726s6s6q:example.com');
       final room = matrix.getRoomById(roomId)!;
       // put an important state event in-memory
       await matrix.handleSync(
@@ -858,7 +858,7 @@ void main() {
         isNotNull,
       );
 
-      final newRoom = matrix.getRoomById('new_room_id')!;
+      final newRoom = matrix.getRoomById(RoomId('new_room_id'))!;
 
       expect(newRoom.prev_batch, null);
 
@@ -1011,7 +1011,7 @@ void main() {
       );
       //await client.handleSync(SyncUpdate.fromJson(jsonDecode('')));
       final room = client.getRoomById(
-        '!bWEUQDujMKwjxkCXYr:tim-alpha.staging.famedly.de',
+        RoomId('!bWEUQDujMKwjxkCXYr:tim-alpha.staging.famedly.de'),
       )!;
       await room.postLoad();
       final participants = await room.requestParticipants();
@@ -1037,7 +1037,7 @@ void main() {
       client.rooms.clear();
       await client.database.clearCache();
 
-      const roomId = '!inviteLeaveRoom:example.com';
+      const roomId = RoomId('!inviteLeaveRoom:example.com');
       await client.handleSync(
         SyncUpdate(
           nextBatch: 'ABCDEF',
@@ -1697,11 +1697,11 @@ void main() {
       final time2 = DateTime.fromMillisecondsSinceEpoch(0);
       final user1 = User(
         '@user1:example.org',
-        room: Room(id: '!room1', client: matrix),
+        room: Room(id: RoomId('!room1'), client: matrix),
       );
       final user2 = User(
         '@user2:example.org',
-        room: Room(id: '!room1', client: matrix),
+        room: Room(id: RoomId('!room1'), client: matrix),
       );
       // receipts
       expect(Receipt(user1, time1) == Receipt(user1, time1), true);
@@ -1716,7 +1716,7 @@ void main() {
         user1 ==
             User(
               '@user1:example.org',
-              room: Room(id: '!room2', client: matrix),
+              room: Room(id: RoomId('!room2'), client: matrix),
             ),
         false,
       );
@@ -1724,7 +1724,7 @@ void main() {
         user1 ==
             User(
               '@user1:example.org',
-              room: Room(id: '!room1', client: matrix),
+              room: Room(id: RoomId('!room1'), client: matrix),
               membership: 'leave',
             ),
         false,
@@ -1733,17 +1733,17 @@ void main() {
       expect(user1 == 'beep', false);
       // rooms
       expect(
-        Room(id: '!room1', client: matrix) ==
-            Room(id: '!room1', client: matrix),
+        Room(id: RoomId('!room1'), client: matrix) ==
+            Room(id: RoomId('!room1'), client: matrix),
         true,
       );
       expect(
-        Room(id: '!room1', client: matrix) ==
-            Room(id: '!room2', client: matrix),
+        Room(id: RoomId('!room1'), client: matrix) ==
+            Room(id: RoomId('!room2'), client: matrix),
         false,
       );
       // ignore: unrelated_type_equality_checks
-      expect(Room(id: '!room1', client: matrix) == 'beep', false);
+      expect(Room(id: RoomId('!room1'), client: matrix) == 'beep', false);
     });
 
     test('clearCache', () async {
@@ -1855,7 +1855,7 @@ void main() {
         PushNotification(
           devices: [],
           eventId: '123',
-          roomId: '!localpart2:server.abc',
+          roomId: RoomId('!localpart2:server.abc'),
           content: {'msgtype': 'm.text', 'body': 'Hello world'},
           roomAlias: '#testalias:blaaa',
           roomName: 'TestRoomName',
@@ -1883,7 +1883,7 @@ void main() {
         PushNotification(
           devices: [],
           eventId: '1234',
-          roomId: '!localpart:server.abc',
+          roomId: RoomId('!localpart:server.abc'),
         ),
       );
       expect(event?.eventId, '143273582443PhrSn:example.org');
@@ -1951,32 +1951,32 @@ void main() {
     });
 
     test('default and custom rooms sorter', () {
-      final roomA = Room(id: '!roomA:example.com', client: matrix)
+      final roomA = Room(id: RoomId('!roomA:example.com'), client: matrix)
         ..lastEvent = Event.fromJson({
           'type': 'm.room.message',
           'event_id': '\$evt_a',
           'sender': '@test:fakeServer.notExisting',
           'origin_server_ts': 1000,
           'content': {'msgtype': 'm.text', 'body': 'message a'},
-        }, Room(id: '!roomA:example.com', client: matrix));
+        }, Room(id: RoomId('!roomA:example.com'), client: matrix));
 
-      final roomB = Room(id: '!roomB:example.com', client: matrix)
+      final roomB = Room(id: RoomId('!roomB:example.com'), client: matrix)
         ..lastEvent = Event.fromJson({
           'type': 'm.room.message',
           'event_id': '\$evt_b',
           'sender': '@test:fakeServer.notExisting',
           'origin_server_ts': 3000,
           'content': {'msgtype': 'm.text', 'body': 'message b'},
-        }, Room(id: '!roomB:example.com', client: matrix));
+        }, Room(id: RoomId('!roomB:example.com'), client: matrix));
 
-      final roomC = Room(id: '!roomC:example.com', client: matrix)
+      final roomC = Room(id: RoomId('!roomC:example.com'), client: matrix)
         ..lastEvent = Event.fromJson({
           'type': 'm.room.message',
           'event_id': '\$evt_c',
           'sender': '@test:fakeServer.notExisting',
           'origin_server_ts': 2000,
           'content': {'msgtype': 'm.text', 'body': 'message c'},
-        }, Room(id: '!roomC:example.com', client: matrix));
+        }, Room(id: RoomId('!roomC:example.com'), client: matrix));
 
       matrix.rooms.clear();
       matrix.rooms.addAll([roomA, roomB, roomC]);

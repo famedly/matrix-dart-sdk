@@ -121,7 +121,7 @@ void main() {
     setUp(() {
       now = DateTime.now();
       client = MockClient('testclient');
-      room = Room(id: '!testroom:example.com', client: client);
+      room = Room(id: RoomId('!testroom:example.com'), client: client);
       timeline = Timeline(
         room: room,
         chunk: TimelineChunk(events: []),
@@ -204,7 +204,7 @@ void main() {
         );
 
         client = MockClient('testclient', serverEvents: manyServerEvents);
-        room = Room(id: '!testroom:example.com', client: client);
+        room = Room(id: RoomId('!testroom:example.com'), client: client);
         timeline = Timeline(
           room: room,
           chunk: TimelineChunk(events: manyServerEvents.take(10).toList()),
@@ -238,7 +238,7 @@ void main() {
     group('error handling', () {
       test('continues export when server returns error', () async {
         client = MockClient('testclient', throwError: true);
-        room = Room(id: '!testroom:example.com', client: client);
+        room = Room(id: RoomId('!testroom:example.com'), client: client);
         final initialEvents = createMockEvents(
           count: 5,
           startTime: now,
@@ -319,7 +319,7 @@ void main() {
         ];
 
         client = MockClient('testclient', serverEvents: mixedEvents);
-        room = Room(id: '!testroom:example.com', client: client);
+        room = Room(id: RoomId('!testroom:example.com'), client: client);
         timeline = Timeline(
           room: room,
           chunk: TimelineChunk(events: []),

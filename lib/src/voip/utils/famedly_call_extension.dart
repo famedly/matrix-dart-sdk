@@ -378,7 +378,7 @@ extension FamedlyCallMemberEventsExtension on Room {
   List<CallMembership> getCallMembershipsFromEventContent(
     Map<String, Object?> content,
     String senderId,
-    String roomId,
+    RoomId roomId,
     String? eventId,
     VoIP voip,
   ) {

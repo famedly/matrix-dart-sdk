@@ -55,7 +55,7 @@ void main() {
 
     setUpAll(() async {
       client = await getClient();
-      room = Room(id: '!testroom:example.abc', client: client);
+      room = Room(id: RoomId('!testroom:example.abc'), client: client);
     });
 
     test('event_match rule', () async {

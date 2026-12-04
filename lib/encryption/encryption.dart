@@ -337,7 +337,7 @@ class Encryption {
   /// Encrypts the given json payload and creates a send-ready m.room.encrypted
   /// payload. This will create a new outgoingGroupSession if necessary.
   Future<Map<String, dynamic>> encryptGroupMessagePayload(
-    String roomId,
+    RoomId roomId,
     Map<String, dynamic> payload, {
     String type = EventTypes.Message,
   }) async {

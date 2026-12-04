@@ -71,7 +71,7 @@ class CallMembership {
   final String membershipId;
   final List? feeds;
   final VoIP voip;
-  final String roomId;
+  final RoomId roomId;
 
   CallMembership({
     required this.userId,
@@ -104,7 +104,7 @@ class CallMembership {
   static CallMembership? fromJson(
     Map json,
     String userId,
-    String roomId,
+    RoomId roomId,
     String? eventId,
     VoIP voip,
   ) {

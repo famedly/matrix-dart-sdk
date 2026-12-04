@@ -30,7 +30,7 @@ void main() async {
         httpClient: FakeMatrixApi(),
         database: await getDatabase(),
       );
-      room = Room(id: '!localpart:server.abc', client: client);
+      room = Room(id: RoomId('!localpart:server.abc'), client: client);
       user1 = User(
         '@alice:example.com',
         membership: 'join',

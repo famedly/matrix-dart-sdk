@@ -15,7 +15,7 @@ void main() {
 
   setUpAll(() async {
     client = await getClient();
-    room = Room(id: '!1234:fakeServer.notExisting', client: client);
+    room = Room(id: RoomId('!1234:fakeServer.notExisting'), client: client);
   });
 
   group('RtcNotificationType', () {

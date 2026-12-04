@@ -238,8 +238,9 @@ class VoIP {
       remoteDeviceId = event.content.tryGet<String>('device_id');
 
       if (roomId != null && confId != null) {
-        room = client.getRoomById(roomId);
-        groupCallSession = groupCalls[VoipId(roomId: roomId, callId: confId)];
+        room = client.getRoomById(RoomId(roomId));
+        groupCallSession =
+            groupCalls[VoipId(roomId: RoomId(roomId), callId: confId)];
       } else {
         Logs().w(
           '[VOIP] Ignoring to_device event of type ${event.type} but did not find group call for id: $confId',
@@ -1116,7 +1117,7 @@ class VoIP {
     return groupCall;
   }
 
-  GroupCallSession? getGroupCallById(String roomId, String groupCallId) {
+  GroupCallSession? getGroupCallById(RoomId roomId, String groupCallId) {
     return groupCalls[VoipId(roomId: roomId, callId: groupCallId)];
   }
 

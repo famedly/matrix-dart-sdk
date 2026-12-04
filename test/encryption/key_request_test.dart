@@ -35,7 +35,7 @@ void main() {
     const validSenderKey = 'JBG7ZaPn54OBC7TuIEiylW3BZ+7WcGQhFBPB9pogbAg';
     test('Create Request', () async {
       final matrix = await getClient();
-      final requestRoom = matrix.getRoomById('!726s6s6q:example.com')!;
+      final requestRoom = matrix.getRoomById(RoomId('!726s6s6q:example.com'))!;
       await matrix.encryption!.keyManager.request(
         requestRoom,
         'sessionId',
@@ -78,7 +78,10 @@ void main() {
           .deviceKeys['OTHERDEVICE']!
           .setVerified(true);
       final session = await matrix.encryption!.keyManager
-          .loadInboundGroupSession('!726s6s6q:example.com', validSessionId);
+          .loadInboundGroupSession(
+            RoomId('!726s6s6q:example.com'),
+            validSessionId,
+          );
       // test a successful share
       var event = ToDeviceEvent(
         sender: '@alice:example.com',
@@ -290,7 +293,7 @@ void main() {
     });
     test('Receive shared keys', () async {
       final matrix = await getClient();
-      final requestRoom = matrix.getRoomById('!726s6s6q:example.com')!;
+      final requestRoom = matrix.getRoomById(RoomId('!726s6s6q:example.com'))!;
       await matrix.encryption!.keyManager.request(
         requestRoom,
         validSessionId,
