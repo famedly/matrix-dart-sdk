@@ -168,7 +168,7 @@ class RoomListPage extends StatelessWidget {
     try {
       final RoomId roomId;
       if (input.startsWith('@')) {
-        roomId = await client.startDirectChat(input);
+        roomId = await client.startDirectChat(UserId(input));
       } else if (input.startsWith('#') || input.startsWith('!')) {
         roomId = RoomId(await client.joinRoom(input));
       } else {

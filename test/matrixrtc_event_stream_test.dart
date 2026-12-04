@@ -163,7 +163,7 @@ void main() {
             content: {
               'memberships': [
                 CallMembership(
-                  userId: '@remoteuser:example.com',
+                  userId: UserId('@remoteuser:example.com'),
                   roomId: room.id,
                   callId: groupCall.groupCallId,
                   application: groupCall.application,
@@ -179,7 +179,7 @@ void main() {
                 ).toJson(),
               ],
             },
-            senderId: '@remoteuser:example.com',
+            senderId: UserId('@remoteuser:example.com'),
             stateKey: '@remoteuser:example.com',
           ),
         );
@@ -214,12 +214,12 @@ void main() {
             eventId: EventId('1234'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
-            senderId: '@remoteuser:example.com',
+            senderId: UserId('@remoteuser:example.com'),
             stateKey: '@remoteuser:example.com',
             content: {
               'memberships': [
                 CallMembership(
-                  userId: '@remoteuser:example.com',
+                  userId: UserId('@remoteuser:example.com'),
                   roomId: room.id,
                   callId: groupCall.groupCallId,
                   application: groupCall.application,
@@ -253,7 +253,7 @@ void main() {
             eventId: EventId('1234'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
-            senderId: '@remoteuser:example.com',
+            senderId: UserId('@remoteuser:example.com'),
             stateKey: '@remoteuser:example.com',
             content: {'memberships': []},
           ),
@@ -286,7 +286,7 @@ void main() {
           // left: true empties the user's memberships.
           void setRemoteMembership(
             String membershipId, {
-            String userId = '@remoteuser:example.com',
+            UserId userId = const UserId('@remoteuser:example.com'),
             String deviceId = 'DEVICE123',
             bool left = false,
           }) => room.setState(
@@ -319,7 +319,7 @@ void main() {
               },
             ),
           );
-          const leaver = '@leaver:example.com';
+          const leaver = UserId('@leaver:example.com');
 
           setRemoteMembership('session-before-reload');
           setRemoteMembership('leaver-session', userId: leaver);
@@ -381,7 +381,7 @@ void main() {
           final rejoined = [
             CallParticipant(
               voip,
-              userId: '@remoteuser:example.com',
+              userId: UserId('@remoteuser:example.com'),
               deviceId: 'DEVICE123',
             ),
           ];
@@ -452,12 +452,12 @@ void main() {
             eventId: EventId('remote-call-add-123'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
-            senderId: '@zane:example.com',
+            senderId: UserId('@zane:example.com'),
             stateKey: '@zane:example.com',
             content: {
               'memberships': [
                 CallMembership(
-                  userId: '@zane:example.com',
+                  userId: UserId('@zane:example.com'),
                   roomId: room.id,
                   callId: groupCall.groupCallId,
                   application: groupCall.application,
@@ -537,12 +537,12 @@ void main() {
             eventId: EventId('remote-call-remove-456'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
-            senderId: '@zoe:example.com',
+            senderId: UserId('@zoe:example.com'),
             stateKey: '@zoe:example.com',
             content: {
               'memberships': [
                 CallMembership(
-                  userId: '@zoe:example.com',
+                  userId: UserId('@zoe:example.com'),
                   roomId: room.id,
                   callId: groupCall.groupCallId,
                   application: groupCall.application,
@@ -642,12 +642,12 @@ void main() {
             eventId: EventId('remote-call-replace-789'),
             originServerTs: DateTime.now(),
             type: EventTypes.GroupCallMember,
-            senderId: '@zara:example.com',
+            senderId: UserId('@zara:example.com'),
             stateKey: '@zara:example.com',
             content: {
               'memberships': [
                 CallMembership(
-                  userId: '@zara:example.com',
+                  userId: UserId('@zara:example.com'),
                   roomId: room.id,
                   callId: groupCall.groupCallId,
                   application: groupCall.application,
@@ -687,7 +687,7 @@ void main() {
             iceServers: [],
           ),
         );
-        replacementCall.remoteUserId = '@zara:example.com';
+        replacementCall.remoteUserId = UserId('@zara:example.com');
         replacementCall.remoteDeviceId = 'ZARADEVICE';
 
         existingCall.onCallReplaced.add(replacementCall);
@@ -841,7 +841,7 @@ void main() {
             ),
           );
 
-          const remoteUserId = '@zach:example.com';
+          const remoteUserId = UserId('@zach:example.com');
           const remoteDeviceId = 'ZACHDEVICE';
 
           room.setState(

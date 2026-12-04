@@ -5,7 +5,7 @@
 import '../../matrix_api_lite.dart';
 
 abstract class MatrixSignableKey {
-  String userId;
+  UserId userId;
 
   String? get identifier;
 
@@ -20,7 +20,7 @@ abstract class MatrixSignableKey {
 
   MatrixSignableKey.fromJson(Map<String, Object?> json)
     : _json = json,
-      userId = json['user_id'] as String,
+      userId = json['user_id'] as UserId,
       keys = Map<String, String>.from(json['keys'] as Map<String, Object?>),
       // we need to manually copy to ensure that our map is Map<String, Map<String, String>>
       signatures = (() {

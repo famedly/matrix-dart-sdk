@@ -201,7 +201,7 @@ void main() {
                         'party_id': 'DPCIPPBGPO',
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('newevent'),
                       originServerTs: DateTime.utc(1969),
                     ),
@@ -234,7 +234,7 @@ void main() {
                         'party_id': 'DPCIPPBGPO',
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('newevent'),
                       originServerTs: DateTime.now(),
                     ),
@@ -269,7 +269,7 @@ void main() {
                         'version': '1',
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('callerInviteEvent'),
                       originServerTs: DateTime.now(),
                     ),
@@ -309,7 +309,7 @@ void main() {
                           },
                         ],
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('callerCallCandidatesEvent'),
                       originServerTs: DateTime.now(),
                     ),
@@ -373,7 +373,7 @@ void main() {
                         'lifetime': 10000,
                         'selected_party_id': 'GHTYAJCE',
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('callerSelectAnswerEvent'),
                       originServerTs: DateTime.now(),
                     ),
@@ -421,7 +421,7 @@ void main() {
                         'version': '1',
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('callerInviteEvent'),
                       originServerTs: DateTime.now(),
                     ),
@@ -461,7 +461,7 @@ void main() {
                           },
                         ],
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('callerCallCandidatesEvent'),
                       originServerTs: DateTime.now(),
                     ),
@@ -504,7 +504,7 @@ void main() {
                         'selected_party_id':
                             'not_us', // selected some other device for answer
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('callerSelectAnswerEvent'),
                       originServerTs: DateTime.now(),
                     ),
@@ -541,7 +541,7 @@ void main() {
                         'version': '1',
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('callerInviteEvent'),
                       originServerTs: DateTime.now(),
                     ),
@@ -581,7 +581,7 @@ void main() {
                           },
                         ],
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('callerCallCandidatesEvent'),
                       originServerTs: DateTime.now(),
                     ),
@@ -614,7 +614,7 @@ void main() {
       final firstCall = await voip.inviteToCall(
         room,
         CallType.kVoice,
-        userId: '@alice:testing.com',
+        userId: UserId('@alice:testing.com'),
       );
       await firstCall.pc!.onRenegotiationNeeded!.call();
       expect(firstCall.state, CallState.kInviteSent);
@@ -637,7 +637,7 @@ void main() {
                         'version': '1',
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('callerInviteEvent'),
                       originServerTs: DateTime.now(),
                     ),
@@ -660,7 +660,7 @@ void main() {
       final firstCall = await voip.inviteToCall(
         room,
         CallType.kVoice,
-        userId: '@alice:testing.com',
+        userId: UserId('@alice:testing.com'),
       );
       expect(firstCall.state, CallState.kCreateOffer);
       // KABOOM YOU JUST GLARED, but this tiem you were still preparing your call
@@ -683,7 +683,7 @@ void main() {
                         'version': '1',
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('callerInviteEvent'),
                       originServerTs: DateTime.now(),
                     ),
@@ -707,7 +707,7 @@ void main() {
           content: {
             'memberships': [
               CallMembership(
-                userId: '@test1:example.com',
+                userId: UserId('@test1:example.com'),
                 callId: '1111',
                 backend: MeshBackend(),
                 deviceId: '1111',
@@ -722,7 +722,7 @@ void main() {
           },
           type: EventTypes.GroupCallMember,
           eventId: EventId('asdfasdf'),
-          senderId: '@test1:example.com',
+          senderId: UserId('@test1:example.com'),
           originServerTs: DateTime.now().add(Duration(hours: 12)),
           room: room,
           stateKey: '@test1:example.com',
@@ -733,7 +733,7 @@ void main() {
           content: {
             'memberships': [
               CallMembership(
-                userId: '@test2:example.com',
+                userId: UserId('@test2:example.com'),
                 callId: '1111',
                 backend: MeshBackend(),
                 deviceId: '1111',
@@ -746,7 +746,7 @@ void main() {
           },
           type: EventTypes.GroupCallMember,
           eventId: EventId('asdfasdf'),
-          senderId: '@test2:example.com',
+          senderId: UserId('@test2:example.com'),
           originServerTs: DateTime.now(),
           room: room,
           stateKey: '@test2:example.com',
@@ -757,7 +757,7 @@ void main() {
           content: {
             'memberships': [
               CallMembership(
-                userId: '@test2.0:example.com',
+                userId: UserId('@test2.0:example.com'),
                 callId: '1111',
                 backend: MeshBackend(),
                 deviceId: '1111',
@@ -770,7 +770,7 @@ void main() {
           },
           type: EventTypes.GroupCallMember,
           eventId: EventId('asdfasdf'),
-          senderId: '@test2.0:example.com',
+          senderId: UserId('@test2.0:example.com'),
           originServerTs: DateTime.now(),
           room: room,
           stateKey: '@test2.0:example.com',
@@ -781,7 +781,7 @@ void main() {
           content: {
             'memberships': [
               CallMembership(
-                userId: '@test3:example.com',
+                userId: UserId('@test3:example.com'),
                 callId: '1111',
                 backend: MeshBackend(),
                 deviceId: '1111',
@@ -796,7 +796,7 @@ void main() {
           },
           type: EventTypes.GroupCallMember,
           eventId: EventId('asdfasdf'),
-          senderId: '@test3:example.com',
+          senderId: UserId('@test3:example.com'),
           originServerTs: DateTime.now().subtract(Duration(hours: 1)),
           room: room,
           stateKey: '@test3:example.com',
@@ -840,7 +840,7 @@ void main() {
       // users default is 0 and so group calls not enabled
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.power_levels',
           room: room,
           eventId: EventId('123a'),
@@ -858,7 +858,7 @@ void main() {
 
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.power_levels',
           room: room,
           eventId: EventId('123a'),
@@ -877,7 +877,7 @@ void main() {
       // state_default 50 and user_default 0, use enableGroupCall
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.power_levels',
           room: room,
           eventId: EventId('123'),
@@ -899,7 +899,7 @@ void main() {
       // state_default 50 and user_default unspecified, use enableGroupCall
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.power_levels',
           room: room,
           eventId: EventId('123'),
@@ -921,7 +921,7 @@ void main() {
       // state_default is 0 so users should be able to send state events
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.power_levels',
           room: room,
           eventId: EventId('123'),
@@ -940,14 +940,14 @@ void main() {
     test('group call participants count', () {
       room.setState(
         Event(
-          senderId: '@test1:example.com',
+          senderId: UserId('@test1:example.com'),
           type: EventTypes.GroupCallMember,
           room: room,
           eventId: EventId('1234177'),
           content: {
             'memberships': [
               CallMembership(
-                userId: '@test1:example.com',
+                userId: UserId('@test1:example.com'),
                 callId: 'participants_count',
                 backend: MeshBackend(),
                 deviceId: '1111',
@@ -970,14 +970,14 @@ void main() {
 
       room.setState(
         Event(
-          senderId: '@test2:example.com',
+          senderId: UserId('@test2:example.com'),
           type: EventTypes.GroupCallMember,
           room: room,
           eventId: EventId('1234177'),
           content: {
             'memberships': [
               CallMembership(
-                userId: '@test2:example.com',
+                userId: UserId('@test2:example.com'),
                 callId: 'participants_count',
                 backend: MeshBackend(),
                 deviceId: '1111',
@@ -999,14 +999,14 @@ void main() {
 
       room.setState(
         Event(
-          senderId: '@test3:example.com',
+          senderId: UserId('@test3:example.com'),
           type: EventTypes.GroupCallMember,
           room: room,
           eventId: EventId('1231234124123'),
           content: {
             'memberships': [
               CallMembership(
-                userId: '@test3:example.com',
+                userId: UserId('@test3:example.com'),
                 callId: 'participants_count',
                 backend: MeshBackend(),
                 deviceId: '1111',
@@ -1033,7 +1033,7 @@ void main() {
             .millisecondsSinceEpoch;
 
         final mem1 = CallMembership(
-          userId: '@alice:example.com',
+          userId: UserId('@alice:example.com'),
           callId: 'test_eq_call',
           backend: MeshBackend(),
           deviceId: 'DEVICE_A',
@@ -1045,7 +1045,7 @@ void main() {
           scope: 'm.room',
         );
         final mem2 = CallMembership(
-          userId: '@alice:example.com',
+          userId: UserId('@alice:example.com'),
           callId: 'test_eq_call',
           backend: MeshBackend(),
           deviceId: 'DEVICE_A',
@@ -1113,7 +1113,7 @@ void main() {
               content: {
                 'memberships': [
                   CallMembership(
-                    userId: '@remoteuser:example.com',
+                    userId: UserId('@remoteuser:example.com'),
                     roomId: room.id,
                     callId: 'test_app_agnostic',
                     application: 'com.example.upgraded',
@@ -1128,7 +1128,7 @@ void main() {
                   ).toJson(),
                 ],
               },
-              senderId: '@remoteuser:example.com',
+              senderId: UserId('@remoteuser:example.com'),
               stateKey: '@remoteuser:example.com',
             ),
           );
@@ -1166,7 +1166,7 @@ void main() {
 
           for (final (userId, deviceId) in [
             (matrix.userID!, matrix.deviceID!),
-            ('@joiner:example.com', 'JOINER_DEVICE'),
+            (UserId('@joiner:example.com'), 'JOINER_DEVICE'),
           ]) {
             room.setState(
               Event(
@@ -1431,7 +1431,7 @@ void main() {
       String ownMemberStatePath() =>
           '/client/v3/rooms/${Uri.encodeComponent(room.id)}/state/${Uri.encodeComponent(EventTypes.GroupCallMember)}/${Uri.encodeComponent(matrix.userID!)}';
 
-      void setMemberships(String userId, List<CallMembership> memberships) =>
+      void setMemberships(UserId userId, List<CallMembership> memberships) =>
           room.setState(
             Event(
               room: room,
@@ -1447,7 +1447,7 @@ void main() {
           );
 
       CallMembership membership(
-        String userId,
+        UserId userId,
         String deviceId,
         String callId, {
         String? membershipId,
@@ -1584,8 +1584,12 @@ void main() {
           final leaving = previous.leave();
           await pumpEventQueue();
 
-          final caller = membership('@caller:example.com', 'CALLER', '');
-          setMemberships('@caller:example.com', [caller]);
+          final caller = membership(
+            UserId('@caller:example.com'),
+            'CALLER',
+            '',
+          );
+          setMemberships(UserId('@caller:example.com'), [caller]);
           final incoming = <GroupCallSession>[];
           final sub = voip.onIncomingGroupCall.stream.listen(incoming.add);
           final created = voip.createGroupCallFromRoomStateEvent(caller);
@@ -1619,15 +1623,19 @@ void main() {
           final leaving = previous.leave();
           await pumpEventQueue();
 
-          final caller = membership('@caller:example.com', 'CALLER', '');
-          setMemberships('@caller:example.com', [caller]);
+          final caller = membership(
+            UserId('@caller:example.com'),
+            'CALLER',
+            '',
+          );
+          setMemberships(UserId('@caller:example.com'), [caller]);
           final incoming = <GroupCallSession>[];
           final sub = voip.onIncomingGroupCall.stream.listen(incoming.add);
           final created = voip.createGroupCallFromRoomStateEvent(caller);
           await pumpEventQueue();
 
           // the caller hung up before our leave finished
-          setMemberships('@caller:example.com', []);
+          setMemberships(UserId('@caller:example.com'), []);
           backend.release.complete();
           await leaving;
           await created;
@@ -2000,7 +2008,7 @@ void main() {
       final outgoingCall = await voip.inviteToCall(
         room,
         CallType.kVoice,
-        userId: '@alice:testing.com',
+        userId: UserId('@alice:testing.com'),
       );
 
       // acknowledge the invite
@@ -2021,7 +2029,7 @@ void main() {
                         'version': '1',
                         'offer': {'type': 'offer', 'sdp': 'sdp'},
                       },
-                      senderId: '@alice:testing.com',
+                      senderId: UserId('@alice:testing.com'),
                       eventId: EventId('outgoingCallInviteEvent'),
                       originServerTs: DateTime.now(),
                     ),
@@ -2083,7 +2091,7 @@ void main() {
             content: {'memberships': []},
             type: EventTypes.GroupCallMember,
             eventId: EventId('member-state-update'),
-            senderId: '@alice:example.com',
+            senderId: UserId('@alice:example.com'),
             originServerTs: DateTime.now(),
             room: room,
             stateKey: '@alice:example.com',

@@ -199,7 +199,7 @@ class KeyVerification {
   final Encryption encryption;
   Client get client => encryption.client;
   final Room? room;
-  final String userId;
+  final UserId userId;
   void Function()? onUpdate;
   String? get deviceId => _deviceId;
   String? _deviceId;

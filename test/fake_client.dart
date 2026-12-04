@@ -46,7 +46,7 @@ Future<Client> getClient({
   await client.init(
     newToken: 'abcd',
     newRefreshToken: 'refresh_abcd',
-    newUserID: '@test:fakeServer.notExisting',
+    newUserID: UserId('@test:fakeServer.notExisting'),
     newHomeserver: client.homeserver,
     newDeviceName: 'Text Matrix Client',
     newDeviceID: 'GHTYAJCE',
@@ -70,7 +70,7 @@ Future<Client> getOtherClient() async {
   );
   await client.init(
     newToken: '1234',
-    newUserID: '@test:fakeServer.notExisting',
+    newUserID: UserId('@test:fakeServer.notExisting'),
     newHomeserver: client.homeserver,
     newDeviceName: 'Text Matrix Client',
     newDeviceID: 'OTHERDEVICE',

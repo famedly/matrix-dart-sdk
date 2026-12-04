@@ -83,7 +83,7 @@ void main() {
           content: {'room_version': '11'},
           eventId: EventId('\$143273582443PhrSn:example.org'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1432735824653),
-          senderId: '@example:example.org',
+          senderId: UserId('@example:example.org'),
           type: 'm.room.create',
           unsigned: {'age': 1234},
           stateKey: '',
@@ -95,7 +95,7 @@ void main() {
           room: room,
           eventId: EventId('143273582443PhrSn:example.org'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1432735824653),
-          senderId: '@example:example.org',
+          senderId: UserId('@example:example.org'),
           type: 'm.room.join_rules',
           unsigned: {'age': 1234},
           content: {'join_rule': 'public'},
@@ -119,7 +119,7 @@ void main() {
           room: room,
           eventId: EventId('143273582443PhrSnA:example.org'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1432735824653),
-          senderId: '@alice:matrix.org',
+          senderId: UserId('@alice:matrix.org'),
           type: 'm.room.member',
           unsigned: {'age': 1234},
           content: {'membership': 'join', 'displayname': 'Alice Margatroid'},
@@ -131,7 +131,7 @@ void main() {
           room: room,
           eventId: EventId('143273582443PhrSnB:example.org'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1432735824653),
-          senderId: '@bob:example.com',
+          senderId: UserId('@bob:example.com'),
           type: 'm.room.member',
           unsigned: {'age': 1234},
           content: {'membership': 'invite', 'displayname': 'Bob'},
@@ -143,7 +143,7 @@ void main() {
           room: room,
           eventId: EventId('143273582443PhrSnC:example.org'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1432735824653),
-          senderId: '@charley:example.org',
+          senderId: UserId('@charley:example.org'),
           type: 'm.room.member',
           unsigned: {'age': 1234},
           content: {'membership': 'invite', 'displayname': 'Charley'},
@@ -174,7 +174,7 @@ void main() {
 
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.canonical_alias',
           room: room,
           eventId: EventId('123'),
@@ -188,7 +188,7 @@ void main() {
 
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.name',
           room: room,
           eventId: EventId('123'),
@@ -202,7 +202,7 @@ void main() {
       expect(room.topic, '');
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.topic',
           room: room,
           eventId: EventId('123'),
@@ -216,7 +216,7 @@ void main() {
       expect(room.avatar, null);
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.avatar',
           room: room,
           eventId: EventId('123'),
@@ -230,7 +230,7 @@ void main() {
       expect(room.pinnedEventIds, <String>[]);
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.pinned_events',
           room: room,
           eventId: EventId('123'),
@@ -244,7 +244,7 @@ void main() {
       expect(room.pinnedEventIds.first, '1234');
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.message',
           room: room,
           eventId: EventId('12345'),
@@ -260,7 +260,7 @@ void main() {
     test('lastEvent is set properly', () async {
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.message',
           room: room,
           eventId: EventId('0'),
@@ -271,7 +271,7 @@ void main() {
       expect(room.lastEvent?.body, 'meow');
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('1'),
@@ -286,7 +286,7 @@ void main() {
       expect(room.lastEvent?.body, 'cd');
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('2'),
@@ -297,7 +297,7 @@ void main() {
       expect(room.lastEvent?.body, 'cdc');
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('3'),
@@ -316,7 +316,7 @@ void main() {
       // https://github.com/famedly/matrix-dart-sdk/pull/1852#issuecomment-2173019450
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('4'),
@@ -339,7 +339,7 @@ void main() {
       // change because sent
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('5'),
@@ -367,7 +367,7 @@ void main() {
       // Status update on edits working?
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('6'),
@@ -396,7 +396,7 @@ void main() {
       // Are reactions coming through?
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: EventTypes.Reaction,
           room: room,
           eventId: EventId('lastEvent_reactions_dont_matter'),
@@ -419,7 +419,7 @@ void main() {
       'MatrixRTC member leave does not overwrite call reject lastEvent',
       () async {
         final rejectEvent = Event(
-          senderId: '@callee:example.com',
+          senderId: UserId('@callee:example.com'),
           type: EventTypes.CallReject,
           room: room,
           eventId: EventId('call-reject'),
@@ -431,7 +431,7 @@ void main() {
 
         await updateLastEvent(
           Event(
-            senderId: '@caller:example.com',
+            senderId: UserId('@caller:example.com'),
             type: EventTypes.GroupCallMember,
             room: room,
             eventId: EventId('caller-left-call'),
@@ -474,7 +474,7 @@ void main() {
                       },
                       type: 'm.room.message',
                       eventId: EventId('testLastEventBeforeEdit'),
-                      senderId: '@test:example.com',
+                      senderId: UserId('@test:example.com'),
                       originServerTs: DateTime.now(),
                       room: room,
                     ),
@@ -513,7 +513,7 @@ void main() {
                       },
                       type: 'm.room.message',
                       eventId: EventId('testLastEventAfterEdit'),
-                      senderId: '@test:example.com',
+                      senderId: UserId('@test:example.com'),
                       originServerTs: DateTime.now(),
                       room: room,
                     ),
@@ -539,7 +539,7 @@ void main() {
                       content: {'redacts': 'testLastEventBeforeEdit'},
                       type: 'm.room.redaction',
                       eventId: EventId('testLastEventAfterEditAndDelete'),
-                      senderId: '@test:example.com',
+                      senderId: UserId('@test:example.com'),
                       originServerTs: DateTime.now(),
                       room: room,
                     ),
@@ -559,7 +559,7 @@ void main() {
     test('lastEvent when reply parent edited', () async {
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('5'),
@@ -571,7 +571,7 @@ void main() {
 
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('6'),
@@ -586,7 +586,7 @@ void main() {
       expect(room.lastEvent?.body, 'B');
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('7'),
@@ -605,7 +605,7 @@ void main() {
     test('lastEvent with deleted message', () async {
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('8'),
@@ -618,7 +618,7 @@ void main() {
 
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('9'),
@@ -635,7 +635,7 @@ void main() {
 
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('10'),
@@ -654,7 +654,7 @@ void main() {
       expect(room.lastEvent?.eventId, '10');
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('11'),
@@ -666,7 +666,7 @@ void main() {
       expect(room.lastEvent?.body, 'BB');
       await updateLastEvent(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.encrypted',
           room: room,
           eventId: EventId('12'),
@@ -683,7 +683,7 @@ void main() {
       expect(room.lastEvent?.body, '* BBB');
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.name',
           room: room,
           eventId: EventId('12'),
@@ -752,21 +752,21 @@ void main() {
     });
 
     test('kick', () async {
-      await room.kick('Testname');
+      await room.kick(UserId('Testname'));
     });
 
     test('ban', () async {
-      await room.ban('Testname');
+      await room.ban(UserId('Testname'));
     });
 
     test('unban', () async {
-      await room.unban('Testname');
+      await room.unban(UserId('Testname'));
     });
 
     test('PowerLevels', () async {
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.power_levels',
           room: room,
           eventId: EventId('123'),
@@ -788,7 +788,10 @@ void main() {
       );
       expect(room.ownPowerLevel.level, 100);
       expect(room.getPowerLevelByUserId(matrix.userID!), room.ownPowerLevel);
-      expect(room.getPowerLevelByUserId('@nouser:example.com').level, 10);
+      expect(
+        room.getPowerLevelByUserId(UserId('@nouser:example.com')).level,
+        10,
+      );
       expect(room.ownPowerLevel.level, 100);
       expect(room.canBan, true);
       expect(room.canInvite, true);
@@ -801,7 +804,7 @@ void main() {
       expect(room.canSendEvent('m.room.member'), true);
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.power_levels',
           room: room,
           eventId: EventId('123'),
@@ -830,7 +833,7 @@ void main() {
 
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.power_levels',
           room: room,
           eventId: EventId('123abc'),
@@ -861,17 +864,23 @@ void main() {
       expect(room.canChangeStateEvent('m.room.power_levels'), false);
       expect(room.canChangeStateEvent('m.room.member'), false);
       expect(room.canSendEvent('m.room.message'), true);
-      final resp = await room.setPower('@test:fakeServer.notExisting', 0);
+      final resp = await room.setPower(
+        UserId('@test:fakeServer.notExisting'),
+        0,
+      );
       expect(resp, '42');
 
       // Creator has max power level from room version 12 on:
       expect(room.creatorUserIds.contains('@example:example.org'), true);
-      expect(room.getPowerLevelByUserId('@example:example.org').level, 0);
+      expect(
+        room.getPowerLevelByUserId(UserId('@example:example.org')).level,
+        0,
+      );
       expect(room.roomVersion, '11');
       room.states[EventTypes.RoomCreate]!['']!.content['room_version'] = '12';
       expect(room.roomVersion, '12');
       expect(
-        room.getPowerLevelByUserId('@example:example.org').level,
+        room.getPowerLevelByUserId(UserId('@example:example.org')).level,
         9007199254740991,
       );
     });
@@ -879,7 +888,7 @@ void main() {
     test('invite', () async {
       final inviteCompleter = Completer();
       room
-          .invite('@testuser:example.com', waitForSync: true)
+          .invite(UserId('@testuser:example.com'), waitForSync: true)
           .then(inviteCompleter.complete);
       await Future.delayed(const Duration(seconds: 1));
       expect(inviteCompleter.isCompleted, false);
@@ -944,7 +953,7 @@ void main() {
           .copy();
 
       // Request to fake api does not update anything:
-      await room.setPower('@bob:fakeServer.notExisting', 100);
+      await room.setPower(UserId('@bob:fakeServer.notExisting'), 100);
 
       // Original power level map has not changed:
       expect(
@@ -960,7 +969,7 @@ void main() {
       // add new user
       room.setState(
         Event(
-          senderId: '@alice:test.abc',
+          senderId: UserId('@alice:test.abc'),
           type: 'm.room.member',
           room: room,
           eventId: EventId('12345'),
@@ -975,7 +984,7 @@ void main() {
     });
 
     test('addToDirectChat', () async {
-      await room.addToDirectChat('Testname');
+      await room.addToDirectChat(UserId('Testname'));
     });
 
     test('isDirectChat', () async {
@@ -1033,7 +1042,7 @@ void main() {
     test('partial DM keeps hero avatar in sync', () async {
       final dmRoom = matrix.getRoomById(RoomId('!726s6s6q:example.com'))!;
       expect(dmRoom.partial, true);
-      const bobId = '@bob:example.com';
+      const bobId = UserId('@bob:example.com');
 
       // Restore m.direct after earlier tests may have cleared it.
       await matrix.handleSync(
@@ -1107,7 +1116,7 @@ void main() {
       expect(dmRoom.avatar.toString(), 'mxc://example.com/new');
 
       // Members not already in memory must still be skipped while partial.
-      const unknownId = '@unknown:example.com';
+      const unknownId = UserId('@unknown:example.com');
       await matrix.handleSync(
         SyncUpdate(
           nextBatch: 'sync_unknown_member',
@@ -1182,7 +1191,7 @@ void main() {
     test('partial requestUser does not loop on leave prev_content', () async {
       final dmRoom = matrix.getRoomById(RoomId('!726s6s6q:example.com'))!;
       expect(dmRoom.partial, true);
-      const leftId = '@left:example.com';
+      const leftId = UserId('@left:example.com');
 
       final leftMember = Event(
         senderId: leftId,
@@ -1293,7 +1302,7 @@ void main() {
       });
 
       FakeMatrixApi.calledEndpoints.clear();
-      final user = await room.requestUser('@getme:example.com');
+      final user = await room.requestUser(UserId('@getme:example.com'));
       expect(FakeMatrixApi.calledEndpoints.keys, [
         '/client/v3/rooms/!localpart%3Aserver.abc/state/m.room.member/%40getme%3Aexample.com',
       ]);
@@ -1307,7 +1316,7 @@ void main() {
       expect(called2.length, 1);
 
       FakeMatrixApi.calledEndpoints.clear();
-      final user2 = await room.requestUser('@getmeprofile:example.com');
+      final user2 = await room.requestUser(UserId('@getmeprofile:example.com'));
       expect(FakeMatrixApi.calledEndpoints.keys, [
         '/client/v3/rooms/!localpart%3Aserver.abc/state/m.room.member/%40getmeprofile%3Aexample.com',
         '/client/v3/profile/%40getmeprofile%3Aexample.com',
@@ -1322,7 +1331,7 @@ void main() {
       expect(called2.length, 2);
 
       FakeMatrixApi.calledEndpoints.clear();
-      final userAgain = await room.requestUser('@getme:example.com');
+      final userAgain = await room.requestUser(UserId('@getme:example.com'));
       expect(FakeMatrixApi.calledEndpoints.keys, []);
       expect(userAgain?.stateKey, '@getme:example.com');
       expect(userAgain?.calcDisplayname(), 'You got me');
@@ -1338,7 +1347,7 @@ void main() {
       );
 
       FakeMatrixApi.calledEndpoints.clear();
-      final user3 = await room.requestUser('@getmeempty:example.com');
+      final user3 = await room.requestUser(UserId('@getmeempty:example.com'));
       expect(FakeMatrixApi.calledEndpoints.keys, [
         '/client/v3/rooms/!localpart%3Aserver.abc/state/m.room.member/%40getmeempty%3Aexample.com',
         '/client/v3/profile/%40getmeempty%3Aexample.com',
@@ -1889,7 +1898,7 @@ void main() {
     test('Enable encryption', () async {
       room.setState(
         Event(
-          senderId: '@alice:test.abc',
+          senderId: UserId('@alice:test.abc'),
           type: 'm.room.encryption',
           room: room,
           eventId: EventId('12345'),
@@ -2242,7 +2251,7 @@ void main() {
 
       room.setState(
         Event(
-          senderId: '@test:example.com',
+          senderId: UserId('@test:example.com'),
           type: 'm.room.canonical_alias',
           room: room,
           eventId: EventId('123'),

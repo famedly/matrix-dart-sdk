@@ -187,7 +187,7 @@ void main() {
           token: 'token',
           tokenExpiresAt: now,
           refreshToken: 'refresh_token',
-          userId: 'userId',
+          userId: UserId('userId'),
           deviceId: 'deviceId',
           deviceName: 'deviceName',
           prevBatch: 'prevBatch',
@@ -207,7 +207,7 @@ void main() {
           token: 'token_different',
           tokenExpiresAt: DateTime.now(),
           refreshToken: 'refresh_token',
-          userId: 'userId',
+          userId: UserId('userId'),
           deviceId: 'deviceId',
           deviceName: 'deviceName',
           prevBatch: 'prevBatch',
@@ -419,7 +419,7 @@ void main() {
             MatrixEvent(
               type: EventTypes.Message,
               content: {},
-              senderId: '@bob:example.org',
+              senderId: UserId('@bob:example.org'),
               eventId: eventId,
               originServerTs: DateTime.now(),
             ),
@@ -435,7 +435,7 @@ void main() {
       });
       test('getUser', () async {
         final user = await database.getUser(
-          '@bob:example.org',
+          UserId('@bob:example.org'),
           Room(
             id: RoomId('!testroom:example.com'),
             client: Client(
@@ -541,7 +541,10 @@ void main() {
         expect(cache.content, '{}');
       });
       test('getOlmSessions', () async {
-        final olm = await database.getOlmSessions('identityKey', 'userId');
+        final olm = await database.getOlmSessions(
+          'identityKey',
+          UserId('userId'),
+        );
         expect(olm.isEmpty, true);
       });
       test('getAllOlmSessions', () async {
@@ -575,18 +578,21 @@ void main() {
       test('getOlmSessionsForDevices', () async {
         final olm = await database.getOlmSessionsForDevices([
           'identityKeys',
-        ], 'userId');
+        ], UserId('userId'));
         expect(olm.isEmpty, true);
       });
       test('storeOlmSession', () async {
         await database.storeOlmSession('identityKey', 'sessionId', 'pickle', 0);
-        final olm = await database.getOlmSessions('identityKey', 'userId');
+        final olm = await database.getOlmSessions(
+          'identityKey',
+          UserId('userId'),
+        );
         expect(olm.isNotEmpty, true);
       });
       test('getOutboundGroupSession', () async {
         final session = await database.getOutboundGroupSession(
           RoomId('!testroom:example.com'),
-          '@alice:example.com',
+          UserId('@alice:example.com'),
         );
         expect(session, null);
       });
@@ -599,13 +605,13 @@ void main() {
         );
         final session = await database.getOutboundGroupSession(
           RoomId('!testroom:example.com'),
-          '@alice:example.com',
+          UserId('@alice:example.com'),
         );
         expect(session?.devices.isEmpty, true);
       });
       test('getLastSentMessageUserDeviceKey', () async {
         final list = await database.getLastSentMessageUserDeviceKey(
-          'userId',
+          UserId('userId'),
           'deviceId',
         );
         expect(list.isEmpty, true);
@@ -640,7 +646,7 @@ void main() {
         expect(cache, null);
       });
       test('getStorePresences', () async {
-        const userId = '@alice:example.com';
+        const userId = UserId('@alice:example.com');
         final presence = CachedPresence(
           PresenceType.online,
           100,
@@ -655,10 +661,10 @@ void main() {
       test('storeDeviceKeysLists', () async {
         final tmpClient = Client('test', database: database);
         await database.storeDeviceKeysList(
-          DeviceKeysList('@alice:example.com', tmpClient),
+          DeviceKeysList(UserId('@alice:example.com'), tmpClient),
         );
         final keys = await database.getDeviceKeysList(
-          '@alice:example.com',
+          UserId('@alice:example.com'),
           tmpClient,
         );
         expect(keys?.userId, '@alice:example.com');
@@ -667,11 +673,13 @@ void main() {
         expect(keys?.deviceKeys, {});
       });
       test('storeUserProfile', () async {
-        final profile1 = await database.getUserProfile('@alice:example.com');
+        final profile1 = await database.getUserProfile(
+          UserId('@alice:example.com'),
+        );
         expect(profile1, null);
 
         await database.storeUserProfile(
-          '@alice:example.com',
+          UserId('@alice:example.com'),
           CachedProfileInformation.fromProfile(
             ProfileInformation(
               avatarUrl: Uri.parse('mxc://test'),
@@ -681,12 +689,16 @@ void main() {
             updated: DateTime.now(),
           ),
         );
-        final profile2 = await database.getUserProfile('@alice:example.com');
+        final profile2 = await database.getUserProfile(
+          UserId('@alice:example.com'),
+        );
         expect(profile2?.displayname, 'Alice M');
         expect(profile2?.outdated, false);
-        await database.markUserProfileAsOutdated('@alice:example.com');
+        await database.markUserProfileAsOutdated(UserId('@alice:example.com'));
 
-        final profile3 = await database.getUserProfile('@alice:example.com');
+        final profile3 = await database.getUserProfile(
+          UserId('@alice:example.com'),
+        );
         expect(profile3?.displayname, 'Alice M');
         expect(profile3?.outdated, true);
       });
@@ -754,7 +766,7 @@ void main() {
           'v': '11',
         }, conflictAlgorithm: .replace);
 
-        const userId = '@alice:example.com';
+        const userId = UserId('@alice:example.com');
         const deviceId = 'deviceId';
         const publicKey = 'publicKey';
 

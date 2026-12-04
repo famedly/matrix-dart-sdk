@@ -41,7 +41,7 @@ void main() async {
       );
       await otherClient.init(
         newToken: 'abc',
-        newUserID: '@othertest:fakeServer.notExisting',
+        newUserID: UserId('@othertest:fakeServer.notExisting'),
         newHomeserver: otherClient.homeserver,
         newDeviceName: 'Text Matrix Client',
         newDeviceID: 'FOXDEVICE',
@@ -73,7 +73,7 @@ void main() async {
 
     test('decryptToDeviceEvent', () async {
       final encryptedEvent = ToDeviceEvent(
-        sender: '@othertest:fakeServer.notExisting',
+        sender: UserId('@othertest:fakeServer.notExisting'),
         type: EventTypes.Encrypted,
         content: payload[client.userID][client.deviceID],
       );
@@ -92,7 +92,7 @@ void main() async {
         {'hello': 'superfoxies'},
       );
       final encryptedEvent = ToDeviceEvent(
-        sender: '@othertest:fakeServer.notExisting',
+        sender: UserId('@othertest:fakeServer.notExisting'),
         type: EventTypes.Encrypted,
         content: payload[client.userID][client.deviceID],
       );

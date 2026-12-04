@@ -62,7 +62,7 @@ class Event extends MatrixEvent {
   bool get redacted => redactedBecause != null;
 
   User? get stateKeyUser => stateKey != null
-      ? room.unsafeGetUserFromMemoryOrFallback(stateKey!)
+      ? room.unsafeGetUserFromMemoryOrFallback(UserId(stateKey!))
       : null;
 
   MatrixEvent? _originalSource;
@@ -326,7 +326,7 @@ class Event extends MatrixEvent {
         .where((entry) => entry.value.eventId == eventId)
         .map(
           (entry) => Receipt(
-            room.unsafeGetUserFromMemoryOrFallback(entry.key),
+            room.unsafeGetUserFromMemoryOrFallback(UserId(entry.key)),
             entry.value.timestamp,
           ),
         )
@@ -358,7 +358,7 @@ class Event extends MatrixEvent {
               )
               .map(
                 (entry) => Receipt(
-                  room.unsafeGetUserFromMemoryOrFallback(entry.key),
+                  room.unsafeGetUserFromMemoryOrFallback(UserId(entry.key)),
                   entry.value.timestamp,
                 ),
               ) ??

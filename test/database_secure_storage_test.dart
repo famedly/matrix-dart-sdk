@@ -41,7 +41,7 @@ void main() {
         homeserverUrl: 'https://example.org',
         token: 'token',
         refreshToken: 'refresh',
-        userId: '@alice:example.org',
+        userId: UserId('@alice:example.org'),
         deviceId: 'DEVICE',
         olmAccount: 'olm1',
       );
@@ -65,7 +65,7 @@ void main() {
       await database.storeClient(
         homeserverUrl: 'https://example.org',
         token: 'token',
-        userId: '@alice:example.org',
+        userId: UserId('@alice:example.org'),
       );
       secureStore['client_data_$name'] = jsonEncode({'token': 'secure'});
       final client = await database.getClient(name);
@@ -90,7 +90,7 @@ void main() {
       await database.storeClient(
         homeserverUrl: 'https://example.org',
         token: 'token',
-        userId: '@alice:example.org',
+        userId: UserId('@alice:example.org'),
       );
       writtenKeys.clear();
       await database.updateClientKeys('olm');
@@ -122,7 +122,7 @@ void main() {
       await database.storeClient(
         homeserverUrl: 'https://example.org',
         token: 'token',
-        userId: '@alice:example.org',
+        userId: UserId('@alice:example.org'),
         olmAccount: 'olm',
       );
       await database.storeSSSSCache(

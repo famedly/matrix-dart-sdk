@@ -164,7 +164,7 @@ void main() {
 
       await matrix.init(
         newToken: 'abcd',
-        newUserID: '@test:fakeServer.notExisting',
+        newUserID: UserId('@test:fakeServer.notExisting'),
         newHomeserver: matrix.homeserver,
         newDeviceName: 'Text Matrix Client',
         newDeviceID: 'GHTYAJCE',
@@ -187,7 +187,7 @@ void main() {
 
       expect(matrix.accountData.length, 10);
       expect(
-        matrix.getDirectChatFromUserId('@bob:example.com'),
+        matrix.getDirectChatFromUserId(UserId('@bob:example.com')),
         '!726s6s6q:example.com',
       );
       expect(matrix.rooms[1].directChatMatrixID, '@bob:example.com');
@@ -295,7 +295,7 @@ void main() {
 
       expect(
         matrix.getRoomByAlias(
-          "#famedlyContactDiscovery:${matrix.userID!.split(":")[1]}",
+          RoomAlias("#famedlyContactDiscovery:${matrix.userID!.split(":")[1]}"),
         ),
         null,
       );
@@ -462,7 +462,7 @@ void main() {
 
       await matrix.init(
         newToken: 'abcd',
-        newUserID: '@test:fakeServer.notExisting',
+        newUserID: UserId('@test:fakeServer.notExisting'),
         newHomeserver: matrix.homeserver,
         newDeviceName: 'Text Matrix Client',
         newDeviceID: 'GHTYAJCE',
@@ -544,7 +544,7 @@ void main() {
       await client
           .init(
             newToken: 'abcd',
-            newUserID: '@test:fakeServer.notExisting',
+            newUserID: UserId('@test:fakeServer.notExisting'),
             newHomeserver: Uri.parse('https://fakeserver.notexisting'),
             newDeviceName: 'Test Client',
             newDeviceID: 'TESTDEVICE',
@@ -772,7 +772,7 @@ void main() {
                   MatrixEvent(
                     type: EventTypes.RoomMember,
                     content: {'displayname': 'Alice Catgirl'},
-                    senderId: '@alice:example.com',
+                    senderId: UserId('@alice:example.com'),
                     eventId: EventId('oldEventId'),
                     stateKey: '@alice:example.com',
                     originServerTs: DateTime.now().subtract(
@@ -840,7 +840,7 @@ void main() {
                       eventId: EventId('0'),
                       type: EventTypes.RoomCreate,
                       content: {'body': '0'},
-                      senderId: '@alice:example.com',
+                      senderId: UserId('@alice:example.com'),
                       stateKey: '@alice:example.com',
                       originServerTs: DateTime.now(),
                     ).toJson(),
@@ -874,7 +874,7 @@ void main() {
                       eventId: EventId('2'),
                       type: EventTypes.RoomCreate,
                       content: {'body': '2'},
-                      senderId: '@alice:example.com',
+                      senderId: UserId('@alice:example.com'),
                       stateKey: '@alice:example.com',
                       originServerTs: DateTime.now(),
                     ).toJson(),
@@ -904,7 +904,7 @@ void main() {
                       eventId: EventId('3'),
                       type: EventTypes.Message,
                       content: {'body': '3'},
-                      senderId: '@alice2:example.com',
+                      senderId: UserId('@alice2:example.com'),
                       stateKey: '@alice2:example.com',
                       originServerTs: DateTime.now(),
                     ).toJson(),
@@ -945,7 +945,9 @@ void main() {
       expect(cachedProfile.avatarUrl.toString(), 'mxc://test');
       expect(cachedProfile.displayname, 'You got me');
 
-      final profile = await matrix.getProfileFromUserId('@getme:example.com');
+      final profile = await matrix.getProfileFromUserId(
+        UserId('@getme:example.com'),
+      );
       expect(profile.avatarUrl.toString(), 'mxc://test');
       expect(profile.displayName, 'You got me');
 
@@ -965,7 +967,7 @@ void main() {
                       eventId: EventId('abcd'),
                       type: EventTypes.RoomMember,
                       content: {'membership': 'join'},
-                      senderId: '@alice:example.com',
+                      senderId: UserId('@alice:example.com'),
                       stateKey: '@alice:example.com',
                       originServerTs: DateTime.now(),
                     ),
@@ -978,7 +980,7 @@ void main() {
       );
       expect(matrix.onUserProfileUpdate.value, '@alice:example.com');
       final cachedProfileFromDb = await matrix.database.getUserProfile(
-        '@alice:example.com',
+        UserId('@alice:example.com'),
       );
       expect(cachedProfileFromDb?.outdated, true);
     });
@@ -1047,7 +1049,7 @@ void main() {
                 inviteState: [
                   StrippedStateEvent(
                     type: EventTypes.RoomMember,
-                    senderId: '@bob:example.com',
+                    senderId: UserId('@bob:example.com'),
                     stateKey: client.userID,
                     content: {'membership': 'invite'},
                   ),
@@ -1315,7 +1317,10 @@ void main() {
       await client.dispose(closeDatabase: true);
     });
     test('startDirectChat', () async {
-      await matrix.startDirectChat('@alice:example.com', waitForSync: false);
+      await matrix.startDirectChat(
+        UserId('@alice:example.com'),
+        waitForSync: false,
+      );
 
       expect(
         json.decode(
@@ -1447,7 +1452,7 @@ void main() {
 
       await client1.init(
         newToken: 'abc123',
-        newUserID: '@test:fakeServer.notExisting',
+        newUserID: UserId('@test:fakeServer.notExisting'),
         newHomeserver: Uri.parse('https://fakeServer.notExisting'),
         newDeviceName: 'Text Matrix Client',
         newDeviceID: 'GHTYAJCE',
@@ -1503,8 +1508,8 @@ void main() {
         },
       );
       expect(matrix.ignoredUsers, ['@charley:stupid.abc']);
-      await matrix.ignoreUser('@charley2:stupid.abc');
-      await matrix.unignoreUser('@charley:stupid.abc');
+      await matrix.ignoreUser(UserId('@charley2:stupid.abc'));
+      await matrix.unignoreUser(UserId('@charley:stupid.abc'));
     });
     test('upload', () async {
       final client = await getClient();
@@ -1697,11 +1702,11 @@ void main() {
       final time1 = DateTime.fromMillisecondsSinceEpoch(1);
       final time2 = DateTime.fromMillisecondsSinceEpoch(0);
       final user1 = User(
-        '@user1:example.org',
+        UserId('@user1:example.org'),
         room: Room(id: RoomId('!room1'), client: matrix),
       );
       final user2 = User(
-        '@user2:example.org',
+        UserId('@user2:example.org'),
         room: Room(id: RoomId('!room1'), client: matrix),
       );
       // receipts
@@ -1716,7 +1721,7 @@ void main() {
       expect(
         user1 ==
             User(
-              '@user1:example.org',
+              UserId('@user1:example.org'),
               room: Room(id: RoomId('!room2'), client: matrix),
             ),
         false,
@@ -1724,7 +1729,7 @@ void main() {
       expect(
         user1 ==
             User(
-              '@user1:example.org',
+              UserId('@user1:example.org'),
               room: Room(id: RoomId('!room1'), client: matrix),
               membership: 'leave',
             ),
@@ -1805,7 +1810,7 @@ void main() {
       );
       await firstClient.init(
         newToken: 'abcd',
-        newUserID: '@test:fakeServer.notExisting',
+        newUserID: UserId('@test:fakeServer.notExisting'),
         newHomeserver: firstClient.homeserver,
         newDeviceName: 'Text Matrix Client',
         newDeviceID: 'GHTYAJCE',
@@ -1858,9 +1863,9 @@ void main() {
           eventId: EventId('123'),
           roomId: RoomId('!localpart2:server.abc'),
           content: {'msgtype': 'm.text', 'body': 'Hello world'},
-          roomAlias: '#testalias:blaaa',
+          roomAlias: RoomAlias('#testalias:blaaa'),
           roomName: 'TestRoomName',
-          sender: '@alicyy:example.com',
+          sender: UserId('@alicyy:example.com'),
           senderDisplayName: 'AlicE',
           type: 'm.room.message',
         ),
@@ -1933,7 +1938,7 @@ void main() {
           newDeviceName: 'testdevicename',
           newHomeserver: Uri.parse('https://test.server'),
           newOlmAccount: 'abcd',
-          newUserID: '@user:server',
+          newUserID: UserId('@user:server'),
         );
         throw Exception('No exception?');
       } on ClientInitException catch (error) {

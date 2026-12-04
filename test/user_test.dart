@@ -32,14 +32,14 @@ void main() async {
       );
       room = Room(id: RoomId('!localpart:server.abc'), client: client);
       user1 = User(
-        '@alice:example.com',
+        UserId('@alice:example.com'),
         membership: 'join',
         displayName: 'Alice M',
         avatarUrl: 'mxc://bla',
         room: room,
       );
       user2 = User(
-        '@bob:example.com',
+        UserId('@bob:example.com'),
         membership: 'join',
         displayName: 'Bob',
         avatarUrl: 'mxc://bla',
@@ -100,9 +100,9 @@ void main() async {
     });
 
     test('calcDisplayname', () async {
-      final user1 = User('@alice:example.com', room: room);
-      final user2 = User('@SuperAlice:example.com', room: room);
-      final user3 = User('@alice_mep:example.com', room: room);
+      final user1 = User(UserId('@alice:example.com'), room: room);
+      final user2 = User(UserId('@SuperAlice:example.com'), room: room);
+      final user3 = User(UserId('@alice_mep:example.com'), room: room);
       expect(user1.calcDisplayname(), 'Alice');
       expect(user2.calcDisplayname(), 'SuperAlice');
       expect(user3.calcDisplayname(), 'Alice Mep');
@@ -203,7 +203,7 @@ void main() async {
 
         await room.requestParticipants(Membership.values, true, true);
         final loaded = await client.database.getUser(
-          '@carol:example.com',
+          UserId('@carol:example.com'),
           room,
         );
 

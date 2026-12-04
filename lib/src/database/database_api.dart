@@ -23,7 +23,7 @@ abstract class DatabaseApi {
     required String token,
     DateTime? tokenExpiresAt,
     String? refreshToken,
-    required String userId,
+    required UserId userId,
     String? deviceId,
     String? deviceName,
     String? prevBatch,
@@ -37,7 +37,7 @@ abstract class DatabaseApi {
     String token,
     DateTime? tokenExpiresAt,
     String? refreshToken,
-    String userId,
+    UserId userId,
     String? deviceId,
     String? deviceName,
     String? prevBatch,
@@ -63,7 +63,7 @@ abstract class DatabaseApi {
     String token,
     DateTime? tokenExpiresAt,
     String? refreshToken,
-    String userId,
+    UserId userId,
     String? deviceId,
     String? deviceName,
     String? prevBatch,
@@ -116,20 +116,20 @@ abstract class DatabaseApi {
 
   Future<void> forgetRoom(RoomId roomId);
 
-  Future<CachedProfileInformation?> getUserProfile(String userId);
+  Future<CachedProfileInformation?> getUserProfile(UserId userId);
 
   Future<void> storeUserProfile(
-    String userId,
+    UserId userId,
     CachedProfileInformation profile,
   );
 
-  Future<void> markUserProfileAsOutdated(String userId);
+  Future<void> markUserProfileAsOutdated(UserId userId);
 
   Future<void> clearCache();
 
   Future<void> clear();
 
-  Future<User?> getUser(String userId, Room room);
+  Future<User?> getUser(UserId userId, Room room);
 
   Future<List<User>> getUsers(Room room);
 
@@ -169,7 +169,7 @@ abstract class DatabaseApi {
 
   Future<OutboundGroupSession?> getOutboundGroupSession(
     RoomId roomId,
-    String userId,
+    UserId userId,
   );
 
   Future<List<StoredInboundGroupSession>> getAllInboundGroupSessions();
@@ -224,7 +224,7 @@ abstract class DatabaseApi {
 
   Future setLastSentMessageUserDeviceKey(
     String lastSentMessage,
-    String userId,
+    UserId userId,
     String deviceId,
   );
 
@@ -254,13 +254,13 @@ abstract class DatabaseApi {
     Room room,
   );
 
-  Future<List<OlmSession>> getOlmSessions(String identityKey, String userId);
+  Future<List<OlmSession>> getOlmSessions(String identityKey, UserId userId);
 
   Future<Map<String, Map>> getAllOlmSessions();
 
   Future<List<OlmSession>> getOlmSessionsForDevices(
     List<String> identityKeys,
-    String userId,
+    UserId userId,
   );
 
   Future<List<QueuedToDeviceEvent>> getToDeviceEventQueue();
@@ -270,26 +270,26 @@ abstract class DatabaseApi {
   Future insertIntoToDeviceQueue(String type, String txnId, String content);
 
   Future<void> removeLastSentMessageUserDeviceKey(
-    String userId,
+    UserId userId,
     String deviceId,
   );
 
   Future<List<String>> getLastSentMessageUserDeviceKey(
-    String userId,
+    UserId userId,
     String deviceId,
   );
 
   Future<List<StoredInboundGroupSession>> getInboundGroupSessionsToUpload();
 
   Future<void> addSeenDeviceId(
-    String userId,
+    UserId userId,
     String deviceId,
     String publicKeys,
   );
 
   Future<void> addSeenPublicKey(String publicKey, String deviceId);
 
-  Future<String?> deviceIdSeen(String userId, String deviceId);
+  Future<String?> deviceIdSeen(UserId userId, String deviceId);
 
   Future<String?> publicKeySeen(String publicKey);
 
@@ -301,9 +301,9 @@ abstract class DatabaseApi {
 
   Future<bool> importDump(String export);
 
-  Future<void> storePresence(String userId, CachedPresence presence);
+  Future<void> storePresence(UserId userId, CachedPresence presence);
 
-  Future<CachedPresence?> getPresence(String userId);
+  Future<CachedPresence?> getPresence(UserId userId);
 
   Future<void> cacheCustomObject(String cacheKey, Map<String, Object?> object);
 
@@ -319,7 +319,7 @@ abstract class DatabaseApi {
     LatestReceiptState receiptState,
   );
 
-  Future<DeviceKeysList?> getDeviceKeysList(String userId, Client client);
+  Future<DeviceKeysList?> getDeviceKeysList(UserId userId, Client client);
 
   Future<void> storeDeviceKeysList(DeviceKeysList deviceKeysList);
 }

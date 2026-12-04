@@ -1171,7 +1171,7 @@ void main() {
                 inviteState: [
                   StrippedStateEvent(
                     type: EventTypes.RoomMember,
-                    senderId: '@bob:example.com',
+                    senderId: UserId('@bob:example.com'),
                     stateKey: client.userID,
                     content: {'membership': 'invite'},
                   ),
@@ -1181,7 +1181,7 @@ void main() {
                 inviteState: [
                   StrippedStateEvent(
                     type: EventTypes.RoomMember,
-                    senderId: '@bob:example.com',
+                    senderId: UserId('@bob:example.com'),
                     stateKey: client.userID,
                     content: {'membership': 'invite'},
                   ),

@@ -231,7 +231,7 @@ void main() {
 
       // not by us
       event = ToDeviceEvent(
-        sender: '@someotheruser:example.org',
+        sender: UserId('@someotheruser:example.org'),
         type: 'm.secret.request',
         content: {
           'action': 'request',

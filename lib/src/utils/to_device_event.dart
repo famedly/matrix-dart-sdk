@@ -7,11 +7,11 @@ import '../../matrix.dart';
 class ToDeviceEvent extends BasicEventWithSender {
   Map<String, dynamic>? encryptedContent;
 
-  String get sender => senderId;
-  set sender(String sender) => senderId = sender;
+  UserId get sender => senderId;
+  set sender(UserId sender) => senderId = sender;
 
   ToDeviceEvent({
-    required String sender,
+    required UserId sender,
     required super.type,
     required Map<String, dynamic> super.content,
     this.encryptedContent,

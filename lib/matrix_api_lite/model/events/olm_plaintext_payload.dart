@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import '../../utils/try_get_map_extension.dart';
+import '../user_id.dart';
 
 class OlmPlaintextPayload {
   String? type;
   Map<String, Object?>? content;
-  String? sender;
+  UserId? sender;
   String? recipient;
   Map<String, String>? recipientKeys;
   Map<String, String>? keys;

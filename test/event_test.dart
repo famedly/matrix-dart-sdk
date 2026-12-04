@@ -1200,7 +1200,11 @@ void main() async {
       );
 
       room.setState(
-        User('@alice:example.org', displayName: 'Alice Margatroid', room: room),
+        User(
+          UserId('@alice:example.org'),
+          displayName: 'Alice Margatroid',
+          room: room,
+        ),
       );
       event = Event.fromJson({
         'content': {'membership': 'join', 'displayname': 'Alice Old'},
@@ -2820,7 +2824,7 @@ void main() async {
       expect(event.relationshipEventId, '\$root');
       final targetEvent = Event(
         eventId: EventId('\$target'),
-        senderId: '@example:example.org',
+        senderId: UserId('@example:example.org'),
         type: 'm.room.message',
         content: {'msgtype': 'text', 'body': 'Hello world'},
         originServerTs: DateTime.now(),

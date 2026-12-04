@@ -408,11 +408,11 @@ class Client extends MatrixApi {
   final String clientName;
 
   /// The Matrix ID of the current logged user.
-  String? get userID => _userID;
+  UserId? get userID => _userID;
 
   @visibleForTesting
-  set userID(String? userID) => _userID = userID;
-  String? _userID;
+  set userID(UserId? userID) => _userID = userID;
+  UserId? _userID;
 
   /// This points to the position in the synchronization history.
   String? get prevBatch => _prevBatch;
@@ -504,7 +504,7 @@ class Client extends MatrixApi {
     return '$clientName-$_transactionCounter-${DateTime.now().millisecondsSinceEpoch}';
   }
 
-  Room? getRoomByAlias(String alias) {
+  Room? getRoomByAlias(RoomAlias alias) {
     for (final room in rooms) {
       if (room.canonicalAlias == alias) return room;
     }
@@ -532,7 +532,7 @@ class Client extends MatrixApi {
   /// Returns the first room ID from the store (the room with the latest event)
   /// which is a private chat with the user [userId].
   /// Returns null if there is none.
-  RoomId? getDirectChatFromUserId(String userId) {
+  RoomId? getDirectChatFromUserId(UserId userId) {
     final directChats = _accountData['m.direct']?.content[userId];
     if (directChats is List<dynamic> && directChats.isNotEmpty) {
       final potentialRooms = directChats
@@ -756,7 +756,7 @@ class Client extends MatrixApi {
       newToken: accessToken,
       newTokenExpiresAt: tokenExpiresAt,
       newRefreshToken: response.refreshToken,
-      newUserID: userId,
+      newUserID: UserId(userId),
       newHomeserver: homeserver,
       newDeviceName: initialDeviceDisplayName ?? '',
       newDeviceID: deviceId_,
@@ -830,7 +830,7 @@ class Client extends MatrixApi {
       newToken: accessToken,
       newTokenExpiresAt: tokenExpiresAt,
       newRefreshToken: response.refreshToken,
-      newUserID: userId,
+      newUserID: UserId(userId),
       newHomeserver: homeserver_,
       newDeviceName: initialDeviceDisplayName ?? '',
       newDeviceID: deviceId_,
@@ -926,7 +926,7 @@ class Client extends MatrixApi {
   /// Synapse replaces each top-level key of [powerLevelContentOverride], so an
   /// `events` map drops server defaults like `m.room.power_levels: 100`.
   Future<RoomId> startDirectChat(
-    String mxid, {
+    UserId mxid, {
     bool? enableEncryption,
     List<StateEvent>? initialState,
     bool waitForSync = true,
@@ -1137,7 +1137,7 @@ class Client extends MatrixApi {
 
   /// Checks if the given user has encryption keys. May query keys from the
   /// server to answer this.
-  Future<bool> userOwnsEncryptionKeys(String userId) async {
+  Future<bool> userOwnsEncryptionKeys(UserId userId) async {
     if (userId == userID) return encryptionEnabled;
     if (_userDeviceKeys[userId]?.deviceKeys.isNotEmpty ?? false) {
       return true;
@@ -1237,7 +1237,7 @@ class Client extends MatrixApi {
     Duration timeout = const Duration(seconds: 30),
     Duration maxCacheAge = const Duration(days: 1),
   }) async {
-    final cachedProfile = await database.getUserProfile(userId);
+    final cachedProfile = await database.getUserProfile(UserId(userId));
     if (cachedProfile != null &&
         !cachedProfile.outdated &&
         DateTime.now().difference(cachedProfile.updated) < maxCacheAge) {
@@ -1263,7 +1263,7 @@ class Client extends MatrixApi {
       updated: DateTime.now(),
     );
 
-    await database.storeUserProfile(userId, newCachedProfile);
+    await database.storeUserProfile(UserId(userId), newCachedProfile);
 
     return newCachedProfile;
   }
@@ -1278,7 +1278,7 @@ class Client extends MatrixApi {
   /// including the given userId but without information about how outdated
   /// the profile is. If you need those, try using `getUserProfile()` instead.
   Future<Profile> getProfileFromUserId(
-    String userId, {
+    UserId userId, {
     @Deprecated('No longer supported') bool? getFromRooms,
     @Deprecated('No longer supported') bool? cache,
     Duration timeout = const Duration(seconds: 30),
@@ -2037,7 +2037,7 @@ class Client extends MatrixApi {
             type: EventTypes.RoomName,
             content: {'name': roomName},
             room: room,
-            senderId: 'UNKNOWN',
+            senderId: const UserId('UNKNOWN'),
             originServerTs: DateTime.now(),
           ),
         );
@@ -2050,7 +2050,7 @@ class Client extends MatrixApi {
             type: EventTypes.RoomCanonicalAlias,
             content: {'alias': roomAlias},
             room: room,
-            senderId: 'UNKNOWN',
+            senderId: const UserId('UNKNOWN'),
             originServerTs: DateTime.now(),
           ),
         );
@@ -2187,7 +2187,7 @@ class Client extends MatrixApi {
     DateTime? newTokenExpiresAt,
     String? newRefreshToken,
     Uri? newHomeserver,
-    String? newUserID,
+    UserId? newUserID,
     String? newDeviceName,
     String? newDeviceID,
     String? newOlmAccount,
@@ -2216,7 +2216,7 @@ class Client extends MatrixApi {
     _initLock = true;
     String? olmAccount;
     String? accessToken;
-    String? userID;
+    UserId? userID;
     try {
       onInitStateChanged?.call(InitState.initializing);
       Logs().i('Initialize client $clientName');
@@ -2295,7 +2295,7 @@ class Client extends MatrixApi {
 
       if (accessToken != null && (userID == null || deviceID == null)) {
         final userInfo = await getTokenOwner();
-        _userID = userID = userInfo.userId;
+        _userID = userID = UserId(userInfo.userId);
         _deviceID = userInfo.deviceId;
       }
 
@@ -3146,7 +3146,7 @@ class Client extends MatrixApi {
           // We do not re-request the profile here as this would lead to
           // an unknown amount of network requests as we never know how many
           // member change events can come down in a single sync update.
-          await database.markUserProfileAsOutdated(userId);
+          await database.markUserProfileAsOutdated(UserId(userId));
           onUserProfileUpdate.add(userId);
         }
       }
@@ -3598,7 +3598,7 @@ class Client extends MatrixApi {
       }
       for (final userId in trackedUserIds) {
         final deviceKeysList = _userDeviceKeys[userId] ??= DeviceKeysList(
-          userId,
+          UserId(userId),
           this,
         );
         final failure = _keyQueryFailures[userId.domain];
@@ -3630,7 +3630,7 @@ class Client extends MatrixApi {
           for (final rawDeviceKeyListEntry in deviceKeys.entries) {
             final userId = rawDeviceKeyListEntry.key;
             final userKeys = _userDeviceKeys[userId] ??= DeviceKeysList(
-              userId,
+              UserId(userId),
               this,
             );
             final oldKeys = Map<String, DeviceKeys>.from(userKeys.deviceKeys);
@@ -3654,7 +3654,7 @@ class Client extends MatrixApi {
                 // Check if deviceId or deviceKeys are known
                 if (!oldKeys.containsKey(deviceId)) {
                   final oldPublicKeys = await database.deviceIdSeen(
-                    userId,
+                    UserId(userId),
                     deviceId,
                   );
                   if (oldPublicKeys != null &&
@@ -3682,7 +3682,7 @@ class Client extends MatrixApi {
                   }
                   dbActions.add(() async {
                     await database.addSeenDeviceId(
-                      userId,
+                      UserId(userId),
                       deviceId,
                       curve25519Key + ed25519Key,
                     );
@@ -3727,7 +3727,7 @@ class Client extends MatrixApi {
                 // we need to remove an old key
                 dbActions.add(
                   () => database.removeLastSentMessageUserDeviceKey(
-                    userId,
+                    UserId(userId),
                     deviceId,
                   ),
                 );
@@ -3753,7 +3753,7 @@ class Client extends MatrixApi {
           for (final crossSigningKeyListEntry in keys.entries) {
             final userId = crossSigningKeyListEntry.key;
             final userKeys = _userDeviceKeys[userId] ??= DeviceKeysList(
-              userId,
+              UserId(userId),
               this,
             );
             final oldKeys = Map<String, CrossSigningKey>.from(
@@ -4150,7 +4150,7 @@ class Client extends MatrixApi {
   /// Ignore another user. This will clear the local cached messages to
   /// hide all previous messages from this user.
   Future<void> ignoreUser(
-    String userId, {
+    UserId userId, {
 
     /// Whether to also decline all invites and leave DM rooms with this user.
     bool leaveRooms = true,
@@ -4186,7 +4186,7 @@ class Client extends MatrixApi {
 
   /// Unignore a user. This will clear the local cached messages and request
   /// them again from the server to avoid gaps in the timeline.
-  Future<void> unignoreUser(String userId) async {
+  Future<void> unignoreUser(UserId userId) async {
     if (!userId.isValidMatrixIdStrict()) {
       throw Exception('$userId is not a valid mxid!');
     }
@@ -4205,7 +4205,7 @@ class Client extends MatrixApi {
   /// The newest presence of this user if there is any. Fetches it from the
   /// database first and then from the server if necessary or returns offline.
   Future<CachedPresence> fetchCurrentPresence(
-    String userId, {
+    UserId userId, {
     bool fetchOnlyFromCached = false,
   }) async {
     // ignore: deprecated_member_use_from_same_package

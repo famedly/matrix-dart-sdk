@@ -239,11 +239,13 @@ class Room {
     if (heroes == null) return [];
 
     return await Future.wait(
-      heroes.map(
-        (hero) async =>
-            (await requestUser(hero, ignoreErrors: true)) ??
-            User(hero, room: this),
-      ),
+      heroes
+          .map(UserId.new)
+          .map(
+            (hero) async =>
+                (await requestUser(hero, ignoreErrors: true)) ??
+                User(hero, room: this),
+          ),
     );
   }
 
@@ -278,7 +280,7 @@ class Room {
           )
           .map(
             (hero) => unsafeGetUserFromMemoryOrFallback(
-              hero,
+              UserId(hero),
             ).calcDisplayname(i18n: i18n),
           )
           .join(', ');
@@ -347,7 +349,7 @@ class Room {
 
   /// Sets the canonical alias. If the [canonicalAlias] is not yet an alias of
   /// this room, it will create one.
-  Future<void> setCanonicalAlias(String canonicalAlias) async {
+  Future<void> setCanonicalAlias(RoomAlias canonicalAlias) async {
     final aliases = await client.getLocalAliases(id);
     if (!aliases.contains(canonicalAlias)) {
       await client.setRoomAlias(canonicalAlias, id);
@@ -357,11 +359,11 @@ class Room {
     });
   }
 
-  String? _cachedDirectChatMatrixId;
+  UserId? _cachedDirectChatMatrixId;
 
   /// If this room is a direct chat, this is the matrix ID of the user.
   /// Returns null otherwise.
-  String? get directChatMatrixID {
+  UserId? get directChatMatrixID {
     // Calculating the directChatMatrixId can be expensive. We cache it and
     // validate the cache instead every time.
     final cache = _cachedDirectChatMatrixId;
@@ -385,7 +387,7 @@ class Room {
         .firstWhereOrNull((e) => e.value.contains(id))
         ?.key;
     if (mxId?.isValidMatrixIdStrict() == true) {
-      return _cachedDirectChatMatrixId = mxId;
+      return _cachedDirectChatMatrixId = UserId(mxId!);
     }
     return _cachedDirectChatMatrixId = null;
   }
@@ -489,7 +491,7 @@ class Room {
     final typingMxid = ephemerals['m.typing']?.content['user_ids'];
     return (typingMxid is List)
         ? typingMxid
-              .cast<String>()
+              .cast<UserId>()
               .map(unsafeGetUserFromMemoryOrFallback)
               .toList()
         : [];
@@ -1574,13 +1576,13 @@ class Room {
   }
 
   /// Call the Matrix API to kick a user from this room.
-  Future<void> kick(String userID) => client.kick(id, userID);
+  Future<void> kick(UserId userID) => client.kick(id, userID);
 
   /// Call the Matrix API to ban a user from this room.
-  Future<void> ban(String userID) => client.ban(id, userID);
+  Future<void> ban(UserId userID) => client.ban(id, userID);
 
   /// Call the Matrix API to unban a banned user from this room.
-  Future<void> unban(String userID) => client.unban(id, userID);
+  Future<void> unban(UserId userID) => client.unban(id, userID);
 
   /// Set the power level of the user with the [userID] to the value [power].
   /// Returns the event ID of the new state event. If there is no known
@@ -1589,7 +1591,7 @@ class Room {
   /// the changes are actually applied. Especially if you want to set multiple
   /// power levels at once, you need to await each change in the sync, to not
   /// override those.
-  Future<EventId> setPower(String userId, int power) async {
+  Future<EventId> setPower(UserId userId, int power) async {
     final powerLevelMapCopy =
         getState(EventTypes.RoomPowerLevels)?.content.copy() ?? {};
 
@@ -1618,7 +1620,7 @@ class Room {
 
   /// Call the Matrix API to invite a user to this room.
   Future<void> invite(
-    String userID, {
+    UserId userID, {
     String? reason,
 
     /// Set to true to wait for the invite to appear in sync. Useful to be
@@ -1738,7 +1740,7 @@ class Room {
   }
 
   /// Sets this room as a direct chat for this user if not already.
-  Future<void> addToDirectChat(String userID) async {
+  Future<void> addToDirectChat(UserId userID) async {
     final dmRooms = List<String>.from(client.directChats[userID] ?? []);
     if (dmRooms.contains(id)) {
       Logs().d('Already a direct chat.');
@@ -2060,14 +2062,14 @@ class Room {
   @Deprecated(
     'The method was renamed unsafeGetUserFromMemoryOrFallback. Please prefer requestParticipants.',
   )
-  User getUserByMXIDSync(String mxID) {
+  User getUserByMXIDSync(UserId mxID) {
     return unsafeGetUserFromMemoryOrFallback(mxID);
   }
 
   /// Returns the [User] object for the given [mxID] or return
   /// a fallback [User] and start a request to get the user
   /// from the homeserver.
-  User unsafeGetUserFromMemoryOrFallback(String mxID) {
+  User unsafeGetUserFromMemoryOrFallback(UserId mxID) {
     final user = getState(EventTypes.RoomMember, mxID);
     if (user != null) {
       return user.asUser(this);
@@ -2082,7 +2084,7 @@ class Room {
 
   // Internal helper to implement requestUser
   Future<User?> _requestSingleParticipantViaState(
-    String mxID, {
+    UserId mxID, {
     required bool ignoreErrors,
   }) async {
     try {
@@ -2131,7 +2133,7 @@ class Room {
 
   // Internal helper to implement requestUser
   Future<User?> _requestUser(
-    String mxID, {
+    UserId mxID, {
     required bool ignoreErrors,
     required bool requestState,
     required bool requestProfile,
@@ -2215,7 +2217,7 @@ class Room {
   }
 
   final Map<
-    ({String mxID, bool ignoreErrors, bool requestState, bool requestProfile}),
+    ({UserId mxID, bool ignoreErrors, bool requestState, bool requestProfile}),
     AsyncCache<User?>
   >
   _inflightUserRequests = {};
@@ -2226,7 +2228,7 @@ class Room {
   /// If that fails, it falls back to requesting the global profile if
   /// [requestProfile] is true.
   Future<User?> requestUser(
-    String mxID, {
+    UserId mxID, {
     bool ignoreErrors = false,
     bool requestState = true,
     bool? requestProfile,
@@ -2304,7 +2306,7 @@ class Room {
   /// level of 100, and all other users have a power level of 0.
   /// For room version 12 and above the room creator always has maximum
   /// power level.
-  PowerLevel getPowerLevelByUserId(String userId) {
+  PowerLevel getPowerLevelByUserId(UserId userId) {
     // Room creator has maximum power level:
     if (creatorUserIds.contains(userId) &&
         !((int.tryParse(roomVersion ?? '') ?? 0) < 12)) {
@@ -2339,7 +2341,7 @@ class Room {
   }
 
   /// Returns the power levels from all users for this room or null if not given.
-  @Deprecated('Use `getPowerLevelByUserId(String userId)` instead')
+  @Deprecated('Use `getPowerLevelByUserId(UserId userId)` instead')
   Map<String, int>? get powerLevels {
     final powerLevelState = getState(
       EventTypes.RoomPowerLevels,
@@ -2508,7 +2510,7 @@ class Room {
   }
 
   /// The power level requirements for specific notification types.
-  bool canSendNotification(String userid, {String notificationType = 'room'}) {
+  bool canSendNotification(UserId userid, {String notificationType = 'room'}) {
     final userLevel = getPowerLevelByUserId(userid);
     final notificationLevel = PowerLevel(
       getState(EventTypes.RoomPowerLevels)?.content

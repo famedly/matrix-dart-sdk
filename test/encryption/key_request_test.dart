@@ -67,7 +67,9 @@ void main() {
       final matrix = await getClient();
       await matrix.abortSync();
 
-      matrix.userID = '@alice:example.com'; // we need to pretend to be alice
+      matrix.userID = UserId(
+        '@alice:example.com',
+      ); // we need to pretend to be alice
       FakeMatrixApi.calledEndpoints.clear();
       await matrix
           .userDeviceKeys['@alice:example.com']!
@@ -84,7 +86,7 @@ void main() {
           );
       // test a successful share
       var event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.room_key_request',
         content: {
           'action': 'request',
@@ -117,7 +119,7 @@ void main() {
             0,
       };
       event = ToDeviceEvent(
-        sender: '@test:fakeServer.notExisting',
+        sender: UserId('@test:fakeServer.notExisting'),
         type: 'm.room_key_request',
         content: {
           'action': 'request',
@@ -146,7 +148,7 @@ void main() {
       // unknown person
       FakeMatrixApi.calledEndpoints.clear();
       event = ToDeviceEvent(
-        sender: '@test:fakeServer.notExisting',
+        sender: UserId('@test:fakeServer.notExisting'),
         type: 'm.room_key_request',
         content: {
           'action': 'request',
@@ -172,7 +174,7 @@ void main() {
       // no body
       FakeMatrixApi.calledEndpoints.clear();
       event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.room_key_request',
         content: {
           'action': 'request',
@@ -191,7 +193,7 @@ void main() {
       // request by ourself
       FakeMatrixApi.calledEndpoints.clear();
       event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.room_key_request',
         content: {
           'action': 'request',
@@ -216,7 +218,7 @@ void main() {
       // device not found
       FakeMatrixApi.calledEndpoints.clear();
       event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.room_key_request',
         content: {
           'action': 'request',
@@ -241,7 +243,7 @@ void main() {
       // unknown room
       FakeMatrixApi.calledEndpoints.clear();
       event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.room_key_request',
         content: {
           'action': 'request',
@@ -266,7 +268,7 @@ void main() {
       // unknwon session
       FakeMatrixApi.calledEndpoints.clear();
       event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.room_key_request',
         content: {
           'action': 'request',
@@ -306,7 +308,7 @@ void main() {
       final sessionKey = session.inboundGroupSession!.exportAtFirstKnownIndex();
       matrix.encryption!.keyManager.clearInboundGroupSessions();
       var event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.forwarded_room_key',
         content: {
           'algorithm': AlgorithmTypes.megolmV1AesSha2,
@@ -334,7 +336,7 @@ void main() {
 
       // test ToDeviceEvent without sender_key in content
       event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.forwarded_room_key',
         content: {
           'algorithm': AlgorithmTypes.megolmV1AesSha2,
@@ -355,7 +357,7 @@ void main() {
       // request not found
       matrix.encryption!.keyManager.clearInboundGroupSessions();
       event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.forwarded_room_key',
         content: {
           'algorithm': AlgorithmTypes.megolmV1AesSha2,
@@ -390,7 +392,7 @@ void main() {
       );
       matrix.encryption!.keyManager.clearInboundGroupSessions();
       event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.forwarded_room_key',
         content: {
           'algorithm': AlgorithmTypes.megolmV1AesSha2,
@@ -423,7 +425,7 @@ void main() {
       );
       matrix.encryption!.keyManager.clearInboundGroupSessions();
       event = ToDeviceEvent(
-        sender: '@alice:example.com',
+        sender: UserId('@alice:example.com'),
         type: 'm.forwarded_room_key',
         content: {
           'algorithm': AlgorithmTypes.megolmV1AesSha2,

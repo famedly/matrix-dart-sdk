@@ -85,7 +85,7 @@ void main() {
         room: room,
         originServerTs: now,
         eventId: EventId('\$event'),
-        senderId: '@alice:example.com',
+        senderId: UserId('@alice:example.com'),
       );
       final decryptedEvent = await client.encryption!.decryptRoomEvent(
         encryptedEvent,
@@ -116,7 +116,7 @@ void main() {
         room: room,
         originServerTs: now,
         eventId: EventId('\$late_keys'),
-        senderId: '@alice:example.com',
+        senderId: UserId('@alice:example.com'),
       );
       await client.database.storeEventUpdate(
         roomId,
@@ -145,7 +145,7 @@ void main() {
     test('getTimeline applies edits it decrypts', () async {
       final session = vod.GroupSession();
       final sessionKey = session.sessionKey;
-      const senderId = '@alice:example.com';
+      const senderId = UserId('@alice:example.com');
       final original = Event(
         type: EventTypes.Message,
         content: {'msgtype': 'm.text', 'body': 'Original'},
