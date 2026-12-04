@@ -18,6 +18,13 @@ import 'utils/html_to_text.dart';
 import 'utils/markdown.dart';
 import 'utils/multipart_request_progress.dart';
 
+/// Thumbnails built by [Client.customVideoThumbnailGenerator], per client and
+/// event id. A `null` value marks a failed generation so it is not retried on
+/// every rebuild. Thumbnails of encrypted videos are only kept here, never in
+/// the file store, so no plaintext of E2EE media is written to disk.
+final _generatedVideoThumbnails = Expando<Map<String, MatrixImageFile?>>();
+const _maxGeneratedVideoThumbnailsInMemory = 100;
+
 abstract class RelationshipTypes {
   static const String edit = 'm.replace';
   static const String reaction = 'm.annotation';
@@ -601,6 +608,16 @@ class Event extends MatrixEvent {
   bool get hasThumbnail =>
       infoMap['thumbnail_url'] is String || infoMap['thumbnail_file'] is Map;
 
+  /// Whether [downloadAndDecryptAttachment] with `getThumbnail: true` can
+  /// return an image. True when the event already has a thumbnail, or when it
+  /// is a video and [Client.customVideoThumbnailGenerator] can build one from
+  /// the attachment — including videos sent before thumbnail support.
+  bool get canProvideThumbnail =>
+      hasThumbnail ||
+      (messageType == MessageTypes.Video &&
+          room.client.customVideoThumbnailGenerator != null &&
+          !_videoThumbnailGenerationFailed);
+
   /// Returns if a file events attachment is encrypted
   bool get isAttachmentEncrypted => content['file'] is Map;
 
@@ -821,6 +838,13 @@ class Event extends MatrixEvent {
   /// if you want to retrieve the attachment from the local store only without
   /// making http request.
   ///
+  /// For video events that were sent without a thumbnail,
+  /// `getThumbnail: true` generates one locally via
+  /// [Client.customVideoThumbnailGenerator] (when set) and caches it. The
+  /// original event content, including `video/quicktime`, is left unchanged.
+  /// If the generator fails, this throws instead of returning the video, and
+  /// the failure is remembered so the video is not downloaded again.
+  ///
   /// With `Client.contentScannerConfig`, network downloads use the scanner.
   /// Scanner errors throw [ContentScannerException]. For encrypted scanner
   /// downloads, [downloadCallback] is ignored.
@@ -840,6 +864,16 @@ class Event extends MatrixEvent {
     if (!status.isSent) {
       final localFile = await _getCachedFile(getThumbnail: getThumbnail);
       if (localFile != null) return localFile;
+    }
+    final generateVideoThumbnail =
+        getThumbnail && !hasThumbnail && messageType == MessageTypes.Video;
+    if (generateVideoThumbnail) {
+      final cachedThumbnail = await _cachedGeneratedVideoThumbnail();
+      if (cachedThumbnail != null) return cachedThumbnail;
+      if (room.client.customVideoThumbnailGenerator != null &&
+          _videoThumbnailGenerationFailed) {
+        throw _videoThumbnailGenerationError;
+      }
     }
     final database = room.client.database;
     final mxcUrl = attachmentOrThumbnailMxcUrl(getThumbnail: getThumbnail);
@@ -935,6 +969,12 @@ class Event extends MatrixEvent {
       }
     }
 
+    if (generateVideoThumbnail &&
+        room.client.customVideoThumbnailGenerator != null) {
+      return await _generateVideoThumbnailFromBytes(uint8list) ??
+          (throw _videoThumbnailGenerationError);
+    }
+
     final useThumbnail = getThumbnail && hasThumbnail;
     final filename = content.tryGet<String>('filename') ?? body;
 
@@ -943,6 +983,113 @@ class Event extends MatrixEvent {
       name: useThumbnail ? _thumbnailFileName(filename) : filename,
       mimeType: useThumbnail ? thumbnailMimetype : attachmentMimetype,
     );
+  }
+
+  Uri get _generatedVideoThumbnailCacheUri => Uri(
+    scheme: 'cache',
+    host: 'generated-video-thumbnail',
+    // Legacy event IDs can contain characters such as ':' that are illegal in
+    // Windows file names, so the raw ID must not be used as a path segment.
+    path: eventId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_'),
+  );
+
+  MatrixImageFile _videoThumbnailImageFile(
+    Uint8List bytes, {
+    String? mimeType,
+    int? width,
+    int? height,
+    String? blurhash,
+  }) {
+    final filename = content.tryGet<String>('filename') ?? body;
+    // Only append a file extension if the mimetype is actually known, instead
+    // of guessing one, matching the behaviour of [_thumbnailFileName].
+    final knownMime = mimeType ?? lookupMimeType('', headerBytes: bytes);
+    final extension = knownMime == null ? null : extensionFromMime(knownMime);
+    return MatrixImageFile(
+      bytes: bytes,
+      name: '$filename.thumbnail${extension == null ? '' : '.$extension'}',
+      mimeType: knownMime ?? 'image/jpeg',
+      width: width,
+      height: height,
+      blurhash: blurhash,
+    );
+  }
+
+  static const _videoThumbnailGenerationError =
+      'Unable to generate a thumbnail for this video.';
+
+  Map<String, MatrixImageFile?> get _generatedVideoThumbnailMemory =>
+      _generatedVideoThumbnails[room.client] ??= {};
+
+  bool get _videoThumbnailGenerationFailed =>
+      _generatedVideoThumbnailMemory.containsKey(eventId) &&
+      _generatedVideoThumbnailMemory[eventId] == null;
+
+  void _rememberGeneratedVideoThumbnail(MatrixImageFile? thumbnail) {
+    final memory = _generatedVideoThumbnailMemory..remove(eventId);
+    if (memory.length >= _maxGeneratedVideoThumbnailsInMemory) {
+      memory.remove(memory.keys.first);
+    }
+    memory[eventId] = thumbnail;
+  }
+
+  Future<MatrixImageFile?> _cachedGeneratedVideoThumbnail() async {
+    final inMemory = _generatedVideoThumbnailMemory[eventId];
+    if (inMemory != null) return inMemory;
+    if (isAttachmentEncrypted) return null;
+    final bytes = await room.client.database.getFile(
+      _generatedVideoThumbnailCacheUri,
+    );
+    if (bytes == null) return null;
+    return _videoThumbnailImageFile(bytes);
+  }
+
+  Future<MatrixImageFile?> _generateVideoThumbnailFromBytes(
+    Uint8List videoBytes,
+  ) async {
+    final generator = room.client.customVideoThumbnailGenerator;
+    if (generator == null) return null;
+    MatrixVideoThumbnailResponse? result;
+    try {
+      result = await generator(
+        MatrixVideoThumbnailArguments(
+          bytes: videoBytes,
+          fileName: content.tryGet<String>('filename') ?? body,
+          mimeType: attachmentMimetype,
+        ),
+      );
+    } catch (e, s) {
+      Logs().e(
+        'Unable to generate video thumbnail from already-sent attachment',
+        e,
+        s,
+      );
+    }
+    if (result == null || result.bytes.isEmpty) {
+      _rememberGeneratedVideoThumbnail(null);
+      return null;
+    }
+    final thumbnail = _videoThumbnailImageFile(
+      result.bytes,
+      mimeType: result.mimeType,
+      width: result.width,
+      height: result.height,
+      blurhash: result.blurhash,
+    );
+    _rememberGeneratedVideoThumbnail(thumbnail);
+    if (!isAttachmentEncrypted &&
+        result.bytes.lengthInBytes <= room.client.database.maxFileSize) {
+      try {
+        await room.client.database.storeFile(
+          _generatedVideoThumbnailCacheUri,
+          result.bytes,
+          DateTime.now().millisecondsSinceEpoch,
+        );
+      } catch (e, s) {
+        Logs().w('Unable to cache generated video thumbnail', e, s);
+      }
+    }
+    return thumbnail;
   }
 
   Future<Uint8List> _downloadEncryptedAttachmentViaScanner({
