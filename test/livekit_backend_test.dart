@@ -126,7 +126,7 @@ void main() {
           CallParticipant(
             voip,
             userId: UserId('@alice:example.com'),
-            deviceId: 'JLAFKJWSCS',
+            deviceId: DeviceId('JLAFKJWSCS'),
           ),
         ]);
 
@@ -151,7 +151,7 @@ void main() {
         CallParticipant(
           voip,
           userId: UserId('@alice:example.com'),
-          deviceId: 'JLAFKJWSCS',
+          deviceId: DeviceId('JLAFKJWSCS'),
         ),
       ]);
 

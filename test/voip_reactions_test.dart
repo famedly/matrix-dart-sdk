@@ -42,7 +42,7 @@ void main() {
         userId: UserId('@alice:testing.com'),
         callId: 'test_call_reactions',
         backend: MeshBackend(),
-        deviceId: 'device123',
+        deviceId: DeviceId('device123'),
         expiresTs: DateTime.now()
             .add(Duration(hours: 1))
             .millisecondsSinceEpoch,
@@ -142,7 +142,7 @@ void main() {
         userId: UserId('@alice:testing.com'),
         callId: 'test_call_redaction',
         backend: MeshBackend(),
-        deviceId: 'device123',
+        deviceId: DeviceId('device123'),
         expiresTs: DateTime.now()
             .add(Duration(hours: 1))
             .millisecondsSinceEpoch,
@@ -281,7 +281,7 @@ void main() {
         callId: '',
         application: 'm.call.video',
         backend: MeshBackend(),
-        deviceId: 'device123',
+        deviceId: DeviceId('device123'),
         expiresTs: DateTime.now()
             .add(Duration(hours: 1))
             .millisecondsSinceEpoch,
@@ -410,7 +410,7 @@ void main() {
         userId: UserId('@user1:testing.com'),
         callId: 'test_call_multi_reactions',
         backend: MeshBackend(),
-        deviceId: 'device1',
+        deviceId: DeviceId('device1'),
         expiresTs: DateTime.now()
             .add(Duration(hours: 1))
             .millisecondsSinceEpoch,
@@ -424,7 +424,7 @@ void main() {
         userId: UserId('@user2:testing.com'),
         callId: 'test_call_multi_reactions',
         backend: MeshBackend(),
-        deviceId: 'device2',
+        deviceId: DeviceId('device2'),
         expiresTs: DateTime.now()
             .add(Duration(hours: 1))
             .millisecondsSinceEpoch,
@@ -739,7 +739,7 @@ void main() {
         userId: UserId('@other:testing.com'),
         callId: 'test_call_get_all',
         backend: MeshBackend(),
-        deviceId: 'other_device',
+        deviceId: DeviceId('other_device'),
         expiresTs: DateTime.now()
             .add(Duration(hours: 1))
             .millisecondsSinceEpoch,
@@ -805,7 +805,7 @@ void main() {
         userId: UserId('@alice:testing.com'),
         callId: 'test_call_invalid_reactions',
         backend: MeshBackend(),
-        deviceId: 'device123',
+        deviceId: DeviceId('device123'),
         expiresTs: DateTime.now()
             .add(Duration(hours: 1))
             .millisecondsSinceEpoch,
@@ -936,7 +936,7 @@ void main() {
         userId: UserId('@alice:testing.com'),
         callId: 'test_call_invalid_redactions',
         backend: MeshBackend(),
-        deviceId: 'device123',
+        deviceId: DeviceId('device123'),
         expiresTs: DateTime.now()
             .add(Duration(hours: 1))
             .millisecondsSinceEpoch,
@@ -1049,7 +1049,7 @@ void main() {
         userId: UserId('@alice:testing.com'),
         callId: 'test_call_emoji_variety',
         backend: MeshBackend(),
-        deviceId: 'device123',
+        deviceId: DeviceId('device123'),
         expiresTs: DateTime.now()
             .add(Duration(hours: 1))
             .millisecondsSinceEpoch,
@@ -1165,7 +1165,7 @@ void main() {
         userId: UserId('@alice:testing.com'),
         callId: 'test_call_ephemeral_permanent',
         backend: MeshBackend(),
-        deviceId: 'device123',
+        deviceId: DeviceId('device123'),
         expiresTs: DateTime.now()
             .add(Duration(hours: 1))
             .millisecondsSinceEpoch,
@@ -1298,7 +1298,7 @@ void main() {
         userId: UserId('@alice:testing.com'),
         callId: 'test_call_ephemeral_timeout',
         backend: MeshBackend(),
-        deviceId: 'device123',
+        deviceId: DeviceId('device123'),
         expiresTs: DateTime.now()
             .add(Duration(hours: 1))
             .millisecondsSinceEpoch,

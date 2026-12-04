@@ -5,13 +5,13 @@
 import '../../../matrix_api_lite.dart';
 
 class DehydratedDevice {
-  String deviceId;
+  DeviceId deviceId;
   Map<String, dynamic>? deviceData;
 
   DehydratedDevice({required this.deviceId, this.deviceData});
 
   DehydratedDevice.fromJson(Map<String, dynamic> json)
-    : deviceId = json['device_id'] as String,
+    : deviceId = json['device_id'] as DeviceId,
       deviceData = (json['device_data'] as Map<String, dynamic>?)?.copy();
 
   Map<String, dynamic> toJson() {

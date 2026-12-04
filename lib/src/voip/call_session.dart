@@ -83,7 +83,7 @@ class CallSession {
       : null;
 
   /// The ID of the device being called. If omitted, any device for the remoteUserId in the room can answer.
-  String? remoteDeviceId;
+  DeviceId? remoteDeviceId;
   String? remoteSessionId; // same
   String? remotePartyId; // random string
 

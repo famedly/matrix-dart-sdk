@@ -46,7 +46,7 @@ extension FamedlyCallMemberEventsExtension on Room {
   /// if room version is org.matrix.msc3757.11 it also uses the deviceId
   List<CallMembership> getCallMembershipsForUser(
     String userId,
-    String deviceId,
+    DeviceId deviceId,
     VoIP voip,
   ) {
     final useMSC3757 = (roomVersion?.contains('msc3757') ?? false);

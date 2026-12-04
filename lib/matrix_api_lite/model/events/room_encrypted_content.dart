@@ -12,7 +12,7 @@ extension RoomEncryptedContentBasicEventExtension on BasicEvent {
 class RoomEncryptedContent {
   String algorithm;
   String senderKey;
-  String? deviceId;
+  DeviceId? deviceId;
   String? sessionId;
   String? ciphertextMegolm;
   Map<String, CiphertextInfo>? ciphertextOlm;
@@ -20,7 +20,7 @@ class RoomEncryptedContent {
   RoomEncryptedContent.fromJson(Map<String, Object?> json)
     : algorithm = json.tryGet('algorithm', TryGet.required) ?? '',
       senderKey = json.tryGet('sender_key', TryGet.required) ?? '',
-      deviceId = json.tryGet('device_id'),
+      deviceId = json.tryGet<DeviceId>('device_id'),
       sessionId = json.tryGet('session_id'),
       ciphertextMegolm = json.tryGet('ciphertext', TryGet.silent),
       // filter out invalid/incomplete CiphertextInfos

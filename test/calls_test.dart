@@ -710,7 +710,7 @@ void main() {
                 userId: UserId('@test1:example.com'),
                 callId: '1111',
                 backend: MeshBackend(),
-                deviceId: '1111',
+                deviceId: DeviceId('1111'),
                 expiresTs: DateTime.now()
                     .add(Duration(hours: 12))
                     .millisecondsSinceEpoch,
@@ -736,7 +736,7 @@ void main() {
                 userId: UserId('@test2:example.com'),
                 callId: '1111',
                 backend: MeshBackend(),
-                deviceId: '1111',
+                deviceId: DeviceId('1111'),
                 expiresTs: DateTime.now().millisecondsSinceEpoch,
                 roomId: room.id,
                 membershipId: voip.currentSessionId,
@@ -760,7 +760,7 @@ void main() {
                 userId: UserId('@test2.0:example.com'),
                 callId: '1111',
                 backend: MeshBackend(),
-                deviceId: '1111',
+                deviceId: DeviceId('1111'),
                 expiresTs: DateTime.now().millisecondsSinceEpoch,
                 roomId: room.id,
                 membershipId: voip.currentSessionId,
@@ -784,7 +784,7 @@ void main() {
                 userId: UserId('@test3:example.com'),
                 callId: '1111',
                 backend: MeshBackend(),
-                deviceId: '1111',
+                deviceId: DeviceId('1111'),
                 expiresTs: DateTime.now()
                     .subtract(Duration(hours: 1))
                     .millisecondsSinceEpoch,
@@ -950,7 +950,7 @@ void main() {
                 userId: UserId('@test1:example.com'),
                 callId: 'participants_count',
                 backend: MeshBackend(),
-                deviceId: '1111',
+                deviceId: DeviceId('1111'),
                 expiresTs: DateTime.now()
                     .subtract(Duration(hours: 1))
                     .millisecondsSinceEpoch,
@@ -980,7 +980,7 @@ void main() {
                 userId: UserId('@test2:example.com'),
                 callId: 'participants_count',
                 backend: MeshBackend(),
-                deviceId: '1111',
+                deviceId: DeviceId('1111'),
                 expiresTs: DateTime.now()
                     .add(Duration(hours: 1))
                     .millisecondsSinceEpoch,
@@ -1009,7 +1009,7 @@ void main() {
                 userId: UserId('@test3:example.com'),
                 callId: 'participants_count',
                 backend: MeshBackend(),
-                deviceId: '1111',
+                deviceId: DeviceId('1111'),
                 expiresTs: DateTime.now().millisecondsSinceEpoch,
                 roomId: room.id,
                 membershipId: voip.currentSessionId,
@@ -1036,7 +1036,7 @@ void main() {
           userId: UserId('@alice:example.com'),
           callId: 'test_eq_call',
           backend: MeshBackend(),
-          deviceId: 'DEVICE_A',
+          deviceId: DeviceId('DEVICE_A'),
           expiresTs: expiresTs,
           roomId: room.id,
           membershipId: 'session1',
@@ -1048,7 +1048,7 @@ void main() {
           userId: UserId('@alice:example.com'),
           callId: 'test_eq_call',
           backend: MeshBackend(),
-          deviceId: 'DEVICE_A',
+          deviceId: DeviceId('DEVICE_A'),
           expiresTs: expiresTs,
           roomId: room.id,
           membershipId: 'session1',
@@ -1119,7 +1119,7 @@ void main() {
                     application: 'com.example.upgraded',
                     scope: 'm.room',
                     backend: MeshBackend(),
-                    deviceId: 'REMOTE_DEVICE',
+                    deviceId: DeviceId('REMOTE_DEVICE'),
                     expiresTs: DateTime.now()
                         .add(Duration(hours: 1))
                         .millisecondsSinceEpoch,
@@ -1166,7 +1166,7 @@ void main() {
 
           for (final (userId, deviceId) in [
             (matrix.userID!, matrix.deviceID!),
-            (UserId('@joiner:example.com'), 'JOINER_DEVICE'),
+            (UserId('@joiner:example.com'), DeviceId('JOINER_DEVICE')),
           ]) {
             room.setState(
               Event(
@@ -1448,7 +1448,7 @@ void main() {
 
       CallMembership membership(
         UserId userId,
-        String deviceId,
+        DeviceId deviceId,
         String callId, {
         String? membershipId,
       }) => CallMembership(
@@ -1586,7 +1586,7 @@ void main() {
 
           final caller = membership(
             UserId('@caller:example.com'),
-            'CALLER',
+            DeviceId('CALLER'),
             '',
           );
           setMemberships(UserId('@caller:example.com'), [caller]);
@@ -1625,7 +1625,7 @@ void main() {
 
           final caller = membership(
             UserId('@caller:example.com'),
-            'CALLER',
+            DeviceId('CALLER'),
             '',
           );
           setMemberships(UserId('@caller:example.com'), [caller]);
@@ -1948,7 +1948,7 @@ void main() {
 
           // only our other device is still in the call
           setMemberships(matrix.userID!, [
-            membership(matrix.userID!, 'OTHERDEVICE', callId),
+            membership(matrix.userID!, DeviceId('OTHERDEVICE'), callId),
           ]);
           await groupCall.onMemberStateChanged();
           expect(rejoinAttempts, 1);

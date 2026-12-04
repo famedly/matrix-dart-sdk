@@ -24,7 +24,7 @@ abstract class DatabaseApi {
     DateTime? tokenExpiresAt,
     String? refreshToken,
     required UserId userId,
-    String? deviceId,
+    DeviceId? deviceId,
     String? deviceName,
     String? prevBatch,
     String? olmAccount,
@@ -38,7 +38,7 @@ abstract class DatabaseApi {
     DateTime? tokenExpiresAt,
     String? refreshToken,
     UserId userId,
-    String? deviceId,
+    DeviceId? deviceId,
     String? deviceName,
     String? prevBatch,
     String? olmAccount,
@@ -64,7 +64,7 @@ abstract class DatabaseApi {
     DateTime? tokenExpiresAt,
     String? refreshToken,
     UserId userId,
-    String? deviceId,
+    DeviceId? deviceId,
     String? deviceName,
     String? prevBatch,
     String? olmAccount,
@@ -225,7 +225,7 @@ abstract class DatabaseApi {
   Future setLastSentMessageUserDeviceKey(
     String lastSentMessage,
     UserId userId,
-    String deviceId,
+    DeviceId deviceId,
   );
 
   Future clearSSSSCache();
@@ -271,27 +271,27 @@ abstract class DatabaseApi {
 
   Future<void> removeLastSentMessageUserDeviceKey(
     UserId userId,
-    String deviceId,
+    DeviceId deviceId,
   );
 
   Future<List<String>> getLastSentMessageUserDeviceKey(
     UserId userId,
-    String deviceId,
+    DeviceId deviceId,
   );
 
   Future<List<StoredInboundGroupSession>> getInboundGroupSessionsToUpload();
 
   Future<void> addSeenDeviceId(
     UserId userId,
-    String deviceId,
+    DeviceId deviceId,
     String publicKeys,
   );
 
-  Future<void> addSeenPublicKey(String publicKey, String deviceId);
+  Future<void> addSeenPublicKey(String publicKey, DeviceId deviceId);
 
-  Future<String?> deviceIdSeen(UserId userId, String deviceId);
+  Future<String?> deviceIdSeen(UserId userId, DeviceId deviceId);
 
-  Future<String?> publicKeySeen(String publicKey);
+  Future<DeviceId?> publicKeySeen(String publicKey);
 
   Future<dynamic> close();
 

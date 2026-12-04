@@ -44,7 +44,7 @@ void main() async {
         newUserID: UserId('@othertest:fakeServer.notExisting'),
         newHomeserver: otherClient.homeserver,
         newDeviceName: 'Text Matrix Client',
-        newDeviceID: 'FOXDEVICE',
+        newDeviceID: DeviceId('FOXDEVICE'),
       );
       await otherClient.abortSync();
 

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import '../../matrix_api_lite/model/device_id.dart';
 import '../../matrix_api_lite/model/user_id.dart';
 
 /// Exception thrown on Client initialization. This object might contain
@@ -12,7 +13,7 @@ class ClientInitException implements Exception {
   final Uri? homeserver;
   final String? accessToken;
   final UserId? userId;
-  final String? deviceId;
+  final DeviceId? deviceId;
   final String? deviceName;
   final String? olmAccount;
 

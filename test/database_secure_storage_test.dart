@@ -42,7 +42,7 @@ void main() {
         token: 'token',
         refreshToken: 'refresh',
         userId: UserId('@alice:example.org'),
-        deviceId: 'DEVICE',
+        deviceId: DeviceId('DEVICE'),
         olmAccount: 'olm1',
       );
       final stored =

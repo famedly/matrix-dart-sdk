@@ -4,6 +4,7 @@
 
 import '../../utils/try_get_map_extension.dart';
 import '../basic_event.dart';
+import '../device_id.dart';
 import '../room_id.dart';
 
 extension RoomKeyRequestContentBasicEventExtension on BasicEvent {
@@ -14,7 +15,7 @@ extension RoomKeyRequestContentBasicEventExtension on BasicEvent {
 class RoomKeyRequestContent {
   RequestedKeyInfo? body;
   String action;
-  String requestingDeviceId;
+  DeviceId requestingDeviceId;
   String requestId;
 
   RoomKeyRequestContent.fromJson(Map<String, Object?> json)
@@ -22,7 +23,8 @@ class RoomKeyRequestContent {
           x != null ? RequestedKeyInfo.fromJson(x) : null)(json.tryGet('body')),
       action = json.tryGet('action', TryGet.required) ?? '',
       requestingDeviceId =
-          json.tryGet('requesting_device_id', TryGet.required) ?? '',
+          json.tryGet<DeviceId>('requesting_device_id', TryGet.required) ??
+          const DeviceId(''),
       requestId = json.tryGet('request_id', TryGet.required) ?? '';
 
   Map<String, Object?> toJson() {

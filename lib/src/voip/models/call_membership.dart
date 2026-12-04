@@ -65,7 +65,7 @@ class CallMembership {
   final String? application;
   final String? scope;
   final CallBackend backend;
-  final String deviceId;
+  final DeviceId deviceId;
   final EventId? eventId;
   final int expiresTs;
   final String membershipId;

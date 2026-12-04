@@ -39,7 +39,7 @@ class Encryption {
   late final CrossSigning crossSigning;
   late SSSS ssss; // some tests mock this, which is why it isn't final
 
-  late String ourDeviceId;
+  late DeviceId ourDeviceId;
 
   Encryption({required this.client, this.debug = false}) {
     ssss = SSSS(this);
@@ -52,7 +52,7 @@ class Encryption {
   // initial login passes null to init a new olm account
   Future<void> init(
     String? olmAccount, {
-    String? deviceId,
+    DeviceId? deviceId,
     String? pickleKey,
     String? dehydratedDeviceAlgorithm,
   }) async {

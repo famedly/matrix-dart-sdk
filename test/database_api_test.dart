@@ -188,7 +188,7 @@ void main() {
           tokenExpiresAt: now,
           refreshToken: 'refresh_token',
           userId: UserId('userId'),
-          deviceId: 'deviceId',
+          deviceId: DeviceId('deviceId'),
           deviceName: 'deviceName',
           prevBatch: 'prevBatch',
           olmAccount: 'olmAccount',
@@ -208,7 +208,7 @@ void main() {
           tokenExpiresAt: DateTime.now(),
           refreshToken: 'refresh_token',
           userId: UserId('userId'),
-          deviceId: 'deviceId',
+          deviceId: DeviceId('deviceId'),
           deviceName: 'deviceName',
           prevBatch: 'prevBatch',
           olmAccount: 'olmAccount',
@@ -612,7 +612,7 @@ void main() {
       test('getLastSentMessageUserDeviceKey', () async {
         final list = await database.getLastSentMessageUserDeviceKey(
           UserId('userId'),
-          'deviceId',
+          DeviceId('deviceId'),
         );
         expect(list.isEmpty, true);
       });
