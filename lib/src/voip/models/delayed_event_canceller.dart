@@ -10,5 +10,8 @@ class DelayedEventCanceller {
   final String delayId;
   final Timer restartTimer;
 
+  @Deprecated('Use [delayId] instead.')
+  String get delayedEventId => delayId;
+
   DelayedEventCanceller({required this.delayId, required this.restartTimer});
 }
