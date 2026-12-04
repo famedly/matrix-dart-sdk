@@ -799,12 +799,9 @@ class VoIP {
       return;
     }
 
-    final membershipEventId = switch (content
+    final membershipEventId = content
         .tryGetMap<String, String>('m.relates_to')
-        ?.tryGet<String>('event_id')) {
-      final String id => EventId(id),
-      _ => null,
-    };
+        ?.tryGet<EventId>('event_id');
     final deviceId = content.tryGet<String>('device_id');
 
     if (membershipEventId == null || deviceId == null) {
@@ -882,10 +879,7 @@ class VoIP {
       );
       return;
     }
-    final redactedEventId = switch (content.tryGet<String>('redacts')) {
-      final String id => EventId(id),
-      _ => null,
-    };
+    final redactedEventId = content.tryGet<EventId>('redacts');
 
     if (redactedEventId == null) {
       Logs().v(

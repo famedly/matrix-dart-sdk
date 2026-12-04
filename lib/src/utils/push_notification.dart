@@ -64,16 +64,10 @@ class PushNotification {
                   .map((d) => PushNotificationDevice.fromJson(d))
                   .toList()
             : null,
-        eventId: switch (json['event_id'] as String?) {
-          final String id => EventId(id),
-          _ => null,
-        },
+        eventId: json['event_id'] as EventId?,
         prio: json['prio'] as String?,
         roomAlias: json['room_alias'] as String?,
-        roomId: switch (json['room_id']) {
-          final String id => RoomId(id),
-          _ => null,
-        },
+        roomId: json['room_id'] as RoomId?,
         roomName: json['room_name'] as String?,
         sender: json['sender'] as String?,
         senderDisplayName: json['sender_display_name'] as String?,

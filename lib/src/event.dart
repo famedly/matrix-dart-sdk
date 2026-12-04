@@ -1146,12 +1146,9 @@ class Event extends MatrixEvent {
   /// is none. This could for example be the thread root, the original event for
   /// an edit or the event, this is an reaction for. For replies please use
   /// `Event.inReplyToEventId()` instead!
-  EventId? get relationshipEventId => switch (content
+  EventId? get relationshipEventId => content
       .tryGetMap<String, Object?>('m.relates_to')
-      ?.tryGet<String>('event_id')) {
-    final String id => EventId(id),
-    _ => null,
-  };
+      ?.tryGet<EventId>('event_id');
 
   /// If this event is in reply to another event, this returns the event ID or
   /// null if this event is not a reply.
@@ -1160,13 +1157,10 @@ class Event extends MatrixEvent {
         .tryGetMap<String, Object?>('m.relates_to')
         ?.tryGet<bool>('is_falling_back');
     if (isFallback == true && !includingFallback) return null;
-    return switch (content
+    return content
         .tryGetMap<String, Object?>('m.relates_to')
         ?.tryGetMap<String, Object?>('m.in_reply_to')
-        ?.tryGet<String>('event_id')) {
-      final String id => EventId(id),
-      _ => null,
-    };
+        ?.tryGet<EventId>('event_id');
   }
 
   /// Get whether this event has aggregated events from a certain [type]

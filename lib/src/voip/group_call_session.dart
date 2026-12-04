@@ -560,20 +560,18 @@ class GroupCallSession {
   ///
   /// Returns the event ID of the removed reaction event
   Future<EventId?> removeReactionEvent({required EventId eventId}) async {
-    return switch (await client.redactEventWithMetadata(
-      room.id,
-      eventId,
-      client.generateUniqueTransactionId(),
-      metadata: {
-        'device_id': client.deviceID,
-        'call_id': groupCallId,
-        'scope': scope,
-        'redacts_type': EventTypes.GroupCallMemberReaction,
-      },
-    )) {
-      final String redactionId => EventId(redactionId),
-      _ => null,
-    };
+    return await client.redactEventWithMetadata(
+          room.id,
+          eventId,
+          client.generateUniqueTransactionId(),
+          metadata: {
+            'device_id': client.deviceID,
+            'call_id': groupCallId,
+            'scope': scope,
+            'redacts_type': EventTypes.GroupCallMemberReaction,
+          },
+        )
+        as EventId?;
   }
 
   /// Get all reactions of a specific type for all participants in the call

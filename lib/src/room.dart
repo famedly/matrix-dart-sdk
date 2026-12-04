@@ -2634,29 +2634,20 @@ class Room {
     if (reason != null) data['reason'] = reason;
 
     if (!redactAllEdits) {
-      return switch (await client.redactEvent(
-        id,
-        eventId,
-        messageID,
-        reason: reason,
-      )) {
-        final String redactionId => EventId(redactionId),
-        _ => null,
-      };
+      return await client.redactEvent(id, eventId, messageID, reason: reason)
+          as EventId?;
     }
 
     final versions = await client.getVersions();
     if (versions.unstableFeatures?['org.matrix.msc3912'] == true) {
-      return switch (await client.redactEventWithRelTypes(
-        id,
-        eventId,
-        messageID,
-        reason: reason,
-        withRelTypes: ['m.replace'],
-      )) {
-        final String redactionId => EventId(redactionId),
-        _ => null,
-      };
+      return await client.redactEventWithRelTypes(
+            id,
+            eventId,
+            messageID,
+            reason: reason,
+            withRelTypes: ['m.replace'],
+          )
+          as EventId?;
     }
 
     final edits = await client.getRelatingEventsWithRelType(
@@ -2676,15 +2667,8 @@ class Room {
       }
     }
 
-    return switch (await client.redactEvent(
-      id,
-      eventId,
-      messageID,
-      reason: reason,
-    )) {
-      final String redactionId => EventId(redactionId),
-      _ => null,
-    };
+    return await client.redactEvent(id, eventId, messageID, reason: reason)
+        as EventId?;
   }
 
   /// This tells the server that the user is typing for the next N milliseconds
