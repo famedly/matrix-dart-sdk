@@ -341,13 +341,11 @@ extension FamedlyCallMemberEventsExtension on Room {
             );
       }
 
-      return EventId(
-        await client.setRoomStateWithKey(
-          id,
-          EventTypes.GroupCallMember,
-          stateKey,
-          newContent,
-        ),
+      return await client.setRoomStateWithKey(
+        id,
+        EventTypes.GroupCallMember,
+        stateKey,
+        newContent,
       );
     } else {
       throw MatrixSDKVoipException('''

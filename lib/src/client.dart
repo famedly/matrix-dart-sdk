@@ -975,14 +975,12 @@ class Client extends MatrixApi {
     }
 
     // Start a new direct chat
-    final roomId = RoomId(
-      await createRoom(
-        invite: [mxid],
-        isDirect: true,
-        preset: preset,
-        initialState: initialState,
-        powerLevelContentOverride: powerLevelContentOverride,
-      ),
+    final roomId = await createRoom(
+      invite: [mxid],
+      isDirect: true,
+      preset: preset,
+      initialState: initialState,
+      powerLevelContentOverride: powerLevelContentOverride,
     );
 
     if (waitForSync) {
@@ -1041,16 +1039,14 @@ class Client extends MatrixApi {
         );
       }
     }
-    final roomId = RoomId(
-      await createRoom(
-        creationContent: federated ? null : {'m.federate': false},
-        invite: invite?.map(UserId.new).toList(),
-        preset: preset,
-        name: groupName,
-        initialState: initialState,
-        visibility: visibility,
-        powerLevelContentOverride: powerLevelContentOverride,
-      ),
+    final roomId = await createRoom(
+      creationContent: federated ? null : {'m.federate': false},
+      invite: invite?.map(UserId.new).toList(),
+      preset: preset,
+      name: groupName,
+      initialState: initialState,
+      visibility: visibility,
+      powerLevelContentOverride: powerLevelContentOverride,
     );
     if (groupCall) {
       try {
@@ -1168,18 +1164,16 @@ class Client extends MatrixApi {
     String? roomVersion,
     bool waitForSync = false,
   }) async {
-    final id = RoomId(
-      await createRoom(
-        name: name,
-        topic: topic,
-        visibility: visibility,
-        roomAliasName: spaceAliasName,
-        creationContent: {'type': 'm.space'},
-        powerLevelContentOverride: {'events_default': 100},
-        invite: invite?.map(UserId.new).toList(),
-        invite3pid: invite3pid,
-        roomVersion: roomVersion,
-      ),
+    final id = await createRoom(
+      name: name,
+      topic: topic,
+      visibility: visibility,
+      roomAliasName: spaceAliasName,
+      creationContent: {'type': 'm.space'},
+      powerLevelContentOverride: {'events_default': 100},
+      invite: invite?.map(UserId.new).toList(),
+      invite3pid: invite3pid,
+      roomVersion: roomVersion,
     );
 
     if (waitForSync) {

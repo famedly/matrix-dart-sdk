@@ -558,17 +558,19 @@ class Room {
 
   /// Call the Matrix API to change the name of this room. Returns the event ID of the
   /// new m.room.name event.
-  Future<EventId> setName(String newName) async => EventId(
-    await client.setRoomStateWithKey(id, EventTypes.RoomName, '', {
-      'name': newName,
-    }),
+  Future<EventId> setName(String newName) => client.setRoomStateWithKey(
+    id,
+    EventTypes.RoomName,
+    '',
+    {'name': newName},
   );
 
   /// Call the Matrix API to change the topic of this room.
-  Future<EventId> setDescription(String newName) async => EventId(
-    await client.setRoomStateWithKey(id, EventTypes.RoomTopic, '', {
-      'topic': newName,
-    }),
+  Future<EventId> setDescription(String newName) => client.setRoomStateWithKey(
+    id,
+    EventTypes.RoomTopic,
+    '',
+    {'topic': newName},
   );
 
   /// Add a tag to the room.
@@ -715,12 +717,10 @@ class Room {
       : removeTag(TagType.lowPriority);
 
   /// Call the Matrix API to change the pinned events of this room.
-  Future<EventId> setPinnedEvents(List<EventId> pinnedEventIds) async =>
-      EventId(
-        await client.setRoomStateWithKey(id, EventTypes.RoomPinnedEvents, '', {
-          'pinned': pinnedEventIds,
-        }),
-      );
+  Future<EventId> setPinnedEvents(List<EventId> pinnedEventIds) =>
+      client.setRoomStateWithKey(id, EventTypes.RoomPinnedEvents, '', {
+        'pinned': pinnedEventIds,
+      });
 
   /// returns the resolved mxid for a mention string, or null if none found
   String? getMention(String mention) => getParticipants()
@@ -1269,15 +1269,13 @@ class Room {
           )
         : content;
 
-    return EventId(
-      await client.sendMessage(
-        id,
-        sendMessageContent.containsKey('ciphertext')
-            ? EventTypes.Encrypted
-            : type,
-        txid,
-        sendMessageContent,
-      ),
+    return await client.sendMessage(
+      id,
+      sendMessageContent.containsKey('ciphertext')
+          ? EventTypes.Encrypted
+          : type,
+      txid,
+      sendMessageContent,
     );
   }
 
@@ -1608,13 +1606,11 @@ class Room {
 
     users[userId] = power;
 
-    return EventId(
-      await client.setRoomStateWithKey(
-        id,
-        EventTypes.RoomPowerLevels,
-        '',
-        powerLevelMapCopy,
-      ),
+    return await client.setRoomStateWithKey(
+      id,
+      EventTypes.RoomPowerLevels,
+      '',
+      powerLevelMapCopy,
     );
   }
 
@@ -2355,11 +2351,9 @@ class Room {
     final uploadResp = file == null
         ? null
         : await client.uploadContent(file.bytes, filename: file.name);
-    return EventId(
-      await client.setRoomStateWithKey(id, EventTypes.RoomAvatar, '', {
-        if (uploadResp != null) 'url': uploadResp.toString(),
-      }),
-    );
+    return await client.setRoomStateWithKey(id, EventTypes.RoomAvatar, '', {
+      if (uploadResp != null) 'url': uploadResp.toString(),
+    });
   }
 
   /// The level required to ban a user.

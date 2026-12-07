@@ -30,19 +30,20 @@ extension MatrixWidgets on Room {
     final json = widget.toJson();
     json['creatorUserId'] = user;
     json['id'] = widgetId;
-    return client
-        .setRoomStateWithKey(id, 'im.vector.modular.widgets', widgetId, json)
-        .then(EventId.new);
+    return client.setRoomStateWithKey(
+      id,
+      'im.vector.modular.widgets',
+      widgetId,
+      json,
+    );
   }
 
   Future<EventId> deleteWidget(String widgetId) async {
-    return EventId(
-      await client.setRoomStateWithKey(
-        id,
-        'im.vector.modular.widgets',
-        widgetId,
-        {},
-      ),
+    return await client.setRoomStateWithKey(
+      id,
+      'im.vector.modular.widgets',
+      widgetId,
+      {},
     );
   }
 }
