@@ -2636,8 +2636,7 @@ class Room {
     if (reason != null) data['reason'] = reason;
 
     if (!redactAllEdits) {
-      return await client.redactEvent(id, eventId, messageID, reason: reason)
-          as EventId?;
+      return await client.redactEvent(id, eventId, messageID, reason: reason);
     }
 
     final versions = await client.getVersions();
@@ -2669,8 +2668,7 @@ class Room {
       }
     }
 
-    return await client.redactEvent(id, eventId, messageID, reason: reason)
-        as EventId?;
+    return await client.redactEvent(id, eventId, messageID, reason: reason);
   }
 
   /// This tells the server that the user is typing for the next N milliseconds
@@ -2903,9 +2901,12 @@ class Room {
       'order': ?order,
       'suggested': ?suggested,
     });
-    await client.setRoomStateWithKey(roomId, EventTypes.SpaceParent, id, {
-      'via': via,
-    });
+    await client.setRoomStateWithKey(
+      RoomId(roomId),
+      EventTypes.SpaceParent,
+      id,
+      {'via': via},
+    );
     return;
   }
 

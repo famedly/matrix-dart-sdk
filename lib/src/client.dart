@@ -1044,7 +1044,7 @@ class Client extends MatrixApi {
     final roomId = RoomId(
       await createRoom(
         creationContent: federated ? null : {'m.federate': false},
-        invite: invite,
+        invite: invite?.map(UserId.new).toList(),
         preset: preset,
         name: groupName,
         initialState: initialState,
@@ -1087,16 +1087,21 @@ class Client extends MatrixApi {
     for (var attempt = 0; ; attempt++) {
       try {
         final powerLevels = await getRoomStateWithKey(
-          roomId,
+          RoomId(roomId),
           EventTypes.RoomPowerLevels,
           '',
         );
         final events = powerLevels.tryGetMap<String, Object?>('events') ?? {};
         if (levels.entries.every((e) => events[e.key] == e.value)) return;
-        await setRoomStateWithKey(roomId, EventTypes.RoomPowerLevels, '', {
-          ...powerLevels,
-          'events': {...events, ...levels},
-        });
+        await setRoomStateWithKey(
+          RoomId(roomId),
+          EventTypes.RoomPowerLevels,
+          '',
+          {
+            ...powerLevels,
+            'events': {...events, ...levels},
+          },
+        );
         return;
       } catch (_) {
         if (attempt >= retries) rethrow;
@@ -1171,7 +1176,7 @@ class Client extends MatrixApi {
         roomAliasName: spaceAliasName,
         creationContent: {'type': 'm.space'},
         powerLevelContentOverride: {'events_default': 100},
-        invite: invite,
+        invite: invite?.map(UserId.new).toList(),
         invite3pid: invite3pid,
         roomVersion: roomVersion,
       ),
@@ -1247,7 +1252,7 @@ class Client extends MatrixApi {
     final ProfileInformation profile;
     try {
       profile = await (_userProfileRequests[userId] ??= super
-          .getUserProfile(userId)
+          .getUserProfile(UserId(userId))
           .timeout(timeout));
     } catch (e) {
       Logs().d('Unable to fetch profile from server', e);
@@ -1759,7 +1764,12 @@ class Client extends MatrixApi {
     bool typing, {
     int? timeout,
   }) async {
-    await super.setTyping(userId, roomId, typing, timeout: timeout);
+    await super.setTyping(
+      UserId(userId),
+      RoomId(roomId),
+      typing,
+      timeout: timeout,
+    );
     final room = getRoomById(RoomId(roomId));
     if (typing && room != null && encryptionEnabled && room.encrypted) {
       // ignore: unawaited_futures

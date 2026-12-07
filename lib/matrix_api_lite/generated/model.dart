@@ -9,6 +9,11 @@ import '../model/matrix_keys.dart';
 import '../model/sync_update.dart';
 import '../model/matrix_event.dart';
 import '../model/children_state.dart';
+import '../model/device_id.dart';
+import '../model/event_id.dart';
+import '../model/room_alias.dart';
+import '../model/room_id.dart';
+import '../model/user_id.dart';
 
 import 'dart:core' as dart;
 import 'dart:core';
@@ -171,7 +176,7 @@ class Contact {
   Contact.fromJson(Map<String, Object?> json)
     : emailAddress = ((v) =>
           v != null ? v as String : null)(json['email_address']),
-      matrixId = ((v) => v != null ? v as String : null)(json['matrix_id']),
+      matrixId = ((v) => v != null ? v as UserId : null)(json['matrix_id']),
       role = Role.values.fromString(json['role'] as String)!;
   Map<String, Object?> toJson() {
     final emailAddress = this.emailAddress;
@@ -198,7 +203,7 @@ class Contact {
   ///
   /// At least one of `matrix_id` or `email_address` is
   /// required.
-  String? matrixId;
+  UserId? matrixId;
 
   /// An informal description of what the contact methods
   /// are used for.
@@ -626,7 +631,7 @@ class GetMutualRoomsResponse {
 
   GetMutualRoomsResponse.fromJson(Map<String, Object?> json)
     : count = json['count'] as int,
-      joined = (json['joined'] as List).map((v) => v as String).toList(),
+      joined = (json['joined'] as List).map((v) => v as RoomId).toList(),
       nextBatch = ((v) => v != null ? v as String : null)(json['next_batch']);
   Map<String, Object?> toJson() {
     final nextBatch = this.nextBatch;
@@ -644,7 +649,7 @@ class GetMutualRoomsResponse {
 
   /// A list of room IDs where both the authenticated user and `user_id` have a
   /// membership of type `join`.
-  List<String> joined;
+  List<RoomId> joined;
 
   /// A pagination token to retrieve the next batch of results. This will be absent
   /// if there are no more results to return.
@@ -683,12 +688,12 @@ class PublishedRoomsChunk {
     : avatarUrl = ((v) =>
           v != null ? Uri.parse(v as String) : null)(json['avatar_url']),
       canonicalAlias = ((v) =>
-          v != null ? v as String : null)(json['canonical_alias']),
+          v != null ? v as RoomAlias : null)(json['canonical_alias']),
       guestCanJoin = json['guest_can_join'] as bool,
       joinRule = ((v) => v != null ? v as String : null)(json['join_rule']),
       name = ((v) => v != null ? v as String : null)(json['name']),
       numJoinedMembers = json['num_joined_members'] as int,
-      roomId = json['room_id'] as String,
+      roomId = json['room_id'] as RoomId,
       roomType = ((v) => v != null ? v as String : null)(json['room_type']),
       topic = ((v) => v != null ? v as String : null)(json['topic']),
       worldReadable = json['world_readable'] as bool;
@@ -717,7 +722,7 @@ class PublishedRoomsChunk {
   Uri? avatarUrl;
 
   /// The canonical alias of the room, if any.
-  String? canonicalAlias;
+  RoomAlias? canonicalAlias;
 
   /// Whether guest users may join the room and participate in it.
   /// If they can, they will be subject to ordinary power level
@@ -735,7 +740,7 @@ class PublishedRoomsChunk {
   int numJoinedMembers;
 
   /// The ID of the room.
-  String roomId;
+  RoomId roomId;
 
   /// The `type` of room (from [`m.room.create`](https://spec.matrix.org/unstable/client-server-api/#mroomcreate)), if any.
   String? roomType;
@@ -790,7 +795,7 @@ class GetRoomSummaryResponse$1 {
 
   GetRoomSummaryResponse$1.fromJson(Map<String, Object?> json)
     : allowedRoomIds = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['allowed_room_ids']),
       encryption = ((v) => v != null ? v as String : null)(json['encryption']),
       roomType = ((v) => v != null ? v as String : null)(json['room_type']),
@@ -812,7 +817,7 @@ class GetRoomSummaryResponse$1 {
 
   /// If the room is a [restricted room](https://spec.matrix.org/unstable/server-server-api/#restricted-rooms), these are the room IDs which
   /// are specified by the join rules. Empty or omitted otherwise.
-  List<String>? allowedRoomIds;
+  List<RoomId>? allowedRoomIds;
 
   /// The encryption algorithm to be used to encrypt messages sent in the
   /// room.
@@ -862,17 +867,17 @@ class RoomSummary$1 implements PublishedRoomsChunk, GetRoomSummaryResponse$1 {
     : avatarUrl = ((v) =>
           v != null ? Uri.parse(v as String) : null)(json['avatar_url']),
       canonicalAlias = ((v) =>
-          v != null ? v as String : null)(json['canonical_alias']),
+          v != null ? v as RoomAlias : null)(json['canonical_alias']),
       guestCanJoin = json['guest_can_join'] as bool,
       joinRule = ((v) => v != null ? v as String : null)(json['join_rule']),
       name = ((v) => v != null ? v as String : null)(json['name']),
       numJoinedMembers = json['num_joined_members'] as int,
-      roomId = json['room_id'] as String,
+      roomId = json['room_id'] as RoomId,
       roomType = ((v) => v != null ? v as String : null)(json['room_type']),
       topic = ((v) => v != null ? v as String : null)(json['topic']),
       worldReadable = json['world_readable'] as bool,
       allowedRoomIds = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['allowed_room_ids']),
       encryption = ((v) => v != null ? v as String : null)(json['encryption']),
       roomVersion = ((v) =>
@@ -909,7 +914,7 @@ class RoomSummary$1 implements PublishedRoomsChunk, GetRoomSummaryResponse$1 {
   Uri? avatarUrl;
 
   /// The canonical alias of the room, if any.
-  String? canonicalAlias;
+  RoomAlias? canonicalAlias;
 
   /// Whether guest users may join the room and participate in it.
   /// If they can, they will be subject to ordinary power level
@@ -927,7 +932,7 @@ class RoomSummary$1 implements PublishedRoomsChunk, GetRoomSummaryResponse$1 {
   int numJoinedMembers;
 
   /// The ID of the room.
-  String roomId;
+  RoomId roomId;
 
   /// The `type` of room (from [`m.room.create`](https://spec.matrix.org/unstable/client-server-api/#mroomcreate)), if any.
   String? roomType;
@@ -941,7 +946,7 @@ class RoomSummary$1 implements PublishedRoomsChunk, GetRoomSummaryResponse$1 {
 
   /// If the room is a [restricted room](https://spec.matrix.org/unstable/server-server-api/#restricted-rooms), these are the room IDs which
   /// are specified by the join rules. Empty or omitted otherwise.
-  List<String>? allowedRoomIds;
+  List<RoomId>? allowedRoomIds;
 
   /// The encryption algorithm to be used to encrypt messages sent in the
   /// room.
@@ -1054,17 +1059,17 @@ class GetRoomSummaryResponse$3
     : avatarUrl = ((v) =>
           v != null ? Uri.parse(v as String) : null)(json['avatar_url']),
       canonicalAlias = ((v) =>
-          v != null ? v as String : null)(json['canonical_alias']),
+          v != null ? v as RoomAlias : null)(json['canonical_alias']),
       guestCanJoin = json['guest_can_join'] as bool,
       joinRule = ((v) => v != null ? v as String : null)(json['join_rule']),
       name = ((v) => v != null ? v as String : null)(json['name']),
       numJoinedMembers = json['num_joined_members'] as int,
-      roomId = json['room_id'] as String,
+      roomId = json['room_id'] as RoomId,
       roomType = ((v) => v != null ? v as String : null)(json['room_type']),
       topic = ((v) => v != null ? v as String : null)(json['topic']),
       worldReadable = json['world_readable'] as bool,
       allowedRoomIds = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['allowed_room_ids']),
       encryption = ((v) => v != null ? v as String : null)(json['encryption']),
       roomVersion = ((v) =>
@@ -1106,7 +1111,7 @@ class GetRoomSummaryResponse$3
   Uri? avatarUrl;
 
   /// The canonical alias of the room, if any.
-  String? canonicalAlias;
+  RoomAlias? canonicalAlias;
 
   /// Whether guest users may join the room and participate in it.
   /// If they can, they will be subject to ordinary power level
@@ -1124,7 +1129,7 @@ class GetRoomSummaryResponse$3
   int numJoinedMembers;
 
   /// The ID of the room.
-  String roomId;
+  RoomId roomId;
 
   /// The `type` of room (from [`m.room.create`](https://spec.matrix.org/unstable/client-server-api/#mroomcreate)), if any.
   String? roomType;
@@ -1138,7 +1143,7 @@ class GetRoomSummaryResponse$3
 
   /// If the room is a [restricted room](https://spec.matrix.org/unstable/server-server-api/#restricted-rooms), these are the room IDs which
   /// are specified by the join rules. Empty or omitted otherwise.
-  List<String>? allowedRoomIds;
+  List<RoomId>? allowedRoomIds;
 
   /// The encryption algorithm to be used to encrypt messages sent in the
   /// room.
@@ -1202,7 +1207,7 @@ class SpaceRoomsChunk$1 {
 
   SpaceRoomsChunk$1.fromJson(Map<String, Object?> json)
     : allowedRoomIds = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['allowed_room_ids']),
       encryption = ((v) => v != null ? v as String : null)(json['encryption']),
       roomType = ((v) => v != null ? v as String : null)(json['room_type']),
@@ -1224,7 +1229,7 @@ class SpaceRoomsChunk$1 {
 
   /// If the room is a [restricted room](https://spec.matrix.org/unstable/server-server-api/#restricted-rooms), these are the room IDs which
   /// are specified by the join rules. Empty or omitted otherwise.
-  List<String>? allowedRoomIds;
+  List<RoomId>? allowedRoomIds;
 
   /// The encryption algorithm to be used to encrypt messages sent in the
   /// room.
@@ -1274,17 +1279,17 @@ class RoomSummary$2 implements PublishedRoomsChunk, SpaceRoomsChunk$1 {
     : avatarUrl = ((v) =>
           v != null ? Uri.parse(v as String) : null)(json['avatar_url']),
       canonicalAlias = ((v) =>
-          v != null ? v as String : null)(json['canonical_alias']),
+          v != null ? v as RoomAlias : null)(json['canonical_alias']),
       guestCanJoin = json['guest_can_join'] as bool,
       joinRule = ((v) => v != null ? v as String : null)(json['join_rule']),
       name = ((v) => v != null ? v as String : null)(json['name']),
       numJoinedMembers = json['num_joined_members'] as int,
-      roomId = json['room_id'] as String,
+      roomId = json['room_id'] as RoomId,
       roomType = ((v) => v != null ? v as String : null)(json['room_type']),
       topic = ((v) => v != null ? v as String : null)(json['topic']),
       worldReadable = json['world_readable'] as bool,
       allowedRoomIds = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['allowed_room_ids']),
       encryption = ((v) => v != null ? v as String : null)(json['encryption']),
       roomVersion = ((v) =>
@@ -1321,7 +1326,7 @@ class RoomSummary$2 implements PublishedRoomsChunk, SpaceRoomsChunk$1 {
   Uri? avatarUrl;
 
   /// The canonical alias of the room, if any.
-  String? canonicalAlias;
+  RoomAlias? canonicalAlias;
 
   /// Whether guest users may join the room and participate in it.
   /// If they can, they will be subject to ordinary power level
@@ -1339,7 +1344,7 @@ class RoomSummary$2 implements PublishedRoomsChunk, SpaceRoomsChunk$1 {
   int numJoinedMembers;
 
   /// The ID of the room.
-  String roomId;
+  RoomId roomId;
 
   /// The `type` of room (from [`m.room.create`](https://spec.matrix.org/unstable/client-server-api/#mroomcreate)), if any.
   String? roomType;
@@ -1353,7 +1358,7 @@ class RoomSummary$2 implements PublishedRoomsChunk, SpaceRoomsChunk$1 {
 
   /// If the room is a [restricted room](https://spec.matrix.org/unstable/server-server-api/#restricted-rooms), these are the room IDs which
   /// are specified by the join rules. Empty or omitted otherwise.
-  List<String>? allowedRoomIds;
+  List<RoomId>? allowedRoomIds;
 
   /// The encryption algorithm to be used to encrypt messages sent in the
   /// room.
@@ -1412,7 +1417,7 @@ class SpaceHierarchyRoomsChunk {
 
   SpaceHierarchyRoomsChunk.fromJson(Map<String, Object?> json)
     : allowedRoomIds = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['allowed_room_ids']),
       childrenState = (json['children_state'] as List)
           .map((v) => ChildrenState.fromJson(v as Map<String, Object?>))
@@ -1437,7 +1442,7 @@ class SpaceHierarchyRoomsChunk {
   }
 
   ///
-  List<String>? allowedRoomIds;
+  List<RoomId>? allowedRoomIds;
 
   /// The [`m.space.child`](https://spec.matrix.org/unstable/client-server-api/#mspacechild) events of the space-room, represented
   /// as [Stripped State Events](https://spec.matrix.org/unstable/client-server-api/#stripped-state) with an added `origin_server_ts` key.
@@ -1499,17 +1504,17 @@ class SpaceRoomsChunk$2 implements RoomSummary$2, SpaceHierarchyRoomsChunk {
     : avatarUrl = ((v) =>
           v != null ? Uri.parse(v as String) : null)(json['avatar_url']),
       canonicalAlias = ((v) =>
-          v != null ? v as String : null)(json['canonical_alias']),
+          v != null ? v as RoomAlias : null)(json['canonical_alias']),
       guestCanJoin = json['guest_can_join'] as bool,
       joinRule = ((v) => v != null ? v as String : null)(json['join_rule']),
       name = ((v) => v != null ? v as String : null)(json['name']),
       numJoinedMembers = json['num_joined_members'] as int,
-      roomId = json['room_id'] as String,
+      roomId = json['room_id'] as RoomId,
       roomType = ((v) => v != null ? v as String : null)(json['room_type']),
       topic = ((v) => v != null ? v as String : null)(json['topic']),
       worldReadable = json['world_readable'] as bool,
       allowedRoomIds = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['allowed_room_ids']),
       encryption = ((v) => v != null ? v as String : null)(json['encryption']),
       roomVersion = ((v) =>
@@ -1550,7 +1555,7 @@ class SpaceRoomsChunk$2 implements RoomSummary$2, SpaceHierarchyRoomsChunk {
   Uri? avatarUrl;
 
   /// The canonical alias of the room, if any.
-  String? canonicalAlias;
+  RoomAlias? canonicalAlias;
 
   /// Whether guest users may join the room and participate in it.
   /// If they can, they will be subject to ordinary power level
@@ -1568,7 +1573,7 @@ class SpaceRoomsChunk$2 implements RoomSummary$2, SpaceHierarchyRoomsChunk {
   int numJoinedMembers;
 
   /// The ID of the room.
-  String roomId;
+  RoomId roomId;
 
   ///
   String? roomType;
@@ -1581,7 +1586,7 @@ class SpaceRoomsChunk$2 implements RoomSummary$2, SpaceHierarchyRoomsChunk {
   bool worldReadable;
 
   ///
-  List<String>? allowedRoomIds;
+  List<RoomId>? allowedRoomIds;
 
   ///
   String? encryption;
@@ -1939,7 +1944,7 @@ class GetEventByTimestampResponse {
   });
 
   GetEventByTimestampResponse.fromJson(Map<String, Object?> json)
-    : eventId = json['event_id'] as String,
+    : eventId = json['event_id'] as EventId,
       originServerTs = json['origin_server_ts'] as int;
   Map<String, Object?> toJson() => {
     'event_id': eventId,
@@ -1947,7 +1952,7 @@ class GetEventByTimestampResponse {
   };
 
   /// The ID of the event found
-  String eventId;
+  EventId eventId;
 
   /// The event's timestamp, in milliseconds since the Unix epoch.
   /// This makes it easy to do a quick comparison to see if the
@@ -2145,7 +2150,7 @@ class TokenOwnerInfo {
   TokenOwnerInfo.fromJson(Map<String, Object?> json)
     : deviceId = ((v) => v != null ? v as String : null)(json['device_id']),
       isGuest = ((v) => v != null ? v as bool : null)(json['is_guest']),
-      userId = json['user_id'] as String;
+      userId = json['user_id'] as UserId;
   Map<String, Object?> toJson() {
     final deviceId = this.deviceId;
     final isGuest = this.isGuest;
@@ -2168,7 +2173,7 @@ class TokenOwnerInfo {
   bool? isGuest;
 
   /// The user ID that owns the access token.
-  String userId;
+  UserId userId;
 
   @dart.override
   bool operator ==(Object other) =>
@@ -2842,7 +2847,7 @@ class GetRoomIdByAliasResponse {
   GetRoomIdByAliasResponse({this.roomId, this.servers});
 
   GetRoomIdByAliasResponse.fromJson(Map<String, Object?> json)
-    : roomId = ((v) => v != null ? v as String : null)(json['room_id']),
+    : roomId = ((v) => v != null ? v as RoomId : null)(json['room_id']),
       servers = ((v) => v != null
           ? (v as List).map((v) => v as String).toList()
           : null)(json['servers']);
@@ -2856,7 +2861,7 @@ class GetRoomIdByAliasResponse {
   }
 
   /// The room ID for this room alias.
-  String? roomId;
+  RoomId? roomId;
 
   /// A list of servers that are aware of this room alias.
   List<String>? servers;
@@ -2981,8 +2986,8 @@ class ThirdPartySigned {
   });
 
   ThirdPartySigned.fromJson(Map<String, Object?> json)
-    : mxid = json['mxid'] as String,
-      sender = json['sender'] as String,
+    : mxid = json['mxid'] as UserId,
+      sender = json['sender'] as UserId,
       signatures = (json['signatures'] as Map<String, Object?>).map(
         (k, v) => MapEntry(
           k,
@@ -3000,10 +3005,10 @@ class ThirdPartySigned {
   };
 
   /// The Matrix ID of the invitee.
-  String mxid;
+  UserId mxid;
 
   /// The Matrix ID of the user who issued the invite.
-  String sender;
+  UserId sender;
 
   /// A signatures object containing a signature of the entire signed object.
   Map<String, Map<String, String>> signatures;
@@ -3337,7 +3342,7 @@ class LoginResponse {
       homeServer = ((v) => v != null ? v as String : null)(json['home_server']),
       refreshToken = ((v) =>
           v != null ? v as String : null)(json['refresh_token']),
-      userId = json['user_id'] as String,
+      userId = json['user_id'] as UserId,
       wellKnown = ((v) => v != null
           ? DiscoveryInformation.fromJson(v as Map<String, Object?>)
           : null)(json['well_known']);
@@ -3387,7 +3392,7 @@ class LoginResponse {
   String? refreshToken;
 
   /// The fully-qualified Matrix ID for the account.
-  String userId;
+  UserId userId;
 
   /// Optional client configuration provided by the server. If present,
   /// clients SHOULD use the provided object to reconfigure themselves,
@@ -4409,7 +4414,7 @@ class RegisterResponse {
       homeServer = ((v) => v != null ? v as String : null)(json['home_server']),
       refreshToken = ((v) =>
           v != null ? v as String : null)(json['refresh_token']),
-      userId = json['user_id'] as String;
+      userId = json['user_id'] as UserId;
   Map<String, Object?> toJson() {
     final accessToken = this.accessToken;
     final deviceId = this.deviceId;
@@ -4465,7 +4470,7 @@ class RegisterResponse {
   ///
   /// Any user ID returned by this API must conform to the grammar given in the
   /// [Matrix specification](https://spec.matrix.org/unstable/appendices/#user-identifiers).
-  String userId;
+  UserId userId;
 
   @dart.override
   bool operator ==(Object other) =>
@@ -5050,13 +5055,13 @@ class EventFilter {
   EventFilter.fromJson(Map<String, Object?> json)
     : limit = ((v) => v != null ? v as int : null)(json['limit']),
       notSenders = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as UserId).toList()
           : null)(json['not_senders']),
       notTypes = ((v) => v != null
           ? (v as List).map((v) => v as String).toList()
           : null)(json['not_types']),
       senders = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as UserId).toList()
           : null)(json['senders']),
       types = ((v) => v != null
           ? (v as List).map((v) => v as String).toList()
@@ -5084,13 +5089,13 @@ class EventFilter {
   int? limit;
 
   /// A list of sender IDs to exclude. If this list is absent then no senders are excluded. A matching sender will be excluded even if it is listed in the `senders` filter.
-  List<String>? notSenders;
+  List<UserId>? notSenders;
 
   /// A list of event types to exclude. If this list is absent then no event types are excluded. A matching type will be excluded even if it is listed in the `types` filter. A `*` can be used as a wildcard to match any sequence of characters.
   List<String>? notTypes;
 
   /// A list of senders IDs to include. If this list is absent then all senders are included.
-  List<String>? senders;
+  List<UserId>? senders;
 
   /// A list of event types to include. If this list is absent then all event types are included. A `*` can be used as a wildcard to match any sequence of characters.
   List<String>? types;
@@ -5129,10 +5134,10 @@ class RoomEventFilter {
       lazyLoadMembers = ((v) =>
           v != null ? v as bool : null)(json['lazy_load_members']),
       notRooms = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['not_rooms']),
       rooms = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['rooms']),
       unreadThreadNotifications = ((v) =>
           v != null ? v as bool : null)(json['unread_thread_notifications']);
@@ -5171,10 +5176,10 @@ class RoomEventFilter {
   bool? lazyLoadMembers;
 
   /// A list of room IDs to exclude. If this list is absent then no rooms are excluded. A matching room will be excluded even if it is listed in the `rooms` filter.
-  List<String>? notRooms;
+  List<RoomId>? notRooms;
 
   /// A list of room IDs to include. If this list is absent then all rooms are included.
-  List<String>? rooms;
+  List<RoomId>? rooms;
 
   /// If `true`, enables per-[thread](https://spec.matrix.org/unstable/client-server-api/#threading) notification
   /// counts. Only applies to the `/sync` endpoint. Defaults to `false`.
@@ -5223,13 +5228,13 @@ class SearchFilter implements EventFilter, RoomEventFilter {
   SearchFilter.fromJson(Map<String, Object?> json)
     : limit = ((v) => v != null ? v as int : null)(json['limit']),
       notSenders = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as UserId).toList()
           : null)(json['not_senders']),
       notTypes = ((v) => v != null
           ? (v as List).map((v) => v as String).toList()
           : null)(json['not_types']),
       senders = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as UserId).toList()
           : null)(json['senders']),
       types = ((v) => v != null
           ? (v as List).map((v) => v as String).toList()
@@ -5240,10 +5245,10 @@ class SearchFilter implements EventFilter, RoomEventFilter {
       lazyLoadMembers = ((v) =>
           v != null ? v as bool : null)(json['lazy_load_members']),
       notRooms = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['not_rooms']),
       rooms = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['rooms']),
       unreadThreadNotifications = ((v) =>
           v != null ? v as bool : null)(json['unread_thread_notifications']);
@@ -5284,13 +5289,13 @@ class SearchFilter implements EventFilter, RoomEventFilter {
   int? limit;
 
   /// A list of sender IDs to exclude. If this list is absent then no senders are excluded. A matching sender will be excluded even if it is listed in the `senders` filter.
-  List<String>? notSenders;
+  List<UserId>? notSenders;
 
   /// A list of event types to exclude. If this list is absent then no event types are excluded. A matching type will be excluded even if it is listed in the `types` filter. A `*` can be used as a wildcard to match any sequence of characters.
   List<String>? notTypes;
 
   /// A list of senders IDs to include. If this list is absent then all senders are included.
-  List<String>? senders;
+  List<UserId>? senders;
 
   /// A list of event types to include. If this list is absent then all event types are included. A `*` can be used as a wildcard to match any sequence of characters.
   List<String>? types;
@@ -5311,10 +5316,10 @@ class SearchFilter implements EventFilter, RoomEventFilter {
   bool? lazyLoadMembers;
 
   /// A list of room IDs to exclude. If this list is absent then no rooms are excluded. A matching room will be excluded even if it is listed in the `rooms` filter.
-  List<String>? notRooms;
+  List<RoomId>? notRooms;
 
   /// A list of room IDs to include. If this list is absent then all rooms are included.
-  List<String>? rooms;
+  List<RoomId>? rooms;
 
   /// If `true`, enables per-[thread](https://spec.matrix.org/unstable/client-server-api/#threading) notification
   /// counts. Only applies to the `/sync` endpoint. Defaults to `false`.
@@ -6542,13 +6547,13 @@ class StateFilter implements EventFilter, RoomEventFilter {
   StateFilter.fromJson(Map<String, Object?> json)
     : limit = ((v) => v != null ? v as int : null)(json['limit']),
       notSenders = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as UserId).toList()
           : null)(json['not_senders']),
       notTypes = ((v) => v != null
           ? (v as List).map((v) => v as String).toList()
           : null)(json['not_types']),
       senders = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as UserId).toList()
           : null)(json['senders']),
       types = ((v) => v != null
           ? (v as List).map((v) => v as String).toList()
@@ -6559,10 +6564,10 @@ class StateFilter implements EventFilter, RoomEventFilter {
       lazyLoadMembers = ((v) =>
           v != null ? v as bool : null)(json['lazy_load_members']),
       notRooms = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['not_rooms']),
       rooms = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['rooms']),
       unreadThreadNotifications = ((v) =>
           v != null ? v as bool : null)(json['unread_thread_notifications']);
@@ -6603,13 +6608,13 @@ class StateFilter implements EventFilter, RoomEventFilter {
   int? limit;
 
   /// A list of sender IDs to exclude. If this list is absent then no senders are excluded. A matching sender will be excluded even if it is listed in the `senders` filter.
-  List<String>? notSenders;
+  List<UserId>? notSenders;
 
   /// A list of event types to exclude. If this list is absent then no event types are excluded. A matching type will be excluded even if it is listed in the `types` filter. A `*` can be used as a wildcard to match any sequence of characters.
   List<String>? notTypes;
 
   /// A list of senders IDs to include. If this list is absent then all senders are included.
-  List<String>? senders;
+  List<UserId>? senders;
 
   /// A list of event types to include. If this list is absent then all event types are included. A `*` can be used as a wildcard to match any sequence of characters.
   List<String>? types;
@@ -6630,10 +6635,10 @@ class StateFilter implements EventFilter, RoomEventFilter {
   bool? lazyLoadMembers;
 
   /// A list of room IDs to exclude. If this list is absent then no rooms are excluded. A matching room will be excluded even if it is listed in the `rooms` filter.
-  List<String>? notRooms;
+  List<RoomId>? notRooms;
 
   /// A list of room IDs to include. If this list is absent then all rooms are included.
-  List<String>? rooms;
+  List<RoomId>? rooms;
 
   /// If `true`, enables per-[thread](https://spec.matrix.org/unstable/client-server-api/#threading) notification
   /// counts. Only applies to the `/sync` endpoint. Defaults to `false`.
@@ -6695,10 +6700,10 @@ class RoomFilter {
       includeLeave = ((v) =>
           v != null ? v as bool : null)(json['include_leave']),
       notRooms = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['not_rooms']),
       rooms = ((v) => v != null
-          ? (v as List).map((v) => v as String).toList()
+          ? (v as List).map((v) => v as RoomId).toList()
           : null)(json['rooms']),
       state = ((v) => v != null
           ? StateFilter.fromJson(v as Map<String, Object?>)
@@ -6735,10 +6740,10 @@ class RoomFilter {
   bool? includeLeave;
 
   /// A list of room IDs to exclude. If this list is absent then no rooms are excluded. A matching room will be excluded even if it is listed in the `rooms` filter. This filter is applied before the filters in `ephemeral`, `state`, `timeline` or `account_data`
-  List<String>? notRooms;
+  List<RoomId>? notRooms;
 
   /// A list of room IDs to include. If this list is absent then all rooms are included. This filter is applied before the filters in `ephemeral`, `state`, `timeline` or `account_data`
-  List<String>? rooms;
+  List<RoomId>? rooms;
 
   /// The state events to include for rooms.
   StateFilter? state;
@@ -6942,7 +6947,7 @@ class Profile {
           v != null ? Uri.parse(v as String) : null)(json['avatar_url']),
       displayName = ((v) =>
           v != null ? v as String : null)(json['display_name']),
-      userId = json['user_id'] as String;
+      userId = json['user_id'] as UserId;
   Map<String, Object?> toJson() {
     final avatarUrl = this.avatarUrl;
     final displayName = this.displayName;
@@ -6960,7 +6965,7 @@ class Profile {
   String? displayName;
 
   /// The user's matrix user ID.
-  String userId;
+  UserId userId;
 
   @dart.override
   bool operator ==(Object other) =>
