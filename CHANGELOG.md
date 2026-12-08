@@ -4,6 +4,16 @@ SPDX-FileCopyrightText: 2019-Present Famedly GmbH
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
+## [20.0.0] 8th Dec 2026
+
+- chore(deps): bump frontend-ci-templates dart.yml to v1.3.2 (td)
+- chore(deps): bump pinned Dart to 3.14.2 and Flutter to 3.50.2 (td)
+- feat: generate video thumbnails for already-sent videos without thumbnail_url (Qays Dwekat)
+- fix: canRequestHistoy returns true even if last event is room create (Christian Kußowski)
+- fix: never download more than the claimed size for a preview (td)
+- refactor: [BREAKING] use typed Matrix IDs in the generated API (ab)
+- refactor: drop ID wraps made redundant by the typed generated API (ab)
+
 ## [19.0.0] 4th Dec 2026
 
 - feat: fetch configurable relations for fragmented timelines (yurtemre7)
