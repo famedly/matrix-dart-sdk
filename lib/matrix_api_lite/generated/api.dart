@@ -9,6 +9,11 @@ import '../model/matrix_keys.dart';
 import '../model/sync_update.dart';
 import '../model/matrix_event.dart';
 import '../model/children_state.dart';
+import '../model/device_id.dart';
+import '../model/event_id.dart';
+import '../model/room_alias.dart';
+import '../model/room_id.dart';
+import '../model/user_id.dart';
 
 // ignore_for_file: provide_deprecation_message
 
@@ -119,7 +124,7 @@ class Api {
   ///
   /// returns `locked`:
   /// Whether the target account is locked.
-  Future<bool> getAdminLockUser(String userId) async {
+  Future<bool> getAdminLockUser(UserId userId) async {
     final requestUri = Uri(
       path: '_matrix/client/v1/admin/lock/${Uri.encodeComponent(userId)}',
     );
@@ -148,7 +153,7 @@ class Api {
   ///
   /// returns `locked`:
   /// Whether the target account is locked.
-  Future<bool> setAdminLockUser(String userId, bool locked) async {
+  Future<bool> setAdminLockUser(UserId userId, bool locked) async {
     final requestUri = Uri(
       path: '_matrix/client/v1/admin/lock/${Uri.encodeComponent(userId)}',
     );
@@ -175,7 +180,7 @@ class Api {
   ///
   /// returns `suspended`:
   /// Whether the target account is suspended.
-  Future<bool> getAdminSuspendUser(String userId) async {
+  Future<bool> getAdminSuspendUser(UserId userId) async {
     final requestUri = Uri(
       path: '_matrix/client/v1/admin/suspend/${Uri.encodeComponent(userId)}',
     );
@@ -204,7 +209,7 @@ class Api {
   ///
   /// returns `suspended`:
   /// Whether the target account is suspended.
-  Future<bool> setAdminSuspendUser(String userId, bool suspended) async {
+  Future<bool> setAdminSuspendUser(UserId userId, bool suspended) async {
     final requestUri = Uri(
       path: '_matrix/client/v1/admin/suspend/${Uri.encodeComponent(userId)}',
     );
@@ -587,7 +592,7 @@ class Api {
   /// a previous call to this endpoint. If not provided, the server will return the first
   /// batch of results.
   Future<GetMutualRoomsResponse> getMutualRooms(
-    String userId, {
+    UserId userId, {
     String? from,
   }) async {
     final requestUri = Uri(
@@ -699,7 +704,7 @@ class Api {
   /// [from] A pagination token from a previous result. If specified, `max_depth` and `suggested_only` cannot
   /// be changed from the first request.
   Future<GetSpaceHierarchyResponse> getSpaceHierarchy(
-    String roomId, {
+    RoomId roomId, {
     bool? suggestedOnly,
     int? limit,
     int? maxDepth,
@@ -774,8 +779,8 @@ class Api {
   ///
   /// The default value is `false`.
   Future<GetRelatingEventsResponse> getRelatingEvents(
-    String roomId,
-    String eventId, {
+    RoomId roomId,
+    EventId eventId, {
     String? from,
     String? to,
     int? limit,
@@ -856,8 +861,8 @@ class Api {
   ///
   /// The default value is `false`.
   Future<GetRelatingEventsWithRelTypeResponse> getRelatingEventsWithRelType(
-    String roomId,
-    String eventId,
+    RoomId roomId,
+    EventId eventId,
     String relType, {
     String? from,
     String? to,
@@ -947,8 +952,8 @@ class Api {
   /// The default value is `false`.
   Future<GetRelatingEventsWithRelTypeAndEventTypeResponse>
   getRelatingEventsWithRelTypeAndEventType(
-    String roomId,
-    String eventId,
+    RoomId roomId,
+    EventId eventId,
     String relType,
     String eventType, {
     String? from,
@@ -1000,7 +1005,7 @@ class Api {
   /// [from] A pagination token from a previous result. When not provided, the server starts paginating from
   /// the most recent event visible to the user (as per history visibility rules; topologically).
   Future<GetThreadRootsResponse> getThreadRoots(
-    String roomId, {
+    RoomId roomId, {
     Include? include,
     int? limit,
     String? from,
@@ -1054,7 +1059,7 @@ class Api {
   ///
   /// [dir] The direction in which to search.  `f` for forwards, `b` for backwards.
   Future<GetEventByTimestampResponse> getEventByTimestamp(
-    String roomId,
+    RoomId roomId,
     int ts,
     Direction dir,
   ) async {
@@ -1817,7 +1822,7 @@ class Api {
   /// specified in this document.
   ///
   /// [userId] The user to look up.
-  Future<WhoIsInfo> getWhoIs(String userId) async {
+  Future<WhoIsInfo> getWhoIs(UserId userId) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/admin/whois/${Uri.encodeComponent(userId)}',
     );
@@ -1981,10 +1986,10 @@ class Api {
   ///
   /// returns `room_id`:
   /// The created room's ID.
-  Future<String> createRoom({
+  Future<RoomId> createRoom({
     Map<String, Object?>? creationContent,
     List<StateEvent>? initialState,
-    List<String>? invite,
+    List<UserId>? invite,
     List<Invite3pid>? invite3pid,
     bool? isDirect,
     String? name,
@@ -2023,7 +2028,7 @@ class Api {
     if (response.statusCode != 200) unexpectedResponse(response, responseBody);
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
-    return json['room_id'] as String;
+    return json['room_id'] as RoomId;
   }
 
   /// This API endpoint uses the [User-Interactive Authentication API](https://spec.matrix.org/unstable/client-server-api/#user-interactive-authentication-api),
@@ -2110,7 +2115,10 @@ class Api {
   ///
   /// [auth] Additional authentication information for the
   /// user-interactive authentication API.
-  Future<void> deleteDevice(String deviceId, {AuthenticationData? auth}) async {
+  Future<void> deleteDevice(
+    DeviceId deviceId, {
+    AuthenticationData? auth,
+  }) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/devices/${Uri.encodeComponent(deviceId)}',
     );
@@ -2131,7 +2139,7 @@ class Api {
   /// Gets information on a single device, by device id.
   ///
   /// [deviceId] The device to retrieve.
-  Future<Device> getDevice(String deviceId) async {
+  Future<Device> getDevice(DeviceId deviceId) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/devices/${Uri.encodeComponent(deviceId)}',
     );
@@ -2161,7 +2169,7 @@ class Api {
   ///
   /// [displayName] The new display name for this device. If not given, the
   /// display name is unchanged.
-  Future<void> updateDevice(String deviceId, {String? displayName}) async {
+  Future<void> updateDevice(DeviceId deviceId, {String? displayName}) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/devices/${Uri.encodeComponent(deviceId)}',
     );
@@ -2200,7 +2208,7 @@ class Api {
   /// or not (private).
   Future<Map<String, Object?>> updateAppserviceRoomDirectoryVisibility(
     String networkId,
-    String roomId,
+    RoomId roomId,
     Visibility visibility,
   ) async {
     final requestUri = Uri(
@@ -2228,7 +2236,7 @@ class Api {
   ///
   /// returns `visibility`:
   /// The visibility of the room in the directory.
-  Future<Visibility?> getRoomVisibilityOnDirectory(String roomId) async {
+  Future<Visibility?> getRoomVisibilityOnDirectory(RoomId roomId) async {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/directory/list/room/${Uri.encodeComponent(roomId)}',
@@ -2255,7 +2263,7 @@ class Api {
   /// [visibility] The new visibility setting for the room.
   /// Defaults to `public`.
   Future<void> setRoomVisibilityOnDirectory(
-    String roomId, {
+    RoomId roomId, {
     Visibility? visibility,
   }) async {
     final requestUri = Uri(
@@ -2291,7 +2299,7 @@ class Api {
   /// [roomAlias] The room alias to remove. Its format is defined
   /// [in the appendices](https://spec.matrix.org/unstable/appendices/#room-aliases).
   ///
-  Future<void> deleteRoomAlias(String roomAlias) async {
+  Future<void> deleteRoomAlias(RoomAlias roomAlias) async {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/directory/room/${Uri.encodeComponent(roomAlias)}',
@@ -2315,7 +2323,7 @@ class Api {
   /// [roomAlias] The room alias. Its format is defined
   /// [in the appendices](https://spec.matrix.org/unstable/appendices/#room-aliases).
   ///
-  Future<GetRoomIdByAliasResponse> getRoomIdByAlias(String roomAlias) async {
+  Future<GetRoomIdByAliasResponse> getRoomIdByAlias(RoomAlias roomAlias) async {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/directory/room/${Uri.encodeComponent(roomAlias)}',
@@ -2336,7 +2344,7 @@ class Api {
   ///
   ///
   /// [roomId] The room ID to set.
-  Future<void> setRoomAlias(String roomAlias, String roomId) async {
+  Future<void> setRoomAlias(RoomAlias roomAlias, RoomId roomId) async {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/directory/room/${Uri.encodeComponent(roomAlias)}',
@@ -2434,7 +2442,7 @@ class Api {
   ///
   /// [eventId] The event ID to get.
   @deprecated
-  Future<MatrixEvent> getOneEvent(String eventId) async {
+  Future<MatrixEvent> getOneEvent(EventId eventId) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/events/${Uri.encodeComponent(eventId)}',
     );
@@ -2473,15 +2481,14 @@ class Api {
   ///
   /// returns `room_id`:
   /// The joined room ID.
-  Future<String> joinRoom(
-    Object? roomIdOrAlias, {
+  Future<RoomId> joinRoom(
+    String roomIdOrAlias, {
     List<String>? via,
     String? reason,
     ThirdPartySigned? thirdPartySigned,
   }) async {
     final requestUri = Uri(
-      path:
-          '_matrix/client/v3/join/${Uri.encodeComponent(roomIdOrAlias.toString())}',
+      path: '_matrix/client/v3/join/${Uri.encodeComponent(roomIdOrAlias)}',
       queryParameters: {if (via != null) "via": via},
     );
     final request = Request('POST', baseUri!.resolveUri(requestUri));
@@ -2499,14 +2506,14 @@ class Api {
     if (response.statusCode != 200) unexpectedResponse(response, responseBody);
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
-    return json['room_id'] as String;
+    return json['room_id'] as RoomId;
   }
 
   /// This API returns a list of the user's current rooms.
   ///
   /// returns `joined_rooms`:
   /// The ID of each room in which the user has `joined` membership.
-  Future<List<String>> getJoinedRooms() async {
+  Future<List<RoomId>> getJoinedRooms() async {
     final requestUri = Uri(path: '_matrix/client/v3/joined_rooms');
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
@@ -2515,7 +2522,7 @@ class Api {
     if (response.statusCode != 200) unexpectedResponse(response, responseBody);
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
-    return (json['joined_rooms'] as List).map((v) => v as String).toList();
+    return (json['joined_rooms'] as List).map((v) => v as RoomId).toList();
   }
 
   /// Gets a list of users who have updated their device identity keys since a
@@ -2823,14 +2830,13 @@ class Api {
   ///
   /// returns `room_id`:
   /// The knocked room ID.
-  Future<String> knockRoom(
-    Object? roomIdOrAlias, {
+  Future<RoomId> knockRoom(
+    String roomIdOrAlias, {
     List<String>? via,
     String? reason,
   }) async {
     final requestUri = Uri(
-      path:
-          '_matrix/client/v3/knock/${Uri.encodeComponent(roomIdOrAlias.toString())}',
+      path: '_matrix/client/v3/knock/${Uri.encodeComponent(roomIdOrAlias)}',
       queryParameters: {if (via != null) "via": via},
     );
     final request = Request('POST', baseUri!.resolveUri(requestUri));
@@ -2844,7 +2850,7 @@ class Api {
     if (response.statusCode != 200) unexpectedResponse(response, responseBody);
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
-    return json['room_id'] as String;
+    return json['room_id'] as RoomId;
   }
 
   /// Gets the homeserver's supported login types to authenticate users. Clients
@@ -3021,7 +3027,7 @@ class Api {
   /// Get the given user's presence state.
   ///
   /// [userId] The user whose presence state to get.
-  Future<GetPresenceResponse> getPresence(String userId) async {
+  Future<GetPresenceResponse> getPresence(UserId userId) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/presence/${Uri.encodeComponent(userId)}/status',
     );
@@ -3046,7 +3052,7 @@ class Api {
   ///
   /// [statusMsg] The status message to attach to this state.
   Future<void> setPresence(
-    String userId,
+    UserId userId,
     PresenceType presence, {
     String? statusMsg,
   }) async {
@@ -3073,7 +3079,7 @@ class Api {
   /// Get the complete profile for a user.
   ///
   /// [userId] The user whose profile information to get.
-  Future<ProfileInformation> getUserProfile(String userId) async {
+  Future<ProfileInformation> getUserProfile(UserId userId) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/profile/${Uri.encodeComponent(userId)}',
     );
@@ -3094,7 +3100,7 @@ class Api {
   ///
   /// [keyName] The name of the profile field to delete.
   Future<Map<String, Object?>> deleteProfileField(
-    String userId,
+    UserId userId,
     String keyName,
   ) async {
     final requestUri = Uri(
@@ -3117,7 +3123,7 @@ class Api {
   ///
   /// [keyName] The name of the profile field to retrieve.
   Future<Map<String, Object?>> getProfileField(
-    String userId,
+    UserId userId,
     String keyName,
   ) async {
     final requestUri = Uri(
@@ -3154,7 +3160,7 @@ class Api {
   ///
   /// [body] A JSON object containing the property whose name matches the `keyName` specified in the URL. See `additionalProperties` for further details.
   Future<Map<String, Object?>> setProfileField(
-    String userId,
+    UserId userId,
     String keyName,
     Map<String, Object?> body,
   ) async {
@@ -3960,7 +3966,7 @@ class Api {
   ///
   /// [version] The backup from which to delete the key.
   Future<RoomKeysUpdateResponse> deleteRoomKeysByRoomId(
-    String roomId,
+    RoomId roomId,
     String version,
   ) async {
     final requestUri = Uri(
@@ -3983,7 +3989,7 @@ class Api {
   ///
   /// [version] The backup from which to retrieve the key.
   Future<RoomKeyBackup> getRoomKeysByRoomId(
-    String roomId,
+    RoomId roomId,
     String version,
   ) async {
     final requestUri = Uri(
@@ -4008,7 +4014,7 @@ class Api {
   ///
   /// [body] The backup data
   Future<RoomKeysUpdateResponse> putRoomKeysByRoomId(
-    String roomId,
+    RoomId roomId,
     String version,
     RoomKeyBackup body,
   ) async {
@@ -4036,7 +4042,7 @@ class Api {
   ///
   /// [version] The backup from which to delete the key
   Future<RoomKeysUpdateResponse> deleteRoomKeyBySessionId(
-    String roomId,
+    RoomId roomId,
     String sessionId,
     String version,
   ) async {
@@ -4063,7 +4069,7 @@ class Api {
   ///
   /// [version] The backup from which to retrieve the key.
   Future<KeyBackupData> getRoomKeyBySessionId(
-    String roomId,
+    RoomId roomId,
     String sessionId,
     String version,
   ) async {
@@ -4092,7 +4098,7 @@ class Api {
   ///
   /// [body] The key data.
   Future<RoomKeysUpdateResponse> putRoomKeyBySessionId(
-    String roomId,
+    RoomId roomId,
     String sessionId,
     String version,
     KeyBackupData body,
@@ -4258,7 +4264,7 @@ class Api {
   ///
   /// returns `aliases`:
   /// The server's local aliases on the room. Can be empty.
-  Future<List<String>> getLocalAliases(String roomId) async {
+  Future<List<RoomAlias>> getLocalAliases(RoomId roomId) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/aliases',
     );
@@ -4269,7 +4275,7 @@ class Api {
     if (response.statusCode != 200) unexpectedResponse(response, responseBody);
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
-    return (json['aliases'] as List).map((v) => v as String).toList();
+    return (json['aliases'] as List).map((v) => v as RoomAlias).toList();
   }
 
   /// Ban a user in the room. If the user is currently in the room, also kick them.
@@ -4283,7 +4289,7 @@ class Api {
   /// [reason] The reason the user has been banned. This will be supplied as the `reason` on the target's updated [`m.room.member`](https://spec.matrix.org/unstable/client-server-api/#mroommember) event.
   ///
   /// [userId] The fully qualified user ID of the user being banned.
-  Future<void> ban(String roomId, String userId, {String? reason}) async {
+  Future<void> ban(RoomId roomId, UserId userId, {String? reason}) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/ban',
     );
@@ -4325,8 +4331,8 @@ class Api {
   ///
   /// See [Filtering](https://spec.matrix.org/unstable/client-server-api/#filtering) for more information.
   Future<EventContext> getEventContext(
-    String roomId,
-    String eventId, {
+    RoomId roomId,
+    EventId eventId, {
     int? limit,
     String? filter,
   }) async {
@@ -4354,7 +4360,7 @@ class Api {
   /// [roomId] The ID of the room the event is in.
   ///
   /// [eventId] The event ID to get.
-  Future<MatrixEvent> getOneRoomEvent(String roomId, String eventId) async {
+  Future<MatrixEvent> getOneRoomEvent(RoomId roomId, EventId eventId) async {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/event/${Uri.encodeComponent(eventId)}',
@@ -4380,7 +4386,7 @@ class Api {
   /// before calling this API.
   ///
   /// [roomId] The room identifier to forget.
-  Future<void> forgetRoom(String roomId) async {
+  Future<void> forgetRoom(RoomId roomId) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/forget',
     );
@@ -4435,7 +4441,7 @@ class Api {
   /// [roomId] The room identifier (not alias) to which to invite the user.
   ///
   /// [body]
-  Future<void> inviteBy3PID(String roomId, Invite3pid body) async {
+  Future<void> inviteBy3PID(RoomId roomId, Invite3pid body) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/invite',
     );
@@ -4473,8 +4479,8 @@ class Api {
   ///
   /// [userId] The fully qualified user ID of the invitee.
   Future<void> inviteUser(
-    String roomId,
-    String userId, {
+    RoomId roomId,
+    UserId userId, {
     String? reason,
   }) async {
     final requestUri = Uri(
@@ -4517,8 +4523,8 @@ class Api {
   ///
   /// returns `room_id`:
   /// The joined room ID.
-  Future<String> joinRoomById(
-    String roomId, {
+  Future<RoomId> joinRoomById(
+    RoomId roomId, {
     String? reason,
     ThirdPartySigned? thirdPartySigned,
   }) async {
@@ -4540,7 +4546,7 @@ class Api {
     if (response.statusCode != 200) unexpectedResponse(response, responseBody);
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
-    return json['room_id'] as String;
+    return json['room_id'] as RoomId;
   }
 
   /// This API returns a map of MXIDs to member info objects for members of the room. The current user must be in the room for it to work, unless it is an Application Service in which case any of the AS's users must be in the room. This API is primarily for Application Services and should be faster to respond than `/members` as it can be implemented more efficiently on the server.
@@ -4549,7 +4555,7 @@ class Api {
   ///
   /// returns `joined`:
   /// A map from user ID to a RoomMember object.
-  Future<Map<String, RoomMember>?> getJoinedMembersByRoom(String roomId) async {
+  Future<Map<String, RoomMember>?> getJoinedMembersByRoom(RoomId roomId) async {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/joined_members',
@@ -4583,7 +4589,7 @@ class Api {
   /// `reason` on the target's updated [`m.room.member`](https://spec.matrix.org/unstable/client-server-api/#mroommember) event.
   ///
   /// [userId] The fully qualified user ID of the user being kicked.
-  Future<void> kick(String roomId, String userId, {String? reason}) async {
+  Future<void> kick(RoomId roomId, UserId userId, {String? reason}) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/kick',
     );
@@ -4624,7 +4630,7 @@ class Api {
   ///
   /// [reason] Optional reason to be included as the `reason` on the subsequent
   /// membership event.
-  Future<void> leaveRoom(String roomId, {String? reason}) async {
+  Future<void> leaveRoom(RoomId roomId, {String? reason}) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/leave',
     );
@@ -4662,7 +4668,7 @@ class Api {
   /// returns `chunk`:
   ///
   Future<List<MatrixEvent>?> getMembersByRoom(
-    String roomId, {
+    RoomId roomId, {
     String? at,
     Membership? membership,
     Membership? notMembership,
@@ -4722,7 +4728,7 @@ class Api {
   ///
   /// [filter] A JSON RoomEventFilter to filter returned events with.
   Future<GetRoomEventsResponse> getRoomEvents(
-    String roomId,
+    RoomId roomId,
     Direction dir, {
     String? from,
     String? to,
@@ -4765,7 +4771,7 @@ class Api {
   /// equivalent to calling `/receipt/m.read.private/$elsewhere:example.org`
   /// and is provided here to save that extra call.
   Future<void> setReadMarker(
-    String roomId, {
+    RoomId roomId, {
     String? mFullyRead,
     String? mRead,
     String? mReadPrivate,
@@ -4812,9 +4818,9 @@ class Api {
   /// not specified, the read receipt is *unthreaded*
   /// (default).
   Future<void> postReceipt(
-    String roomId,
+    RoomId roomId,
     ReceiptType receiptType,
-    String eventId, {
+    EventId eventId, {
     String? threadId,
   }) async {
     final requestUri = Uri(
@@ -4858,9 +4864,9 @@ class Api {
   ///
   /// returns `event_id`:
   /// A unique identifier for the event.
-  Future<String?> redactEvent(
-    String roomId,
-    String eventId,
+  Future<EventId?> redactEvent(
+    RoomId roomId,
+    EventId eventId,
     String txnId, {
     String? reason,
   }) async {
@@ -4879,7 +4885,7 @@ class Api {
     if (response.statusCode != 200) unexpectedResponse(response, responseBody);
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
-    return ((v) => v != null ? v as String : null)(json['event_id']);
+    return ((v) => v != null ? v as EventId : null)(json['event_id']);
   }
 
   /// Reports a room as inappropriate to the server, which may then notify
@@ -4899,7 +4905,7 @@ class Api {
   /// [roomId] The room being reported.
   ///
   /// [reason] The reason the room is being reported. May be blank.
-  Future<void> reportRoom(String roomId, String reason) async {
+  Future<void> reportRoom(RoomId roomId, String reason) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/report',
     );
@@ -4934,8 +4940,8 @@ class Api {
   ///
   /// [reason] The reason the content is being reported.
   Future<void> reportEvent(
-    String roomId,
-    String eventId, {
+    RoomId roomId,
+    EventId eventId, {
     String? reason,
   }) async {
     final requestUri = Uri(
@@ -4981,8 +4987,8 @@ class Api {
   ///
   /// returns `event_id`:
   /// A unique identifier for the event.
-  Future<String> sendMessage(
-    String roomId,
+  Future<EventId> sendMessage(
+    RoomId roomId,
     String eventType,
     String txnId,
     Map<String, Object?> body,
@@ -5004,13 +5010,13 @@ class Api {
     if (response.statusCode != 200) unexpectedResponse(response, responseBody);
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
-    return json['event_id'] as String;
+    return json['event_id'] as EventId;
   }
 
   /// Get the state events for the current state of a room.
   ///
   /// [roomId] The room to look up the state for.
-  Future<List<MatrixEvent>> getRoomState(String roomId) async {
+  Future<List<MatrixEvent>> getRoomState(RoomId roomId) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/state',
     );
@@ -5043,7 +5049,7 @@ class Api {
   /// event in the usual format suitable for clients, including fields like event
   /// ID, sender and timestamp.
   Future<Map<String, Object?>> getRoomStateWithKey(
-    String roomId,
+    RoomId roomId,
     String eventType,
     String stateKey, {
     Format? format,
@@ -5093,8 +5099,8 @@ class Api {
   ///
   /// returns `event_id`:
   /// A unique identifier for the event.
-  Future<String> setRoomStateWithKey(
-    String roomId,
+  Future<EventId> setRoomStateWithKey(
+    RoomId roomId,
     String eventType,
     String stateKey,
     Map<String, Object?> body,
@@ -5112,7 +5118,7 @@ class Api {
     if (response.statusCode != 200) unexpectedResponse(response, responseBody);
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
-    return json['event_id'] as String;
+    return json['event_id'] as EventId;
   }
 
   /// This tells the server that the user is typing for the next N
@@ -5129,8 +5135,8 @@ class Api {
   /// [typing] Whether the user is typing or not. If `false`, the `timeout`
   /// key can be omitted.
   Future<void> setTyping(
-    String userId,
-    String roomId,
+    UserId userId,
+    RoomId roomId,
     bool typing, {
     int? timeout,
   }) async {
@@ -5163,7 +5169,7 @@ class Api {
   /// membership event.
   ///
   /// [userId] The fully qualified user ID of the user being unbanned.
-  Future<void> unban(String roomId, String userId, {String? reason}) async {
+  Future<void> unban(RoomId roomId, UserId userId, {String? reason}) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/unban',
     );
@@ -5201,7 +5207,7 @@ class Api {
   /// returns `replacement_room`:
   /// The ID of the new room.
   Future<String> upgradeRoom(
-    String roomId,
+    RoomId roomId,
     String newVersion, {
     List<String>? additionalCreators,
   }) async {
@@ -5560,7 +5566,7 @@ class Api {
   /// [type] The event type of the account data to get. Custom types should be
   /// namespaced to avoid clashes.
   Future<Map<String, Object?>> getAccountData(
-    String userId,
+    UserId userId,
     String type,
   ) async {
     final requestUri = Uri(
@@ -5590,7 +5596,7 @@ class Api {
   ///
   /// [body] The content of the account data.
   Future<void> setAccountData(
-    String userId,
+    UserId userId,
     String type,
     Map<String, Object?> body,
   ) async {
@@ -5623,7 +5629,7 @@ class Api {
   /// with a `{` as this character is used to determine
   /// if the filter provided is inline JSON or a previously
   /// declared filter by homeservers on some APIs.
-  Future<String> defineFilter(String userId, Filter body) async {
+  Future<String> defineFilter(UserId userId, Filter body) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/user/${Uri.encodeComponent(userId)}/filter',
     );
@@ -5644,7 +5650,7 @@ class Api {
   /// [userId] The user ID to download a filter for.
   ///
   /// [filterId] The filter ID to download.
-  Future<Filter> getFilter(String userId, String filterId) async {
+  Future<Filter> getFilter(UserId userId, String filterId) async {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/user/${Uri.encodeComponent(userId)}/filter/${Uri.encodeComponent(filterId)}',
@@ -5673,7 +5679,7 @@ class Api {
   ///
   /// [body] An empty object. Reserved for future expansion.
   Future<OpenIdCredentials> requestOpenIdToken(
-    String userId,
+    UserId userId,
     Map<String, Object?> body,
   ) async {
     final requestUri = Uri(
@@ -5703,8 +5709,8 @@ class Api {
   /// [type] The event type of the account data to get. Custom types should be
   /// namespaced to avoid clashes.
   Future<Map<String, Object?>> getAccountDataPerRoom(
-    String userId,
-    String roomId,
+    UserId userId,
+    RoomId roomId,
     String type,
   ) async {
     final requestUri = Uri(
@@ -5735,8 +5741,8 @@ class Api {
   ///
   /// [body] The content of the account data.
   Future<void> setAccountDataPerRoom(
-    String userId,
-    String roomId,
+    UserId userId,
+    RoomId roomId,
     String type,
     Map<String, Object?> body,
   ) async {
@@ -5765,7 +5771,7 @@ class Api {
   ///
   /// returns `tags`:
   ///
-  Future<Map<String, Tag>?> getRoomTags(String userId, String roomId) async {
+  Future<Map<String, Tag>?> getRoomTags(UserId userId, RoomId roomId) async {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/user/${Uri.encodeComponent(userId)}/rooms/${Uri.encodeComponent(roomId)}/tags',
@@ -5792,7 +5798,7 @@ class Api {
   /// [roomId] The ID of the room to remove a tag from.
   ///
   /// [tag] The tag to remove.
-  Future<void> deleteRoomTag(String userId, String roomId, String tag) async {
+  Future<void> deleteRoomTag(UserId userId, RoomId roomId, String tag) async {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/user/${Uri.encodeComponent(userId)}/rooms/${Uri.encodeComponent(roomId)}/tags/${Uri.encodeComponent(tag)}',
@@ -5818,8 +5824,8 @@ class Api {
   ///
   /// [body] Extra data for the tag, e.g. ordering.
   Future<void> setRoomTag(
-    String userId,
-    String roomId,
+    UserId userId,
+    RoomId roomId,
     String tag,
     Tag body,
   ) async {
@@ -5901,7 +5907,7 @@ class Api {
   /// [userId] The user being reported.
   ///
   /// [reason] The reason the room is being reported. May be blank.
-  Future<Map<String, Object?>> reportUser(String userId, String reason) async {
+  Future<Map<String, Object?>> reportUser(UserId userId, String reason) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/users/${Uri.encodeComponent(userId)}/report',
     );

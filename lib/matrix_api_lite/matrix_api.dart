@@ -199,7 +199,7 @@ class MatrixApi extends Api {
     String sessionId,
     String version,
   ) async {
-    return deleteRoomKeyBySessionId(roomId, sessionId, version);
+    return deleteRoomKeyBySessionId(RoomId(roomId), sessionId, version);
   }
 
   @Deprecated('Use [deleteRoomKeyBySessionId] instead')
@@ -209,7 +209,7 @@ class MatrixApi extends Api {
     String version,
     KeyBackupData data,
   ) async {
-    return putRoomKeyBySessionId(roomId, sessionId, version, data);
+    return putRoomKeyBySessionId(RoomId(roomId), sessionId, version, data);
   }
 
   @Deprecated('Use [getRoomKeyBySessionId] instead')
@@ -218,7 +218,7 @@ class MatrixApi extends Api {
     String sessionId,
     String version,
   ) async {
-    return getRoomKeyBySessionId(roomId, sessionId, version);
+    return getRoomKeyBySessionId(RoomId(roomId), sessionId, version);
   }
 }
 

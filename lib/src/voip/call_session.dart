@@ -1878,15 +1878,13 @@ class CallSession {
               type: type,
             )
           : content;
-      return EventId(
-        await client.sendMessage(
-          room.id,
-          sendMessageContent.containsKey('ciphertext')
-              ? EventTypes.Encrypted
-              : type,
-          txid,
-          sendMessageContent,
-        ),
+      return await client.sendMessage(
+        room.id,
+        sendMessageContent.containsKey('ciphertext')
+            ? EventTypes.Encrypted
+            : type,
+        txid,
+        sendMessageContent,
       );
     }
   }

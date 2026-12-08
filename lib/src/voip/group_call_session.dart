@@ -544,13 +544,11 @@ class GroupCallSession {
     // Send reaction as unencrypted event to avoid decryption issues
     final txid = client.generateUniqueTransactionId();
     _reactionsTicker++;
-    return EventId(
-      await client.sendMessage(
-        room.id,
-        EventTypes.GroupCallMemberReaction,
-        txid,
-        payload.toJson(),
-      ),
+    return await client.sendMessage(
+      room.id,
+      EventTypes.GroupCallMemberReaction,
+      txid,
+      payload.toJson(),
     );
   }
 
