@@ -710,6 +710,19 @@ void main() {
       expect(timeline.events[2].eventId, '1143273582443PhrSn:example.org');
       expect(room.prev_batch, 't47409-4357353_219380_26003_2265');
       await timeline.events[2].redactEvent(reason: 'test', txid: '1234');
+
+      expect(timeline.canRequestHistory, true);
+      // Database not exhausted yet, but nothing can come before the create event.
+      timeline.events.add(
+        Event.fromJson({
+          'type': EventTypes.RoomCreate,
+          'content': {},
+          'sender': '@alice:example.com',
+          'event_id': '\$create',
+          'origin_server_ts': 0,
+        }, room),
+      );
+      expect(timeline.canRequestHistory, false);
     });
 
     test('Clear cache on limited timeline', () async {

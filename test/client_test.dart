@@ -922,17 +922,15 @@ void main() {
       expect(timeline.events.last.eventId, '2');
       expect(timeline.events.first.eventId, '3');
 
-      if (timeline.canRequestHistory) {
-        await timeline.requestHistory();
-      }
+      await timeline.requestHistory();
+
       expect(newRoom.prev_batch, 'emptyHistoryResponse');
       expect(timeline.events.length, 3);
       expect(timeline.events.last.eventId, '0');
       expect(timeline.events.first.eventId, '3');
 
-      while (timeline.canRequestHistory) {
-        await timeline.requestHistory();
-      }
+      await timeline.requestHistory();
+
       expect(newRoom.prev_batch, null);
       expect(timeline.events.length, 3);
       expect(timeline.events.last.eventId, '0');

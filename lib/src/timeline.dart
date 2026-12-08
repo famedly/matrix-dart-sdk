@@ -80,8 +80,8 @@ class Timeline {
       return false;
     }
     if (events.isEmpty) return true;
-    return !_fetchedAllDatabaseEvents ||
-        (room.prev_batch != null && events.last.type != EventTypes.RoomCreate);
+    if (events.last.type == EventTypes.RoomCreate) return false;
+    return !_fetchedAllDatabaseEvents || room.prev_batch != null;
   }
 
   /// Request more previous events from the server. [historyCount] defines how many events should
