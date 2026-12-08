@@ -21,7 +21,18 @@ import 'utils/multipart_request_progress.dart';
 /// Generated video thumbnails per client and event id; `null` means failed.
 /// Encrypted videos' thumbnails live only here, never on disk.
 final _generatedVideoThumbnails = Expando<Map<String, MatrixImageFile?>>();
-const _maxGeneratedVideoThumbnailsInMemory = 100;
+
+/// Previews that went past their claimed size, per client and event id, so
+/// they are not downloaded again.
+final _oversizedPreviews = Expando<Map<String, FileTooBigMatrixException>>();
+const _maxPreviewsInMemory = 100;
+
+/// Puts [value] last in [memory], dropping the oldest entry once it is full.
+void _rememberPreview<T>(Map<String, T> memory, String eventId, T value) {
+  memory.remove(eventId);
+  if (memory.length >= _maxPreviewsInMemory) memory.remove(memory.keys.first);
+  memory[eventId] = value;
+}
 
 abstract class RelationshipTypes {
   static const String edit = 'm.replace';
@@ -830,6 +841,11 @@ class Event extends MatrixEvent {
   /// For videos without a thumbnail, `getThumbnail: true` generates one via
   /// [Client.customVideoThumbnailGenerator], or throws if it can't.
   ///
+  /// With `getThumbnail: true`, at most the claimed size of the thumbnail, or
+  /// of the original when that is used instead, is downloaded; a bigger file
+  /// throws a [FileTooBigMatrixException], which is remembered so the preview
+  /// isn't downloaded again. Without a claimed size there is no limit.
+  ///
   /// With `Client.contentScannerConfig`, network downloads use the scanner.
   /// Scanner errors throw [ContentScannerException]. For encrypted scanner
   /// downloads, [downloadCallback] is ignored.
@@ -861,6 +877,7 @@ class Event extends MatrixEvent {
     if (mxcUrl == null) {
       throw "This event hasn't any attachment or thumbnail.";
     }
+    final isPreview = getThumbnail;
     getThumbnail = mxcUrl != attachmentMxcUrl;
     final isEncrypted = getThumbnail
         ? isThumbnailEncrypted
@@ -878,12 +895,19 @@ class Event extends MatrixEvent {
     if (storeable) {
       uint8list = await room.client.database.getFile(mxcUrl);
     }
+    // Previews are picked by the size the sender claims (image fallback, video
+    // limits, or the app), so never download more than that.
+    final maxBytes = isPreview ? thisInfoMapSize : null;
 
     // Download the file
     final scanner = skipScanner ? null : room.client.contentScannerConfig;
     final useScannerForEncrypted = scanner != null && isEncrypted;
     final canDownloadFileFromServer = uint8list == null && !fromLocalStoreOnly;
     if (canDownloadFileFromServer) {
+      final oversized = maxBytes == null
+          ? null
+          : _oversizedPreviewMemory[eventId];
+      if (oversized != null) throw oversized;
       if (useScannerForEncrypted) {
         final fileMap = getThumbnail
             ? infoMap.tryGetMap<String, Object?>('thumbnail_file')
@@ -893,6 +917,7 @@ class Event extends MatrixEvent {
         uint8list = await _downloadEncryptedAttachmentViaScanner(
           scanner: scanner,
           fileMap: fileMap,
+          maxBytes: maxBytes,
         );
       } else {
         final downloadUri = await mxcUrl.getDownloadUri(
@@ -906,8 +931,16 @@ class Event extends MatrixEvent {
             downloadUri,
             scanner: scanner,
             onDownloadProgress: onDownloadProgress,
+            maxBytes: maxBytes,
           );
         }
+      }
+      // Downloads stop just past [maxBytes]; [downloadCallback] can only be
+      // checked here.
+      if (maxBytes != null && uint8list.lengthInBytes > maxBytes) {
+        final e = FileTooBigMatrixException(uint8list.lengthInBytes, maxBytes);
+        _rememberPreview(_oversizedPreviewMemory, eventId, e);
+        throw e;
       }
       storeable = storeable && uint8list.lengthInBytes < database.maxFileSize;
       if (storeable) {
@@ -999,6 +1032,9 @@ class Event extends MatrixEvent {
   Map<String, MatrixImageFile?> get _generatedVideoThumbnailMemory =>
       _generatedVideoThumbnails[room.client] ??= {};
 
+  Map<String, FileTooBigMatrixException> get _oversizedPreviewMemory =>
+      _oversizedPreviews[room.client] ??= {};
+
   /// Video without a thumbnail, and the client can generate one.
   bool get _usesVideoThumbnailGenerator =>
       !hasThumbnail &&
@@ -1020,13 +1056,8 @@ class Event extends MatrixEvent {
       _generatedVideoThumbnailMemory.containsKey(eventId) &&
       _generatedVideoThumbnailMemory[eventId] == null;
 
-  void _rememberGeneratedVideoThumbnail(MatrixImageFile? thumbnail) {
-    final memory = _generatedVideoThumbnailMemory..remove(eventId);
-    if (memory.length >= _maxGeneratedVideoThumbnailsInMemory) {
-      memory.remove(memory.keys.first);
-    }
-    memory[eventId] = thumbnail;
-  }
+  void _rememberGeneratedVideoThumbnail(MatrixImageFile? thumbnail) =>
+      _rememberPreview(_generatedVideoThumbnailMemory, eventId, thumbnail);
 
   Future<MatrixImageFile?> _cachedGeneratedVideoThumbnail() async {
     final inMemory = _generatedVideoThumbnailMemory[eventId];
@@ -1090,6 +1121,7 @@ class Event extends MatrixEvent {
   Future<Uint8List> _downloadEncryptedAttachmentViaScanner({
     required MatrixContentScannerConfig scanner,
     required Map<String, Object?> fileMap,
+    int? maxBytes,
   }) async {
     final request = http.Request('POST', scanner.downloadEncryptedUri);
     request.headers['content-type'] = 'application/json';
@@ -1098,19 +1130,19 @@ class Event extends MatrixEvent {
     }
     request.body = jsonEncode({'file': fileMap});
 
-    final streamed = await room.client.httpClient.send(request);
-    final response = await http.Response.fromStream(streamed);
+    final response = await room.client.httpClient.send(request);
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw parseContentScannerError(response);
+      throw parseContentScannerError(await http.Response.fromStream(response));
     }
 
-    return response.bodyBytes;
+    return response.stream.toBytesWithProgress(null, maxBytes: maxBytes);
   }
 
   Future<Uint8List> _downloadAttachmentBytes(
     Uri url, {
     required MatrixContentScannerConfig? scanner,
     void Function(int)? onDownloadProgress,
+    int? maxBytes,
   }) async {
     final request = http.Request('GET', url);
     if (scanner == null || scanner.withAuthHeader) {
@@ -1126,7 +1158,10 @@ class Event extends MatrixEvent {
       room.client.unexpectedResponse(response, await response.stream.toBytes());
     }
 
-    return response.stream.toBytesWithProgress(onDownloadProgress);
+    return response.stream.toBytesWithProgress(
+      onDownloadProgress,
+      maxBytes: maxBytes,
+    );
   }
 
   /// Returns if this is a known event type.

@@ -2662,6 +2662,126 @@ void main() async {
       },
     );
 
+    test('video preview never downloads more than the claimed size', () async {
+      var downloads = 0;
+      Future<Uint8List> downloadCallback(Uri uri) async {
+        downloads++;
+        return Uint8List.fromList([1, 2, 3]);
+      }
+
+      await client.checkHomeserver(
+        Uri.parse('https://fakeserver.notexisting'),
+        checkWellKnown: false,
+      );
+      final room = Room(id: RoomId('!localpart:server.abc'), client: client);
+      final event = Event.fromJson({
+        'type': EventTypes.Message,
+        'content': {
+          'body': 'clip.mp4',
+          'msgtype': 'm.video',
+          'url': 'mxc://example.org/understated',
+          'info': {'mimetype': 'video/mp4', 'size': 2},
+        },
+        'event_id': '\$understated-video',
+        'sender': '@alice:example.org',
+      }, room);
+
+      var generatorCalls = 0;
+      client.customVideoThumbnailGenerator = (arguments) async {
+        generatorCalls++;
+        return null;
+      };
+      try {
+        await expectLater(
+          event.downloadAndDecryptAttachment(
+            getThumbnail: true,
+            downloadCallback: downloadCallback,
+          ),
+          throwsA(isA<FileTooBigMatrixException>()),
+        );
+        // The failure is remembered, so the video is not downloaded again.
+        await expectLater(
+          event.downloadAndDecryptAttachment(
+            getThumbnail: true,
+            downloadCallback: downloadCallback,
+          ),
+          throwsA(isA<FileTooBigMatrixException>()),
+        );
+        expect(downloads, 1);
+        expect(generatorCalls, 0);
+      } finally {
+        client.customVideoThumbnailGenerator = null;
+      }
+    });
+
+    test('image preview stops a download above the claimed size', () async {
+      final client = await getClient();
+      // The claimed original is smaller than its thumbnail, so the original is
+      // used as the preview. The fake server returns 201 bytes for it.
+      final event = Event(
+        room: client.rooms.first,
+        eventId: EventId('\$understated-image'),
+        originServerTs: DateTime.now(),
+        senderId: client.userID!,
+        content: {
+          'body': 'image.png',
+          'msgtype': 'm.image',
+          'url': 'mxc://example.org/abcd1234ascii',
+          'info': {
+            'mimetype': 'image/png',
+            'size': 6,
+            'thumbnail_url': 'mxc://example.org/thumbnail',
+            'thumbnail_info': {'mimetype': 'image/png', 'size': 10},
+          },
+        },
+        type: EventTypes.Message,
+      );
+      await expectLater(
+        event.downloadAndDecryptAttachment(getThumbnail: true),
+        throwsA(isA<FileTooBigMatrixException>()),
+      );
+      // The failure is remembered, so the preview is not downloaded again.
+      await expectLater(
+        event.downloadAndDecryptAttachment(
+          getThumbnail: true,
+          downloadCallback: (_) => fail('preview downloaded again'),
+        ),
+        throwsA(isA<FileTooBigMatrixException>()),
+      );
+      // Downloading the file itself is not a preview and is not limited.
+      final file = await event.downloadAndDecryptAttachment();
+      expect(file.bytes, hasLength(201));
+      await client.dispose();
+    });
+
+    test('thumbnail download stops above its claimed size', () async {
+      final client = await getClient();
+      // The fake server returns 201 bytes for the thumbnail.
+      final event = Event(
+        room: client.rooms.first,
+        eventId: EventId('\$understated-thumbnail'),
+        originServerTs: DateTime.now(),
+        senderId: client.userID!,
+        content: {
+          'body': 'image.png',
+          'msgtype': 'm.image',
+          'url': 'mxc://example.org/original',
+          'info': {
+            'mimetype': 'image/png',
+            'size': 1000,
+            'thumbnail_url': 'mxc://example.org/abcd1234ascii',
+            'thumbnail_info': {'mimetype': 'image/png', 'size': 6},
+          },
+        },
+        type: EventTypes.Message,
+      );
+      await expectLater(
+        event.downloadAndDecryptAttachment(getThumbnail: true),
+        throwsA(isA<FileTooBigMatrixException>()),
+      );
+      await client.dispose();
+    });
+
     test(
       'generated thumbnail of encrypted video is not written to the file store',
       tags: 'olm',
