@@ -147,6 +147,9 @@ class Client extends MatrixApi {
   Future<MatrixVideoThumbnailResponse?> Function(MatrixVideoThumbnailArguments)?
   customVideoThumbnailGenerator;
 
+  /// Max video size in bytes to download for [customVideoThumbnailGenerator].
+  int maxVideoSizeForThumbnailGeneration;
+
   /// Optional matrix-content-scanner proxy configuration.
   ///
   /// When set, media URL helpers resolve `mxc://` URIs to scanner URLs, and
@@ -229,6 +232,7 @@ class Client extends MatrixApi {
     this.sendTimelineEventTimeout = const Duration(minutes: 1),
     this.customImageResizer,
     this.customVideoThumbnailGenerator,
+    this.maxVideoSizeForThumbnailGeneration = 50 * 1000 * 1000,
     this.shareKeysWith = ShareKeysWith.crossVerifiedIfEnabled,
     this.enableDehydratedDevices = false,
     this.receiptsPublicByDefault = true,
