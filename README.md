@@ -36,3 +36,6 @@ dart test --concurrency=$thread_count test
 
 - Adding the `-x olm` flag will skip tests which require olm
 - Using `-t olm` will run only olm specific tests, but these will probably break as they need prior setup (which is not marked as olm and hence won't be run)
+
+### Other
+matrix-dart-sdk is licensed under the GNU Affero General Public License v3.0 or later. Famedly GmbH grants an additional permission, the Application Store Exception, for distribution through the Apple App Store: see APP_STORE_EXCEPTION.md.
