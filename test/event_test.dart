@@ -2662,6 +2662,34 @@ void main() async {
       },
     );
 
+    test('attachment of exactly the max file size is stored', () async {
+      await client.checkHomeserver(
+        Uri.parse('https://fakeserver.notexisting'),
+        checkWellKnown: false,
+      );
+      final maxFileSize = client.database.maxFileSize;
+      final room = Room(id: RoomId('!localpart:server.abc'), client: client);
+      final event = Event.fromJson({
+        'type': EventTypes.Message,
+        'content': {
+          'body': 'file.bin',
+          'msgtype': 'm.file',
+          'url': 'mxc://example.org/max-file-size',
+          'info': {'size': maxFileSize},
+        },
+        'event_id': '\$max-file-size',
+        'sender': '@alice:example.org',
+      }, room);
+
+      await event.downloadAndDecryptAttachment(
+        downloadCallback: (_) async => Uint8List(maxFileSize),
+      );
+      expect(
+        await event.isAttachmentInLocalStore(),
+        client.database.supportsFileStoring,
+      );
+    });
+
     test('video preview never downloads more than the claimed size', () async {
       var downloads = 0;
       Future<Uint8List> downloadCallback(Uri uri) async {

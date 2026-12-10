@@ -944,7 +944,7 @@ class Event extends MatrixEvent {
         _rememberPreview(_oversizedPreviewMemory, eventId, e);
         throw e;
       }
-      storeable = storeable && uint8list.lengthInBytes < database.maxFileSize;
+      storeable = storeable && uint8list.lengthInBytes <= database.maxFileSize;
       if (storeable) {
         await database.storeFile(
           mxcUrl,
