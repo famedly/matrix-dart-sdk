@@ -546,7 +546,9 @@ class Event extends MatrixEvent {
   }
 
   /// Whether the client is allowed to redact this event.
-  bool get canRedact => senderId == room.client.userID || room.canRedact;
+  bool get canRedact =>
+      (senderId == room.client.userID || room.canRedact) &&
+      room.canSendEvent(EventTypes.Redaction);
 
   /// Redacts this event. Throws `ErrorResponse` on error.
   Future<EventId?> redactEvent({
