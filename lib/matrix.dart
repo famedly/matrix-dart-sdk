@@ -22,6 +22,7 @@ export 'msc_extensions/msc_3912_redact_with_rel_types/msc_3912_redact_with_rel_t
 export 'msc_extensions/msc_3935_cute_events/msc_3935_cute_events.dart';
 export 'msc_extensions/msc_4075_rtc_notification/api.dart';
 export 'msc_extensions/msc_4140_delayed_events/api.dart';
+export 'msc_extensions/msc_4186_simplified_sliding_sync/msc_4186_simplified_sliding_sync.dart';
 export 'src/client.dart';
 export 'src/database/database_api.dart';
 export 'src/database/matrix_sdk_database.dart';
