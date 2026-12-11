@@ -23,6 +23,7 @@ import '../msc_extensions/msc_unpublished_custom_refresh_token_lifetime/msc_unpu
 import 'models/timeline_chunk.dart';
 import 'utils/cached_stream_controller.dart';
 import 'utils/client_init_exception.dart';
+import 'utils/copy_map.dart';
 import 'utils/multilock.dart';
 import 'utils/request_and_cache.dart';
 import 'utils/run_in_root.dart';
@@ -97,6 +98,11 @@ class Client extends MatrixApi {
   Set<String> importantStateEvents;
 
   Set<String> roomPreviewLastEvents;
+
+  /// Relationship types for which [Room.lastEvent] counts as redacted once
+  /// the event it relates to is redacted. Applied when the redaction is synced
+  /// and when loading the archive, not to a last event from [Room.refreshLastEvent].
+  Set<String> roomPreviewDependentRelationshipTypes;
 
   /// Maps an event type to rel types fetched via `/relations` in fragmented timelines,
   /// also for the off-chunk parent of a loaded event relating with one of them.
@@ -184,6 +190,9 @@ class Client extends MatrixApi {
   ///     - *some* m.room.member events, where needed
   /// [roomPreviewLastEvents]: The event types that should be used to calculate the last event
   ///     in a room for the room list.
+  /// [roomPreviewDependentRelationshipTypes]: Relationship types for which the last event
+  ///     counts as redacted once the event it relates to is redacted, e.g. a status update
+  ///     of a deleted item.
   /// Set [requestHistoryOnLimitedTimeline] to controll the automatic behaviour if the client
   /// receives a limited timeline flag for a room.
   /// If [mxidLocalPartFallback] is true, then the local part of the mxid will be shown
@@ -216,6 +225,7 @@ class Client extends MatrixApi {
     /// previewEvents are stored with stateKey '' not the actual state key
     /// of your state event
     Set<String>? roomPreviewLastEvents,
+    Set<String>? roomPreviewDependentRelationshipTypes,
     Map<String, Set<String>>? fragmentedTimelineRelations,
     this.pinUnreadRooms = false,
     this.pinInvitedRooms = true,
@@ -271,6 +281,8 @@ class Client extends MatrixApi {
            Filter(room: RoomFilter(state: StateFilter(lazyLoadMembers: true))),
        importantStateEvents = importantStateEvents ??= {},
        roomPreviewLastEvents = roomPreviewLastEvents ??= {},
+       roomPreviewDependentRelationshipTypes =
+           roomPreviewDependentRelationshipTypes ?? {},
        fragmentedTimelineRelations =
            <String, Set<String>>{
              ...?fragmentedTimelineRelations?.map(
@@ -1432,9 +1444,23 @@ class Client extends MatrixApi {
           }
           // Relations were aggregated before decryption, replace them.
           timeline.events.forEach(timeline.addAggregatedEvent);
-          room.lastEvent = timeline.events.firstWhereOrNull(
+          final lastEvent = timeline.events.firstWhereOrNull(
             (event) => roomPreviewLastEvents.contains(event.type),
           );
+          final redaction =
+              roomPreviewDependentRelationshipTypes.contains(
+                lastEvent?.relationshipType,
+              )
+              ? timeline.events
+                    .firstWhereOrNull(
+                      (event) =>
+                          event.eventId == lastEvent?.relationshipEventId,
+                    )
+                    ?.redactedBecause
+              : null;
+          room.lastEvent = redaction == null
+              ? lastEvent
+              : _redactedPreviewCopy(lastEvent!, redaction);
         });
       }
       final jobs = decryptJobs.iterator;
@@ -3395,19 +3421,28 @@ class Client extends MatrixApi {
           room.lastEvent?.setRedactionEvent(event);
           break;
         }
-        // Is this event redacting the last event which is a edited event.
+        // Is this event redacting the event the last event relates to?
         final relationshipEventId = room.lastEvent?.relationshipEventId;
         if (relationshipEventId != null &&
             relationshipEventId == event.redacts &&
-            event.type == EventTypes.Redaction &&
-            room.lastEvent?.relationshipType == RelationshipTypes.edit) {
-          final originalEvent =
-              await database.getEventById(relationshipEventId, room) ??
-              room.lastEvent;
-          // Manually remove the data as it's already in cache until relogin.
-          originalEvent?.setRedactionEvent(event);
-          room.lastEvent = originalEvent;
-          break;
+            event.type == EventTypes.Redaction) {
+          final relationshipType = room.lastEvent?.relationshipType;
+          // Is this event redacting the last event which is a edited event.
+          if (relationshipType == RelationshipTypes.edit) {
+            final originalEvent =
+                await database.getEventById(relationshipEventId, room) ??
+                room.lastEvent;
+            // Manually remove the data as it's already in cache until relogin.
+            originalEvent?.setRedactionEvent(event);
+            room.lastEvent = originalEvent;
+            break;
+          }
+          if (roomPreviewDependentRelationshipTypes.contains(
+            relationshipType,
+          )) {
+            room.lastEvent = _redactedPreviewCopy(room.lastEvent!, event);
+            break;
+          }
         }
 
         // Is this event an edit of the last event? Otherwise ignore it.
@@ -3437,6 +3472,11 @@ class Client extends MatrixApi {
     // ignore: deprecated_member_use_from_same_package
     room.onUpdate.add(room.id);
   }
+
+  /// The last event itself stays unredacted in the timeline, so redact a copy.
+  Event _redactedPreviewCopy(Event lastEvent, Event redaction) =>
+      Event.fromJson(copyMap(lastEvent.toJson()), lastEvent.room)
+        ..setRedactionEvent(redaction);
 
   // Rejecting a MatrixRTC/P2P call produces two timeline events in order:
   // 1. m.call.reject from the callee, which is the user-visible call outcome.
