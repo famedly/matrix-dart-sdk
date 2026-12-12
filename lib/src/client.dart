@@ -98,6 +98,10 @@ class Client extends MatrixApi {
 
   Set<String> roomPreviewLastEvents;
 
+  /// Relationship types for which [Room.lastEvent] counts as redacted once
+  /// the event it relates to is redacted.
+  Set<String> roomPreviewDependentRelationshipTypes;
+
   /// Maps an event type to rel types fetched via `/relations` in fragmented timelines,
   /// also for the off-chunk parent of a loaded event relating with one of them.
   Map<String, Set<String>> fragmentedTimelineRelations;
@@ -184,6 +188,9 @@ class Client extends MatrixApi {
   ///     - *some* m.room.member events, where needed
   /// [roomPreviewLastEvents]: The event types that should be used to calculate the last event
   ///     in a room for the room list.
+  /// [roomPreviewDependentRelationshipTypes]: Relationship types for which the last event
+  ///     counts as redacted once the event it relates to is redacted, e.g. a status update
+  ///     of a deleted item.
   /// Set [requestHistoryOnLimitedTimeline] to controll the automatic behaviour if the client
   /// receives a limited timeline flag for a room.
   /// If [mxidLocalPartFallback] is true, then the local part of the mxid will be shown
@@ -216,6 +223,7 @@ class Client extends MatrixApi {
     /// previewEvents are stored with stateKey '' not the actual state key
     /// of your state event
     Set<String>? roomPreviewLastEvents,
+    Set<String>? roomPreviewDependentRelationshipTypes,
     Map<String, Set<String>>? fragmentedTimelineRelations,
     this.pinUnreadRooms = false,
     this.pinInvitedRooms = true,
@@ -271,6 +279,8 @@ class Client extends MatrixApi {
            Filter(room: RoomFilter(state: StateFilter(lazyLoadMembers: true))),
        importantStateEvents = importantStateEvents ??= {},
        roomPreviewLastEvents = roomPreviewLastEvents ??= {},
+       roomPreviewDependentRelationshipTypes =
+           roomPreviewDependentRelationshipTypes ?? {},
        fragmentedTimelineRelations =
            <String, Set<String>>{
              ...?fragmentedTimelineRelations?.map(
@@ -3407,6 +3417,16 @@ class Client extends MatrixApi {
           // Manually remove the data as it's already in cache until relogin.
           originalEvent?.setRedactionEvent(event);
           room.lastEvent = originalEvent;
+          break;
+        }
+        // Is this event redacting the event the last event depends on?
+        if (relationshipEventId != null &&
+            relationshipEventId == event.redacts &&
+            event.type == EventTypes.Redaction &&
+            roomPreviewDependentRelationshipTypes.contains(
+              room.lastEvent?.relationshipType,
+            )) {
+          room.lastEvent?.setRedactionEvent(event);
           break;
         }
 
