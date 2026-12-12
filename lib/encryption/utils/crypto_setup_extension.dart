@@ -137,7 +137,9 @@ extension CryptoSetupExtension on Client {
                 'Bootstrap state ${bootstrap.state} should not happen!',
               );
             case BootstrapState.error:
-              throw bootstrap.errorResult ?? Exception('Bootstrap error!');
+              final error = bootstrap.errorResult;
+              if (error == null) throw Exception('Bootstrap error!');
+              Error.throwWithStackTrace(error.error, error.stackTrace);
             case BootstrapState.done:
               completer.complete();
               break;
@@ -300,7 +302,10 @@ extension CryptoSetupExtension on Client {
               await bootstrap.openExistingSsss();
               break;
             case BootstrapState.error:
-              throw bootstrap.errorResult ?? Exception('Bootstrap error!');
+              final error = bootstrap.errorResult;
+              if (error == null) throw Exception('Bootstrap error!');
+              // Rethrow the wrapped error so callers see the real cause.
+              Error.throwWithStackTrace(error.error, error.stackTrace);
             case BootstrapState.done:
               completer.complete();
               break;
