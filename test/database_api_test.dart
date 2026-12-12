@@ -222,6 +222,28 @@ void main() {
         final client = await database.getClient('name');
         expect(client?['olm_account'], 'olmAccount2');
       });
+      test('updateClientTokens', () async {
+        await database.updateClientTokens(
+          token: 'token_refreshed',
+          refreshToken: 'refresh_token_refreshed',
+        );
+        final client = await database.getClient('name');
+        expect(client?['token'], 'token_refreshed');
+        expect(client?.containsKey('token_expires_at'), isFalse);
+        expect(client?['refresh_token'], 'refresh_token_refreshed');
+        expect(client?['olm_account'], 'olmAccount2');
+        expect(client?['prev_batch'], 'prevBatch');
+        expect(client?['device_id'], 'deviceId');
+        expect(client?['oidc_client_id'], 'abcd1234');
+
+        await database.updateClientTokens(
+          token: 'token_refreshed',
+          refreshToken: 'refresh_token_refreshed',
+          oidcClientId: 'oidc_client_refreshed',
+        );
+        final updatedClient = await database.getClient('name');
+        expect(updatedClient?['oidc_client_id'], 'oidc_client_refreshed');
+      });
       test('storeSyncFilterId', () async {
         await database.storeSyncFilterId('1234');
         final client = await database.getClient('name');
