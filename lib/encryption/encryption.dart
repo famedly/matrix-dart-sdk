@@ -346,8 +346,10 @@ class Encryption {
 
     // Events which only contain a m.relates_to like reactions don't need to
     // be encrypted.
-    if (payload.isEmpty && mRelatesTo != null) {
-      return {'m.relates_to': mRelatesTo};
+    const allowedUnencryptedRelationKeys = {'com.beeper.reaction.shortcode'};
+    if (mRelatesTo != null &&
+        payload.keys.every(allowedUnencryptedRelationKeys.contains)) {
+      return {...payload, 'm.relates_to': mRelatesTo};
     }
     final room = client.getRoomById(roomId);
     if (room == null || !room.encrypted || !enabled) {
