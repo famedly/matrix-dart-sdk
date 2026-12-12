@@ -877,7 +877,13 @@ void main() {
         0,
       );
       expect(room.roomVersion, '11');
-      room.states[EventTypes.RoomCreate]!['']!.content['room_version'] = '12';
+      final createEvent = room.getState(EventTypes.RoomCreate)! as Event;
+      room.setState(
+        Event.fromJson({
+          ...createEvent.toJson(),
+          'content': {...createEvent.content, 'room_version': '12'},
+        }, room),
+      );
       expect(room.roomVersion, '12');
       expect(
         room.getPowerLevelByUserId(UserId('@example:example.org')).level,
