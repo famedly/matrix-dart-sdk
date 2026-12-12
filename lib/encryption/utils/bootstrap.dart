@@ -249,7 +249,11 @@ class Bootstrap {
         }
       }
     } catch (e, s) {
-      Logs().e('[Bootstrapping] Error trying to migrate old secrets', e, s);
+      Logs().e(
+        '[Bootstrapping] Error creating new SSSS key or migrating old secrets',
+        e,
+        s,
+      );
       errorResult = ErrorResult(e, s);
       state = BootstrapState.error;
       return;
