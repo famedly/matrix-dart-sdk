@@ -13,6 +13,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:matrix/matrix.dart';
 import 'package:matrix/src/utils/client_init_exception.dart';
+import 'package:matrix/src/utils/request_and_cache.dart';
 import 'package:path/path.dart' show join;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart'
     show OpenDatabaseOptions, databaseFactoryFfi;
@@ -1523,6 +1524,64 @@ void main() {
         client.database.supportsFileStoring,
       );
       await client.dispose(closeDatabase: true);
+    });
+
+    test('a fresh fetch with zero cache lifetime is cached', () async {
+      final client = await getClient();
+      await client.database.clearCache();
+      FakeMatrixApi.calledEndpoints.clear();
+
+      final fresh = await client.getVersions(cacheLifetime: Duration.zero);
+      final cached = await client.getVersions();
+
+      expect(FakeMatrixApi.calledEndpoints['/client/versions']?.length, 1);
+      expect(cached.versions, fresh.versions);
+      await client.dispose(closeDatabase: true);
+    });
+
+    test('a zero cache lifetime skips a fresh cached entry', () async {
+      final client = await getClient();
+      await client.database.clearCache();
+      FakeMatrixApi.calledEndpoints.clear();
+
+      await client.getVersions();
+      await client.getVersions(cacheLifetime: Duration.zero);
+
+      expect(FakeMatrixApi.calledEndpoints['/client/versions']?.length, 2);
+      await client.dispose(closeDatabase: true);
+    });
+
+    test('a failed fresh fetch falls back to the cached entry', () async {
+      final client = await getClient();
+      await client.database.cacheCustomObject('test', {'value': 'old'});
+
+      final value = await client.requestAndCache<String>(
+        () async => throw Exception('offline'),
+        fromJson: (json) => json['value'] as String,
+        toJson: (value) => {'value': value},
+        cacheKey: 'test',
+        cacheLifetime: Duration.zero,
+        throwOnUpdateFailure: false,
+      );
+
+      expect(value, 'old');
+      await client.dispose(closeDatabase: true);
+    });
+
+    test('a closed database still returns the response', () async {
+      final client = await getClient();
+      await client.dispose(closeDatabase: true);
+
+      final value = await client.requestAndCache<String>(
+        () async => 'new',
+        fromJson: (json) => json['value'] as String,
+        toJson: (value) => {'value': value},
+        cacheKey: 'unread',
+        cacheLifetime: Duration.zero,
+        throwOnUpdateFailure: true,
+      );
+
+      expect(value, 'new');
     });
 
     test('refreshAccessToken', () async {

@@ -13,20 +13,30 @@ extension RequestAndCache on Client {
     required Duration cacheLifetime,
     required bool throwOnUpdateFailure,
   }) async {
-    if (cacheLifetime == Duration.zero || !isLogged()) return requestFunc();
+    if (!isLogged()) return requestFunc();
 
-    final cachedResponse = await database.getCustomCacheObject(cacheKey);
-    if (cachedResponse != null &&
+    ({Map<String, Object?> content, DateTime savedAt})? cachedResponse;
+    try {
+      cachedResponse = await database.getCustomCacheObject(cacheKey);
+    } catch (e, s) {
+      Logs().w('Unable to read $cacheKey from the cache', e, s);
+    }
+    if (cacheLifetime > Duration.zero &&
+        cachedResponse != null &&
         cachedResponse.savedAt.add(cacheLifetime).isAfter(DateTime.now())) {
       return fromJson(cachedResponse.content);
     }
 
     try {
       final content = await requestFunc();
-      await database.cacheCustomObject(cacheKey, toJson(content));
+      try {
+        await database.cacheCustomObject(cacheKey, toJson(content));
+      } catch (e, s) {
+        Logs().w('Unable to store $cacheKey in the cache', e, s);
+      }
       return content;
     } catch (error) {
-      Logs().v('Unable to update cache for $cacheKey', error);
+      Logs().v('Unable to fetch $cacheKey', error);
 
       if (!throwOnUpdateFailure && cachedResponse != null) {
         return fromJson(cachedResponse.content);
