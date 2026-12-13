@@ -702,10 +702,16 @@ class Room {
   }
 
   /// Returns true if this room has a m.favourite tag.
-  bool get isFavourite => tags[TagType.favourite] != null;
+  bool get isFavourite => _hasTag(TagType.favourite);
 
-  /// Returns true if this room has a m.favourite tag.
-  bool get isLowPriority => tags[TagType.lowPriority] != null;
+  /// Returns true if this room has a m.lowpriority tag.
+  bool get isLowPriority => _hasTag(TagType.lowPriority);
+
+  // Skips the `tags` getter, which parses every tag; room sorters call this per comparison.
+  bool _hasTag(String tag) {
+    final tags = roomAccountData['m.tag']?.content['tags'];
+    return tags is Map && tags.containsKey(tag);
+  }
 
   /// Sets the m.favourite tag for this room.
   Future<void> setFavourite(bool favourite) =>
