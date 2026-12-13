@@ -14,6 +14,8 @@ import 'package:http/testing.dart';
 import 'package:matrix/matrix.dart';
 import 'package:matrix/src/utils/client_init_exception.dart';
 import 'package:path/path.dart' show join;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart'
+    show OpenDatabaseOptions, databaseFactoryFfi;
 import 'package:test/test.dart';
 import 'package:vodozemac/vodozemac.dart' as vod;
 
@@ -1696,6 +1698,40 @@ void main() {
       await client.dispose();
     });
 
+    test('deleteOldFiles runs once, not on every sync', () async {
+      final database = _DeleteOldFilesCounter(
+        'delete_old_files_test',
+        database: await databaseFactoryFfi.openDatabase(
+          ':memory:',
+          options: OpenDatabaseOptions(singleInstance: false),
+        ),
+        sqfliteFactory: databaseFactoryFfi,
+      );
+      await database.open();
+      final client = Client(
+        'testclient',
+        httpClient: FakeMatrixApi(),
+        database: database,
+      );
+      FakeMatrixApi.client = client;
+      await client.checkHomeserver(
+        Uri.parse('https://fakeServer.notExisting'),
+        checkWellKnown: false,
+      );
+      await client.init(
+        newToken: 'abcd',
+        newUserID: UserId('@test:fakeServer.notExisting'),
+        newHomeserver: client.homeserver,
+        newDeviceName: 'Text Matrix Client',
+        newDeviceID: DeviceId('GHTYAJCE'),
+      );
+      await client.oneShotSync();
+      await client.oneShotSync();
+
+      expect(database.deleteOldFilesCalls, 1);
+      await client.dispose();
+    });
+
     test('object equality', () async {
       final time1 = DateTime.fromMillisecondsSinceEpoch(1);
       final time2 = DateTime.fromMillisecondsSinceEpoch(0);
@@ -2047,4 +2083,14 @@ class _CountedRefresh extends http.BaseClient {
     }
     return inner.send(request);
   }
+}
+
+class _DeleteOldFilesCounter extends MatrixSdkDatabase {
+  _DeleteOldFilesCounter(super.name, {super.database, super.sqfliteFactory})
+    : super.buildWithoutOpen();
+
+  var deleteOldFilesCalls = 0;
+
+  @override
+  Future<void> deleteOldFiles(int savedAt) async => deleteOldFilesCalls++;
 }
