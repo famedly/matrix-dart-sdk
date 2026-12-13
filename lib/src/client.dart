@@ -3049,11 +3049,74 @@ class Client extends MatrixApi {
           eventId: EventId(generateUniqueTransactionId()),
           senderId: userID!,
         );
-        runInRoot(room.refreshLastEvent);
+        runInRoot(() => _refreshLastEvent(room));
       }
 
       await database.storeRoomUpdate(id, syncRoomUpdate, room.lastEvent, this);
     }
+  }
+
+  final _roomsWithRefreshedLastEvent = Set<Room>.identity();
+  var _refreshedLastEventsStoreQueued = false;
+
+  Future<void> _refreshLastEvent(Room room) async {
+    try {
+      if (await room.fetchLastEvent() == null) return;
+    } catch (e, s) {
+      Logs().w('Unable to refresh last event for room ${room.id}', e, s);
+      return;
+    }
+    _roomsWithRefreshedLastEvent.add(room);
+    if (!_refreshedLastEventsStoreQueued) await _storeRefreshedLastEvents();
+  }
+
+  /// Stores the last events refreshed within a short window with one fake sync
+  /// instead of one per room.
+  Future<void> _storeRefreshedLastEvents() async {
+    _refreshedLastEventsStoreQueued = true;
+    // Fixed from the first refresh: a burst gives a few fake syncs, and a steady
+    // trickle of refreshes cannot postpone the store.
+    await Future.delayed(const Duration(milliseconds: 250));
+    if (_disposed) return;
+    try {
+      await database.transaction(() {
+        // Reset when the snapshot is taken, so rooms refreshed while this
+        // waits for the lock join this store.
+        _refreshedLastEventsStoreQueued = false;
+        final rooms = _roomsWithRefreshedLastEvent.toList();
+        _roomsWithRefreshedLastEvent.clear();
+        return storeFetchedLastEvents(rooms);
+      });
+    } catch (e, s) {
+      _refreshedLastEventsStoreQueued = false;
+      Logs().w('Unable to store refreshed last events', e, s);
+    }
+  }
+
+  /// Call inside a transaction, so the checks run after any pending sync and a
+  /// room left or a session cleared since [Room.fetchLastEvent] is skipped.
+  @internal
+  Future<void> storeFetchedLastEvents(Iterable<Room> rooms) async {
+    final roomIds = [
+      for (final room in rooms)
+        if (!_clearing &&
+            !_disposed &&
+            identical(getRoomById(room.id), room) &&
+            room.membership == Membership.join)
+          room.id,
+    ];
+    if (roomIds.isEmpty) return;
+    await handleSync(
+      SyncUpdate(
+        nextBatch: '',
+        rooms: RoomsUpdate(
+          join: {
+            for (final id in roomIds)
+              id: JoinedRoomUpdate(timeline: TimelineUpdate(limited: false)),
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _handleEphemerals(Room room, List<BasicEvent> events) async {

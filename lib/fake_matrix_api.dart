@@ -202,7 +202,7 @@ class FakeMatrixApi extends BaseClient {
     } else {
       final act = api[method]?[action];
       if (act != null) {
-        res = act(data);
+        res = await act(data);
         if (res is Map && res.containsKey('errcode')) {
           if (res['errcode'] == 'M_NOT_FOUND') {
             statusCode = 404;

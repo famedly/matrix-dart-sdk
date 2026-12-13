@@ -20,6 +20,7 @@ Future? vodInit;
 Future<Client> getClient({
   Duration sendTimelineEventTimeout = const Duration(minutes: 1),
   String? databasePath,
+  DatabaseApi? database,
 }) async {
   try {
     vodInit ??= vod.init(
@@ -34,7 +35,7 @@ Future<Client> getClient({
     logLevel: Level.verbose,
     'testclient',
     httpClient: FakeMatrixApi(),
-    database: await getDatabase(databasePath: databasePath),
+    database: database ?? await getDatabase(databasePath: databasePath),
     onSoftLogout: (client) => client.refreshAccessToken(),
     sendTimelineEventTimeout: sendTimelineEventTimeout,
   );

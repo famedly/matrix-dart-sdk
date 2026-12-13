@@ -1279,6 +1279,103 @@ void main() {
       expect(room.lastEvent?.eventId, '3143273582443PhrSn:example.org');
     });
 
+    test(
+      'Refresh last events together without waiting for a slow room',
+      () async {
+        const refreshedIds = [
+          RoomId('!a:example.com'),
+          RoomId('!b:example.com'),
+        ];
+        const slowId = RoomId('!slow:example.com');
+        const failingId = RoomId('!fail:example.com');
+        const leftWhileFetchingId = RoomId('!left:example.com');
+        final slowResponse = Completer<void>();
+        final filter = Uri.encodeQueryComponent(
+          jsonEncode(
+            StateFilter(types: matrix.roomPreviewLastEvents.toList()).toJson(),
+          ),
+        );
+        for (final id in [...refreshedIds, slowId, leftWhileFetchingId]) {
+          FakeMatrixApi
+                  .currentApi!
+                  .api['GET']!['/client/v3/rooms/${Uri.encodeComponent(id)}/messages?dir=b&limit=1&filter=$filter'] =
+              (_) async {
+                if (id == slowId) await slowResponse.future;
+                if (id == leftWhileFetchingId) {
+                  unawaited(
+                    matrix.database.transaction(() async {
+                      // Outlasts the 250 ms window, so the store waits for it.
+                      await Future.delayed(const Duration(milliseconds: 400));
+                      await matrix.handleSync(
+                        SyncUpdate(
+                          nextBatch: 'leave',
+                          rooms: RoomsUpdate(leave: {id: LeftRoomUpdate()}),
+                        ),
+                      );
+                    }),
+                  );
+                }
+                return {
+                  'start': 's',
+                  'chunk': [
+                    {
+                      'content': {'body': 'last in $id', 'msgtype': 'm.text'},
+                      'type': 'm.room.message',
+                      'event_id': '\$last$id',
+                      'room_id': id,
+                      'sender': '@example:example.org',
+                      'origin_server_ts': 1432735824653,
+                    },
+                  ],
+                };
+              };
+        }
+        final fakeSync = matrix.onSync.stream.firstWhere(
+          (u) => u.nextBatch.isEmpty,
+        );
+
+        await matrix.handleSync(
+          SyncUpdate(
+            nextBatch: 'abcde',
+            rooms: RoomsUpdate(
+              join: {
+                for (final id in [
+                  ...refreshedIds,
+                  slowId,
+                  failingId,
+                  leftWhileFetchingId,
+                ])
+                  id: JoinedRoomUpdate(
+                    timeline: TimelineUpdate(events: [], limited: true),
+                  ),
+              },
+            ),
+          ),
+        );
+
+        expect((await fakeSync).rooms?.join?.keys, refreshedIds);
+        for (final id in refreshedIds) {
+          expect(matrix.getRoomById(id)?.lastEvent?.eventId, '\$last$id');
+        }
+        expect(
+          matrix.getRoomById(failingId)?.lastEvent?.type,
+          EventTypes.refreshingLastEvent,
+        );
+        expect(matrix.getRoomById(leftWhileFetchingId), isNull);
+
+        expect(
+          matrix.getRoomById(slowId)?.lastEvent?.type,
+          EventTypes.refreshingLastEvent,
+        );
+        final slowFakeSync = matrix.onSync.stream.firstWhere(
+          (u) => u.nextBatch.isEmpty,
+        );
+        slowResponse.complete();
+        expect((await slowFakeSync).rooms?.join?.keys, [slowId]);
+        expect(matrix.getRoomById(slowId)?.lastEvent?.eventId, '\$last$slowId');
+      },
+    );
+
     test('isFederated', () {
       expect(room.isFederated, true);
       room.setState(

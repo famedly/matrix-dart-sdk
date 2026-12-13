@@ -15,7 +15,7 @@ import 'package:matrix/matrix.dart';
 import 'package:matrix/src/utils/client_init_exception.dart';
 import 'package:path/path.dart' show join;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart'
-    show OpenDatabaseOptions, databaseFactoryFfi;
+    show Database, OpenDatabaseOptions, databaseFactoryFfi;
 import 'package:test/test.dart';
 import 'package:vodozemac/vodozemac.dart' as vod;
 
@@ -1568,6 +1568,155 @@ void main() {
     });
 
     test(
+      'a last event refreshed before a logout is not stored after',
+      () async {
+        final client = await getClient();
+        const id = RoomId('!refreshed:example.com');
+        final release = Completer<void>();
+        client.httpClient = MockClient((_) async {
+          await release.future;
+          return http.Response(jsonEncode(_lastEventChunk(id)), 200);
+        });
+        Future<void> join(String nextBatch, TimelineUpdate timeline) =>
+            client.database.transaction(
+              () => client.handleSync(
+                SyncUpdate(
+                  nextBatch: nextBatch,
+                  rooms: RoomsUpdate(
+                    join: {id: JoinedRoomUpdate(timeline: timeline)},
+                  ),
+                ),
+              ),
+            );
+        await join('old', TimelineUpdate(events: [], limited: true));
+        await client.clear();
+        await join('new', TimelineUpdate());
+        final fakeSyncs = <SyncUpdate>[];
+        client.onSync.stream
+            .where((u) => u.nextBatch.isEmpty)
+            .listen(fakeSyncs.add);
+
+        release.complete();
+        await Future.delayed(const Duration(milliseconds: 500));
+
+        expect(fakeSyncs, isEmpty);
+        expect(client.getRoomById(id)?.lastEvent, isNull);
+        await client.dispose();
+      },
+    );
+
+    test(
+      'a store queued behind a logout does not write the old room',
+      () async {
+        final client = await getClient();
+        const id = RoomId('!stale:example.com');
+        client.httpClient = MockClient(
+          (_) async => http.Response(jsonEncode(_lastEventChunk(id)), 200),
+        );
+        await client.database.transaction(
+          () => client.handleSync(
+            SyncUpdate(
+              nextBatch: 'old',
+              rooms: RoomsUpdate(
+                join: {
+                  id: JoinedRoomUpdate(
+                    timeline: TimelineUpdate(events: [], limited: true),
+                  ),
+                },
+              ),
+            ),
+          ),
+        );
+        final heldLock = client.database.transaction(
+          () => Future.delayed(const Duration(milliseconds: 600)),
+        );
+        await Future.delayed(const Duration(milliseconds: 100));
+        await Future.wait([heldLock, client.clear()]);
+        await client.database.transaction(() async {});
+
+        expect(await client.database.getRoomList(client), isEmpty);
+        await client.dispose();
+      },
+    );
+
+    test(
+      'refreshLastEvent does not rejoin a room left while fetching',
+      () async {
+        final client = await getClient();
+        const id = RoomId('!left:example.com');
+        final release = Completer<void>();
+        client.httpClient = MockClient((_) async {
+          await release.future;
+          return http.Response(jsonEncode(_lastEventChunk(id)), 200);
+        });
+        Future<void> sync(RoomsUpdate rooms) => client.database.transaction(
+          () => client.handleSync(SyncUpdate(nextBatch: 'n', rooms: rooms)),
+        );
+        await sync(RoomsUpdate(join: {id: JoinedRoomUpdate()}));
+        final refresh = client.getRoomById(id)!.refreshLastEvent();
+        await sync(RoomsUpdate(leave: {id: LeftRoomUpdate()}));
+
+        release.complete();
+        await refresh;
+
+        expect(client.getRoomById(id), isNull);
+        expect(await client.database.getSingleRoom(client, id), isNull);
+        await client.dispose();
+      },
+    );
+
+    test(
+      'a failed store of refreshed last events does not stop later ones',
+      () async {
+        final database = _FailingTransactionDatabase(
+          await databaseFactoryFfi.openDatabase(
+            ':memory:',
+            options: OpenDatabaseOptions(singleInstance: false),
+          ),
+        );
+        await database.open();
+        final client = await getClient(database: database);
+        client.httpClient = MockClient(
+          (request) async => http.Response(
+            jsonEncode(_lastEventChunk(RoomId(request.url.pathSegments[4]))),
+            200,
+          ),
+        );
+        Future<void> joinLimited(RoomId id) => client.database.transaction(
+          () => client.handleSync(
+            SyncUpdate(
+              nextBatch: 'n',
+              rooms: RoomsUpdate(
+                join: {
+                  id: JoinedRoomUpdate(
+                    timeline: TimelineUpdate(events: [], limited: true),
+                  ),
+                },
+              ),
+            ),
+          ),
+        );
+        const failedId = RoomId('!failed:example.com');
+        const laterId = RoomId('!later:example.com');
+
+        await joinLimited(failedId);
+        database.failNextTransaction = true;
+        await database.failed.future;
+        final fakeSync = client.onSync.stream.firstWhere(
+          (u) => u.nextBatch.isEmpty,
+        );
+        await joinLimited(laterId);
+
+        expect((await fakeSync).rooms?.join?.keys, [failedId, laterId]);
+        expect(
+          client.getRoomById(laterId)?.lastEvent?.eventId,
+          '\$last$laterId',
+        );
+        await client.dispose();
+      },
+    );
+
+    test(
       'a sync waiting on the refresh does not run during a logout',
       () async {
         final client = await getClient();
@@ -2159,4 +2308,40 @@ class _DeleteOldFilesCounter extends MatrixSdkDatabase {
 
   @override
   Future<void> deleteOldFiles(int savedAt) async => deleteOldFilesCalls++;
+}
+
+Map<String, Object?> _lastEventChunk(RoomId roomId) => {
+  'start': 's',
+  'chunk': [
+    {
+      'content': {'body': 'last', 'msgtype': 'm.text'},
+      'type': 'm.room.message',
+      'event_id': '\$last$roomId',
+      'room_id': roomId,
+      'sender': '@example:example.org',
+      'origin_server_ts': 0,
+    },
+  ],
+};
+
+class _FailingTransactionDatabase extends MatrixSdkDatabase {
+  _FailingTransactionDatabase(Database database)
+    : super.buildWithoutOpen(
+        'failing_transaction',
+        database: database,
+        sqfliteFactory: databaseFactoryFfi,
+      );
+
+  var failNextTransaction = false;
+  final failed = Completer<void>();
+
+  @override
+  Future<void> transaction(Future<void> Function() action) async {
+    if (failNextTransaction) {
+      failNextTransaction = false;
+      failed.complete();
+      throw Exception('Database unavailable');
+    }
+    await super.transaction(action);
+  }
 }
