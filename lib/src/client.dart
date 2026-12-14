@@ -2461,6 +2461,8 @@ class Client extends MatrixApi {
   Future<void>? _currentSync;
   Future<void> _retryDelay = Future.value();
 
+  DateTime? _lastDeleteOldFiles;
+
   bool get syncPending => _currentSync != null;
 
   /// Controls the background sync (automatically looping forever if turned on).
@@ -2659,10 +2661,17 @@ class Client extends MatrixApi {
       if (_disposed || _aborted) return;
       _prevBatch = syncResp.nextBatch;
       onSyncStatus.add(SyncStatusUpdate(SyncStatus.cleaningUp));
-      // ignore: unawaited_futures
-      database.deleteOldFiles(
-        DateTime.now().subtract(Duration(days: 30)).millisecondsSinceEpoch,
-      );
+      final lastDeleteOldFiles = _lastDeleteOldFiles;
+      // Listing and stat-ing the whole file cache is too costly for every sync.
+      if (lastDeleteOldFiles == null ||
+          DateTime.now().difference(lastDeleteOldFiles) >
+              const Duration(days: 1)) {
+        _lastDeleteOldFiles = DateTime.now();
+        // ignore: unawaited_futures
+        database.deleteOldFiles(
+          DateTime.now().subtract(Duration(days: 30)).millisecondsSinceEpoch,
+        );
+      }
       await updateUserDeviceKeys();
       if (encryptionEnabled) {
         encryption?.onSync();
