@@ -1944,6 +1944,50 @@ void main() {
       await room.setLowPriority(false);
     });
 
+    test('isFavourite and isLowPriority with partial or malformed m.tag', () {
+      addTearDown(() => room.roomAccountData.remove('m.tag'));
+      for (final (content, favourite, lowPriority) in [
+        (
+          {
+            'tags': {'m.favourite': 'not a map', 'm.lowpriority': 42},
+          },
+          true,
+          true,
+        ),
+        (
+          {
+            'tags': {'m.favourite': {}},
+          },
+          true,
+          false,
+        ),
+        (
+          {
+            'tags': {'m.lowpriority': {}},
+          },
+          false,
+          true,
+        ),
+        (
+          {
+            'tags': {'u.work': {}, 'm.wrong': {}},
+          },
+          false,
+          false,
+        ),
+        (<String, Object?>{}, false, false),
+        ({'tags': 'not a map'}, false, false),
+        ({'tags': <String, Object?>{}}, false, false),
+      ]) {
+        room.roomAccountData['m.tag'] = BasicEvent(
+          type: 'm.tag',
+          content: content,
+        );
+        expect(room.isFavourite, favourite, reason: '$content');
+        expect(room.isLowPriority, lowPriority, reason: '$content');
+      }
+    });
+
     test('Test marked unread room', () async {
       await room.markUnread(true);
       await room.markUnread(false);
