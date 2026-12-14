@@ -5,7 +5,7 @@
 import 'package:collection/collection.dart';
 
 class PollEventContent {
-  final String mText;
+  final String? mText;
   final PollStartContent pollStartContent;
 
   const PollEventContent({required this.mText, required this.pollStartContent});
@@ -16,12 +16,12 @@ class PollEventContent {
 
   factory PollEventContent.fromJson(Map<String, dynamic> json) =>
       PollEventContent(
-        mText: json[mTextJsonKey],
+        mText: json[mTextJsonKey] ?? json['body'],
         pollStartContent: PollStartContent.fromJson(json[startType]),
       );
 
   Map<String, dynamic> toJson() => {
-    mTextJsonKey: mText,
+    mTextJsonKey: ?mText,
     startType: pollStartContent.toJson(),
   };
 }

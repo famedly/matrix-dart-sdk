@@ -25,7 +25,7 @@ extension PollRoomExtension on Room {
     }
 
     final newPollEvent = PollEventContent(
-      mText: body!,
+      mText: body,
       pollStartContent: PollStartContent(
         kind: kind,
         maxSelections: maxSelections,
