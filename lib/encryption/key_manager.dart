@@ -380,11 +380,11 @@ class KeyManager {
     );
     if (inboundSess == null) {
       Logs().w('No inbound megolm session found for outbound session!');
-      assert(inboundSess != null);
       wipe = true;
     }
 
     if (!wipe) {
+      assert(inboundSess != null);
       // next check if the devices in the room changed
       final devicesToReceive = <DeviceKeys>[];
       final newDeviceKeys = await room.getUserDeviceKeys();
