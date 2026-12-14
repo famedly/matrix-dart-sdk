@@ -4,6 +4,7 @@
 
 import 'dart:convert';
 
+import 'package:matrix/encryption/utils/outbound_group_session.dart';
 import 'package:matrix/matrix.dart';
 import 'package:test/test.dart';
 import 'package:vodozemac/vodozemac.dart' as vod;
@@ -26,6 +27,51 @@ void main() {
       client = await getClient();
       room = client.getRoomById(roomId)!;
     });
+
+    test(
+      'rotates a restored outbound session missing its inbound key',
+      () async {
+        final encryption = client.encryption!;
+        final manager = encryption.keyManager;
+        final orphan = vod.GroupSession();
+        await manager.storeOutboundGroupSession(
+          roomId,
+          OutboundGroupSession(
+            devices: {},
+            creationTime: DateTime.now(),
+            outboundGroupSession: orphan,
+            key: client.userID!,
+          ),
+        );
+        await manager.loadOutboundGroupSession(roomId);
+        expect(
+          manager
+              .getOutboundGroupSession(roomId)
+              ?.outboundGroupSession
+              ?.sessionId,
+          orphan.sessionId,
+        );
+
+        final encrypted = await encryption.encryptGroupMessagePayload(roomId, {
+          'msgtype': 'm.text',
+          'body': 'After restore',
+        });
+        final id = encrypted['session_id'] as String;
+        expect(id, isNot(orphan.sessionId));
+        manager.clearInboundGroupSessions();
+        final decrypted = await encryption.decryptRoomEvent(
+          Event(
+            type: EventTypes.Encrypted,
+            content: encrypted,
+            room: room,
+            originServerTs: now,
+            eventId: EventId(r'$afterRestore'),
+            senderId: client.userID!,
+          ),
+        );
+        expect(decrypted.content['body'], 'After restore');
+      },
+    );
 
     test('encrypt payload', () async {
       payload = await client.encryption!.encryptGroupMessagePayload(roomId, {
