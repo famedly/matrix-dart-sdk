@@ -1724,6 +1724,7 @@ void main() {
         EventId('\$otherEvent'),
         '🦊',
         txid: 'testtxid',
+        shortcode: 'mep',
       );
       expect(resp?.startsWith('\$event'), true);
       final entry = FakeMatrixApi.calledEndpoints.entries.firstWhere(
@@ -1736,6 +1737,7 @@ void main() {
           'rel_type': 'm.annotation',
           'key': '🦊',
         },
+        'com.beeper.reaction.shortcode': 'mep',
       });
     });
 
