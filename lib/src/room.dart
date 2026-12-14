@@ -414,13 +414,14 @@ class Room {
   Event? _lastEvent;
 
   /// Fetches the most recent event in the timeline from the server to have
-  /// a valid preview after receiving a limited timeline from the sync. Will
-  /// be triggered by the sync loop on demand. Multiple requests will be
-  /// combined to the same request.
+  /// a valid preview after receiving a limited timeline from the sync, and
+  /// stores it with a fake sync. The sync loop batches its own refreshes.
   Future<Event?> refreshLastEvent({
     Duration timeout = const Duration(seconds: 30),
   }) async {
-    final lastEvent = _refreshingLastEvent ??= _refreshLastEvent();
+    final lastEvent = _refreshingLastEvent ??= _refreshLastEvent(
+      timeout: timeout,
+    );
     _refreshingLastEvent = null;
     return lastEvent;
   }
@@ -428,6 +429,19 @@ class Room {
   Future<Event?>? _refreshingLastEvent;
 
   Future<Event?> _refreshLastEvent({
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    final event = await fetchLastEvent(timeout: timeout);
+    if (event == null) return null;
+    await client.database.transaction(
+      () => client.storeFetchedLastEvents([this]),
+    );
+    return event;
+  }
+
+  /// Like [refreshLastEvent] but without the fake sync that stores the result.
+  @internal
+  Future<Event?> fetchLastEvent({
     Duration timeout = const Duration(seconds: 30),
   }) async {
     if (membership != Membership.join) return null;
@@ -463,20 +477,6 @@ class Room {
     lastEvent = event;
 
     Logs().d('Refreshed last event for room', id);
-
-    // Trigger sync handling so that lastEvent gets stored and room list gets
-    // updated.
-    await _handleFakeSync(
-      SyncUpdate(
-        nextBatch: '',
-        rooms: RoomsUpdate(
-          join: {
-            id: JoinedRoomUpdate(timeline: TimelineUpdate(limited: false)),
-          },
-        ),
-      ),
-    );
-
     return event;
   }
 
