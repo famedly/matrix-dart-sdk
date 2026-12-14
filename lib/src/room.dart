@@ -181,6 +181,7 @@ class Room {
     }
 
     (_states[state.type] ??= {})[stateKey] = state;
+    client.roomsNeedSort = true;
 
     if (notifyRoomState) {
       client.onRoomState.add((roomId: id, state: state));
@@ -405,7 +406,11 @@ class Room {
 
   Event? get lastEvent => _lastEvent;
   @internal
-  set lastEvent(Event? value) => _lastEvent = value;
+  set lastEvent(Event? value) {
+    _lastEvent = value;
+    client.roomsNeedSort = true;
+  }
+
   Event? _lastEvent;
 
   /// Fetches the most recent event in the timeline from the server to have

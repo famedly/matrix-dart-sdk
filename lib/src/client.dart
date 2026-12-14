@@ -217,8 +217,8 @@ class Client extends MatrixApi {
     /// of your state event
     Set<String>? roomPreviewLastEvents,
     Map<String, Set<String>>? fragmentedTimelineRelations,
-    this.pinUnreadRooms = false,
-    this.pinInvitedRooms = true,
+    bool pinUnreadRooms = false,
+    bool pinInvitedRooms = true,
     @Deprecated('Use [sendTimelineEventTimeout] instead.')
     int? sendMessageTimeoutSeconds,
     this.requestHistoryOnLimitedTimeline = false,
@@ -285,6 +285,8 @@ class Client extends MatrixApi {
            supportedLoginTypes ?? {AuthenticationTypes.password},
        verificationMethods = verificationMethods ?? <KeyVerificationMethod>{},
        _customRoomSorter = customRoomSorter,
+       _pinUnreadRooms = pinUnreadRooms,
+       _pinInvitedRooms = pinInvitedRooms,
        super(
          httpClient: FixedTimeoutHttpClient(
            httpClient ?? http.Client(),
@@ -2787,7 +2789,11 @@ class Client extends MatrixApi {
         sync.deviceUnusedFallbackKeyTypes,
       );
     }
-    _sortRooms();
+    // Global account data can change custom sort keys, e.g. m.direct changes
+    // the display name of rooms without a name.
+    if (sync.rooms != null || sync.accountData != null || roomsNeedSort) {
+      _sortRooms();
+    }
     onSync.add(sync);
   }
 
@@ -3475,11 +3481,27 @@ class Client extends MatrixApi {
 
   bool _sortLock = false;
 
-  /// If `true` then unread rooms are pinned at the top of the room list.
-  bool pinUnreadRooms;
+  /// Set when a sort key changed outside a sync, so the next sync sorts.
+  @internal
+  bool roomsNeedSort = false;
 
   /// If `true` then unread rooms are pinned at the top of the room list.
-  bool pinInvitedRooms;
+  bool get pinUnreadRooms => _pinUnreadRooms;
+  set pinUnreadRooms(bool value) {
+    _pinUnreadRooms = value;
+    roomsNeedSort = true;
+  }
+
+  bool _pinUnreadRooms;
+
+  /// If `true` then invited rooms are pinned at the top of the room list.
+  bool get pinInvitedRooms => _pinInvitedRooms;
+  set pinInvitedRooms(bool value) {
+    _pinInvitedRooms = value;
+    roomsNeedSort = true;
+  }
+
+  bool _pinInvitedRooms;
 
   /// Default sorting method for rooms to be sorted internally.
   /// Rooms are sorted by timestamp of the last m.room.message event or the last
@@ -3512,6 +3534,7 @@ class Client extends MatrixApi {
   void _sortRooms() {
     if (_sortLock || rooms.length < 2) return;
     _sortLock = true;
+    roomsNeedSort = false;
     rooms.sort(_customRoomSorter ?? defaultRoomSorter);
     _sortLock = false;
   }

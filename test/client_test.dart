@@ -2000,6 +2000,72 @@ void main() {
       ], reason: 'Rooms should revert to default sort by latest event time');
     });
 
+    test('only syncs that can change the room order sort the rooms', () async {
+      var comparisons = 0;
+      matrix.setCustomRoomSorter((a, b) {
+        comparisons++;
+        return a.id.compareTo(b.id);
+      });
+      comparisons = 0;
+
+      await matrix.handleSync(SyncUpdate(nextBatch: 'empty'));
+      expect(comparisons, 0);
+
+      await matrix.handleSync(
+        SyncUpdate(nextBatch: 'rooms', rooms: RoomsUpdate()),
+      );
+      expect(comparisons, isPositive);
+
+      comparisons = 0;
+      await matrix.handleSync(
+        SyncUpdate(
+          nextBatch: 'accountData',
+          accountData: [BasicEvent(type: 'com.example.test', content: {})],
+        ),
+      );
+      expect(comparisons, isPositive);
+
+      comparisons = 0;
+      matrix.pinUnreadRooms = !matrix.pinUnreadRooms;
+      await matrix.handleSync(SyncUpdate(nextBatch: 'pinUnread'));
+      expect(comparisons, isPositive);
+
+      comparisons = 0;
+      matrix.rooms.first.lastEvent = null;
+      await matrix.handleSync(SyncUpdate(nextBatch: 'lastEvent'));
+      expect(comparisons, isPositive);
+
+      comparisons = 0;
+      await matrix.handleSync(SyncUpdate(nextBatch: 'emptyAgain'));
+      expect(comparisons, 0);
+    });
+
+    test('lazily loaded members re-sort rooms on the next sync', () async {
+      Room unnamedRoom(String id, String hero) => Room(
+        id: RoomId(id),
+        client: matrix,
+        summary: RoomSummary.fromJson({
+          'm.heroes': [hero],
+        }),
+      );
+      final roomA = unnamedRoom('!a:example.com', '@zed:example.com');
+      final roomB = unnamedRoom('!b:example.com', '@bob:example.com');
+      matrix.rooms
+        ..clear()
+        ..addAll([roomA, roomB]);
+      matrix.setCustomRoomSorter(
+        (a, b) =>
+            a.getLocalizedDisplayname().compareTo(b.getLocalizedDisplayname()),
+      );
+      expect(matrix.rooms, [roomB, roomA]);
+
+      roomA.setState(
+        User(UserId('@zed:example.com'), displayName: 'Aaron', room: roomA),
+      );
+      await matrix.handleSync(SyncUpdate(nextBatch: 'empty'));
+      expect(matrix.rooms, [roomA, roomB]);
+    });
+
     tearDown(() async {
       await matrix.dispose(closeDatabase: true);
     });
