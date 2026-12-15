@@ -622,6 +622,9 @@ class KeyManager {
         EventTypes.RoomKey,
         rawSession,
       );
+      // The client can clear its encryption reference while this creation
+      // is still in flight, skipping persistence of the matching inbound key.
+      if (client.encryption == null) return sess;
       await storeOutboundGroupSession(roomId, sess);
       _outboundGroupSessions[roomId] = sess;
     } catch (e, s) {
