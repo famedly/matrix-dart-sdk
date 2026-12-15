@@ -290,6 +290,7 @@ class _OptimizedRules {
 }
 
 class PushruleEvaluator {
+  _OptimizedRules? _master;
   final List<_OptimizedRules> _override = [];
   final Map<String, EvaluatedPushRuleAction> _room_rules = {};
   final Map<String, EvaluatedPushRuleAction> _sender_rules = {};
@@ -300,7 +301,11 @@ class PushruleEvaluator {
     for (final o in ruleset.override ?? <PushRule>[]) {
       if (!o.enabled) continue;
       try {
-        _override.add(_OptimizedRules.fromRule(o));
+        final rule = _OptimizedRules.fromRule(o);
+        if (o.ruleId == '.m.rule.master' && !rule.actions.notify) {
+          _master = rule;
+        }
+        _override.add(rule);
       } catch (e) {
         Logs().d('Error parsing push rule $o', e);
       }
@@ -366,7 +371,11 @@ class PushruleEvaluator {
     return flattened;
   }
 
-  EvaluatedPushRuleAction match(Event event) {
+  /// [pushed]: the event came from a push. The server only pushes what it
+  /// allows, so a cached mute-all rule is ignored. A push sent before the
+  /// user muted can still show.
+  /// https://spec.matrix.org/latest/client-server-api/#default-override-rules
+  EvaluatedPushRuleAction match(Event event, {bool pushed = false}) {
     final memberCount =
         event.room.summary.mJoinedMemberCount ??
         event.room.getParticipants([Membership.join]).length;
@@ -378,6 +387,7 @@ class PushruleEvaluator {
     flattenedEventJson['room_id'] = event.room.id;
 
     for (final o in _override) {
+      if (pushed && identical(o, _master)) continue;
       final actions = o.match(
         flattenedEventJson,
         displayName,
