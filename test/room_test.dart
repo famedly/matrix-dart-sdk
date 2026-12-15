@@ -556,6 +556,56 @@ void main() {
       expect(room.lastEvent?.body, 'Redacted');
     });
 
+    test('lastEvent when the event it depends on is deleted', () async {
+      const statusType = 'com.example.task.status';
+      final room = Room(id: RoomId('!preview:example.com'), client: matrix);
+      addTearDown(() => matrix.rooms.remove(room));
+      matrix.roomPreviewLastEvents.add(statusType);
+      addTearDown(() => matrix.roomPreviewLastEvents.remove(statusType));
+
+      Event status(String id) => Event(
+        senderId: UserId('@test:example.com'),
+        type: statusType,
+        room: room,
+        eventId: EventId(id),
+        originServerTs: DateTime.now(),
+        content: {
+          'status': 'done',
+          'm.relates_to': {'rel_type': statusType, 'event_id': 'task'},
+        },
+      );
+      Event redaction(String id) => Event(
+        senderId: UserId('@test:example.com'),
+        type: EventTypes.Redaction,
+        room: room,
+        eventId: EventId('redaction-$id'),
+        originServerTs: DateTime.now(),
+        content: {'redacts': id},
+      );
+
+      await updateLastEvent(status('status1'));
+      await updateLastEvent(redaction('task'));
+      expect(room.lastEvent?.eventId, 'status1');
+      expect(room.lastEvent?.redacted, isFalse);
+
+      matrix.roomPreviewDependentRelationshipTypes.add(statusType);
+      addTearDown(
+        () => matrix.roomPreviewDependentRelationshipTypes.remove(statusType),
+      );
+
+      final status2 = status('status2');
+      await updateLastEvent(status2);
+      await updateLastEvent(redaction('other'));
+      expect(room.lastEvent?.redacted, isFalse);
+
+      await updateLastEvent(redaction('task'));
+      expect(room.lastEvent?.eventId, 'status2');
+      expect(room.lastEvent?.redacted, isTrue);
+      // The timeline shares the instance and must keep the status event.
+      expect(status2.redacted, isFalse);
+      expect(status2.content['status'], 'done');
+    });
+
     test('lastEvent when reply parent edited', () async {
       await updateLastEvent(
         Event(

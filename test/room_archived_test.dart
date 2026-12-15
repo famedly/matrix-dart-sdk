@@ -43,6 +43,67 @@ void main() async {
       expect(archive[1].room.encrypted, true);
     });
 
+    test(
+      'archived lastEvent when the event it depends on is deleted',
+      () async {
+        const statusType = 'com.example.task.status';
+        const roomId = '!preview:example.com';
+        client.roomPreviewLastEvents.add(statusType);
+        client.roomPreviewDependentRelationshipTypes.add(statusType);
+        final leave =
+            FakeMatrixApi.archiveSyncResponse['rooms']['leave']
+                as Map<String, dynamic>;
+        addTearDown(() => leave.remove(roomId));
+        leave[roomId] = {
+          'timeline': {
+            'events': [
+              {
+                'content': {},
+                'type': 'com.example.task',
+                'event_id': r'$task',
+                'sender': '@example:example.org',
+                'origin_server_ts': 1,
+                'unsigned': {
+                  'redacted_because': {
+                    'content': {'redacts': r'$task'},
+                    'type': EventTypes.Redaction,
+                    'event_id': r'$redaction',
+                    'sender': '@example:example.org',
+                    'origin_server_ts': 3,
+                  },
+                },
+              },
+              {
+                'content': {
+                  'status': 'done',
+                  'm.relates_to': {
+                    'rel_type': statusType,
+                    'event_id': r'$task',
+                  },
+                },
+                'type': statusType,
+                'event_id': r'$status',
+                'sender': '@example:example.org',
+                'origin_server_ts': 2,
+              },
+            ],
+          },
+        };
+
+        final archive = await client.loadArchiveWithTimeline();
+        final archived = archive.firstWhere((a) => a.room.id == roomId);
+
+        expect(archived.room.lastEvent?.eventId, r'$status');
+        expect(archived.room.lastEvent?.redacted, isTrue);
+        expect(
+          archived.timeline.events
+              .firstWhere((e) => e.eventId == r'$status')
+              .redacted,
+          isFalse,
+        );
+      },
+    );
+
     test('request history', () async {
       final archive = await client.loadArchiveWithTimeline();
 
