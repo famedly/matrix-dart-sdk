@@ -1940,6 +1940,89 @@ void main() {
       await client.dispose();
     });
 
+    test('batches syncs that only bring receipts', () async {
+      final api = _ScriptedSync(FakeMatrixApi());
+      final client = Client(
+        'testclient',
+        httpClient: api,
+        database: await getDatabase(),
+      );
+      FakeMatrixApi.client = client;
+      await client.checkHomeserver(
+        Uri.parse('https://fakeServer.notExisting'),
+        checkWellKnown: false,
+      );
+      await client.init(
+        newToken: 'abcd',
+        newUserID: UserId('@test:fakeServer.notExisting'),
+        newHomeserver: client.homeserver,
+        newDeviceName: 'Text Matrix Client',
+        newDeviceID: DeviceId('GHTYAJCE'),
+      );
+      client.backgroundSync = false;
+      await client.oneShotSync();
+      client.ephemeralSyncBatchDelay = const Duration(seconds: 1);
+
+      Future<Duration> timedSync(Map<String, Object?> response) async {
+        api.syncResponse = response;
+        final stopwatch = Stopwatch()..start();
+        await client.oneShotSync();
+        return stopwatch.elapsed;
+      }
+
+      final receipt = {
+        'next_batch': 'receipt',
+        'rooms': {
+          'join': {
+            '!726s6s6q:example.com': {
+              'ephemeral': {
+                'events': [
+                  {
+                    'type': 'm.typing',
+                    'content': {
+                      'user_ids': ['@alice:example.com'],
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        },
+      };
+      final message = {
+        'next_batch': 'message',
+        'rooms': {
+          'join': {
+            '!726s6s6q:example.com': {
+              'timeline': {
+                'events': [
+                  {
+                    'type': 'm.room.message',
+                    'event_id': r'$batched',
+                    'sender': '@alice:example.com',
+                    'origin_server_ts': 1,
+                    'content': {'msgtype': 'm.text', 'body': 'hi'},
+                  },
+                ],
+              },
+            },
+          },
+        },
+      };
+
+      expect(await timedSync(receipt), lessThan(const Duration(seconds: 1)));
+      expect(
+        await timedSync(message),
+        greaterThanOrEqualTo(const Duration(seconds: 1)),
+      );
+      expect(await timedSync(receipt), lessThan(const Duration(seconds: 1)));
+
+      client.ephemeralSyncBatchDelay = Duration.zero;
+      await timedSync(receipt);
+      expect(await timedSync(receipt), lessThan(const Duration(seconds: 1)));
+      await client.dispose();
+    });
+
     test('object equality', () async {
       final time1 = DateTime.fromMillisecondsSinceEpoch(1);
       final time2 = DateTime.fromMillisecondsSinceEpoch(0);
@@ -2402,5 +2485,25 @@ class _FailingTransactionDatabase extends MatrixSdkDatabase {
       throw Exception('Database unavailable');
     }
     await super.transaction(action);
+  }
+}
+
+class _ScriptedSync extends http.BaseClient {
+  _ScriptedSync(this.inner);
+
+  final http.Client inner;
+  Map<String, Object?>? syncResponse;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final response = syncResponse;
+    if (response == null || !request.url.path.endsWith('/sync')) {
+      return inner.send(request);
+    }
+    return http.StreamedResponse(
+      Stream.value(utf8.encode(jsonEncode(response))),
+      200,
+      headers: {'content-type': 'application/json'},
+    );
   }
 }
