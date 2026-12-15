@@ -719,6 +719,20 @@ void main() {
       );
     });
 
+    test('no outbound session is stored without its inbound session', () async {
+      const roomId = RoomId('!726s6s6q:example.com');
+      final keyManager = client.encryption!.keyManager;
+      await keyManager.clearOrUseOutboundGroupSession(roomId, wipe: true);
+      await client.dispose(closeDatabase: false);
+
+      await keyManager.createOutboundGroupSession(roomId);
+
+      expect(
+        await client.database.getOutboundGroupSession(roomId, client.userID!),
+        null,
+      );
+    });
+
     test('dispose client', () async {
       await client.dispose(closeDatabase: false);
     });
