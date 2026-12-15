@@ -372,7 +372,8 @@ class PushruleEvaluator {
   }
 
   /// [pushed]: the event came from a push. The server only pushes what it
-  /// allows, so a cached mute-all rule is ignored.
+  /// allows, so a cached mute-all rule is ignored. A push sent before the
+  /// user muted can still show.
   /// https://spec.matrix.org/latest/client-server-api/#default-override-rules
   EvaluatedPushRuleAction match(Event event, {bool pushed = false}) {
     final memberCount =
