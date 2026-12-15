@@ -861,5 +861,45 @@ void main() {
       expect(actions.notify, true, reason: 'user mention should match');
       expect(actions.highlight, true);
     });
+
+    test('pushed events ignore a cached master rule', () {
+      final evaluator = PushruleEvaluator.fromRuleset(
+        PushRuleSet.fromJson({
+          'override': [
+            {
+              'rule_id': '.m.rule.master',
+              'default': true,
+              'enabled': true,
+              'actions': [],
+            },
+          ],
+          'underride': [
+            {
+              'rule_id': 'all',
+              'default': false,
+              'enabled': true,
+              'actions': ['notify'],
+            },
+          ],
+        }),
+      );
+      final event = Event.fromJson(jsonObj, room);
+      expect(evaluator.match(event).notify, false);
+      expect(evaluator.match(event, pushed: true).notify, true);
+
+      final notifyAll = PushruleEvaluator.fromRuleset(
+        PushRuleSet.fromJson({
+          'override': [
+            {
+              'rule_id': '.m.rule.master',
+              'default': true,
+              'enabled': true,
+              'actions': ['notify'],
+            },
+          ],
+        }),
+      );
+      expect(notifyAll.match(event, pushed: true).notify, true);
+    });
   });
 }
