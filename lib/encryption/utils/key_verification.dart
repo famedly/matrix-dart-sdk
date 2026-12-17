@@ -478,7 +478,16 @@ class KeyVerification {
           _deviceId ??= payload['from_device'];
           transactionId ??= eventId ?? payload['transaction_id'];
           if (_method != null) {
-            // the other side sent us a start, even though we already sent one
+            if (!(await verifyLastStep([
+              EventTypes.KeyVerificationRequest,
+              EventTypes.KeyVerificationReady,
+            ]))) {
+              Logs().w(
+                'Ignoring key verification start! The other side sent us a start, even though we already sent one. Only a concurrent start may replace ours, never one after the exchange began.',
+              );
+              return;
+            }
+
             if (payload['method'] == _method!.type) {
               // same method. Determine priority
               final ourEntry = '${client.userID}|${client.deviceID}';

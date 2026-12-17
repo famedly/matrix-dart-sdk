@@ -53,6 +53,13 @@ class KeyVerificationManager {
     }
     final request = _requests[transactionId];
     if (request != null) {
+      if (event.sender != request.userId) {
+        Logs().w(
+          'Ignoring key verification event from ${event.sender} for a transaction with ${request.userId}',
+        );
+        return;
+      }
+
       // make sure that new requests can't come from ourself
       if (!{EventTypes.KeyVerificationRequest}.contains(event.type)) {
         await request.handlePayload(event.type, event.content);
@@ -100,6 +107,12 @@ class KeyVerificationManager {
     if (req != null) {
       final otherDeviceId = update.content.tryGet<String>('from_device');
       if (update.senderId != client.userID) {
+        if (update.senderId != req.userId) {
+          Logs().w(
+            'Ignoring key verification event from ${update.senderId} for a transaction with ${req.userId}',
+          );
+          return;
+        }
         await req.handlePayload(type, update.content, update.eventId);
       } else if (update.senderId == client.userID &&
           otherDeviceId != null &&
