@@ -575,6 +575,99 @@ void main() async {
       await client2.encryption!.keyVerificationManager.cleanup();
     });
 
+    test('late start cannot replace a running sas', () async {
+      FakeMatrixApi.calledEndpoints.clear();
+      client1.userDeviceKeys[client1.userID]!.masterKey!.setDirectVerified(
+        false,
+      );
+      final req1 = await client1.userDeviceKeys[client2.userID]!
+          .startVerification(newDirectChatEnableEncryption: false);
+      await FakeMatrixApi.firstWhere(
+        (e) => e.startsWith(
+          '/client/v3/rooms/!1234%3AfakeServer.notExisting/send/m.room.message',
+        ),
+      );
+      var evt = getLastSentEvent(req1);
+
+      final comp = Completer<KeyVerification>();
+      final sub = client2.onKeyVerificationRequest.stream.listen(comp.complete);
+      await client2.encryption!.keyVerificationManager.handleEventUpdate(evt);
+      final req2 = await comp.future;
+      await sub.cancel();
+
+      FakeMatrixApi.calledEndpoints.clear();
+      await req2.acceptVerification();
+      await FakeMatrixApi.firstWhere(
+        (e) => e.startsWith(
+          '/client/v3/rooms/!1234%3AfakeServer.notExisting/send/m.key.verification.ready',
+        ),
+      );
+      evt = getLastSentEvent(req2);
+      FakeMatrixApi.calledEndpoints.clear();
+      await client1.encryption!.keyVerificationManager.handleEventUpdate(evt);
+      await FakeMatrixApi.firstWhere(
+        (e) => e.startsWith(
+          '/client/v3/rooms/!1234%3AfakeServer.notExisting/send/m.key.verification.start',
+        ),
+      );
+      final startEvt = evt = getLastSentEvent(req1);
+
+      FakeMatrixApi.calledEndpoints.clear();
+      await client2.encryption!.keyVerificationManager.handleEventUpdate(evt);
+      await FakeMatrixApi.firstWhere(
+        (e) => e.startsWith(
+          '/client/v3/rooms/!1234%3AfakeServer.notExisting/send/m.key.verification.accept',
+        ),
+      );
+      expect(req1.lastStep, EventTypes.KeyVerificationReady);
+      evt = getLastSentEvent(req2);
+      FakeMatrixApi.calledEndpoints.clear();
+      await client1.encryption!.keyVerificationManager.handleEventUpdate(evt);
+      await FakeMatrixApi.firstWhere(
+        (e) => e.startsWith(
+          '/client/v3/rooms/!1234%3AfakeServer.notExisting/send/m.key.verification.key',
+        ),
+      );
+      expect(req1.lastStep, EventTypes.KeyVerificationAccept);
+
+      // client2 sorts first, so before the fix this start won the tie-break
+      Event startFrom(String sender) => Event.fromJson({
+        'event_id': '\$late_start_$sender',
+        'type': EventTypes.KeyVerificationStart,
+        'content': {...startEvt.content, 'from_device': client2.deviceID},
+        'origin_server_ts': DateTime.now().millisecondsSinceEpoch,
+        'sender': sender,
+      }, req1.room!);
+
+      // a start from a stranger with a known transaction id is ignored
+      FakeMatrixApi.calledEndpoints.clear();
+      await client1.encryption!.keyVerificationManager.handleEventUpdate(
+        startFrom('@mallory:fakeServer.notExisting'),
+      );
+      expect(req1.lastStep, EventTypes.KeyVerificationAccept);
+      expect(req1.canceled, false);
+      expect(
+        FakeMatrixApi.calledEndpoints.keys.any((k) => k.contains('/send/')),
+        false,
+      );
+
+      // a late start from the other side cancels instead of being accepted
+      await client1.encryption!.keyVerificationManager.handleEventUpdate(
+        startFrom(client2.userID!),
+      );
+      expect(req1.canceled, true);
+      expect(req1.canceledCode, 'm.unexpected_message');
+      expect(
+        FakeMatrixApi.calledEndpoints.keys.any(
+          (k) => k.contains('/send/m.key.verification.accept'),
+        ),
+        false,
+      );
+
+      await client1.encryption!.keyVerificationManager.cleanup();
+      await client2.encryption!.keyVerificationManager.cleanup();
+    });
+
     test('other device accepted', () async {
       FakeMatrixApi.calledEndpoints.clear();
       // make sure our master key is *not* verified to not triger SSSS for now
