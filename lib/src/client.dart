@@ -4137,9 +4137,8 @@ class Client extends MatrixApi {
   }
 
   /// Sends an encrypted [message] of this [eventType] to these [deviceKeys].
-  /// This request happens partly in the background and partly in the
-  /// foreground. It automatically chunks sending to device keys based on
-  /// activity.
+  /// Devices are sent to in chunks, most recently active first, and the
+  /// returned future completes once all chunks have been sent.
   Future<void> sendToDeviceEncryptedChunked(
     List<DeviceKeys> deviceKeys,
     String eventType,
@@ -4158,40 +4157,15 @@ class Client extends MatrixApi {
     Logs().v('Sending to device chunked... (${deviceKeys.length} devices)');
     // sort so that devices we last received messages from get our message first
     deviceKeys.sort((keyA, keyB) => keyB.lastActive.compareTo(keyA.lastActive));
-    // and now send out in chunks of 20
-    const chunkSize = 20;
-
-    // first we send out all the chunks that we await
-    var i = 0;
-    // we leave this in a for-loop for now, so that we can easily adjust the break condition
-    // based on other things, if we want to hard-`await` more devices in the future
-    for (; i < deviceKeys.length && i <= 0; i += chunkSize) {
+    // and now send out in chunks of 250, like the Rust SDK
+    const chunkSize = 250;
+    for (var i = 0; i < deviceKeys.length; i += chunkSize) {
       Logs().v('Sending chunk $i...');
       final chunk = deviceKeys.sublist(
         i,
         i + chunkSize > deviceKeys.length ? deviceKeys.length : i + chunkSize,
       );
-      // and send
       await sendToDeviceEncrypted(chunk, eventType, message);
-    }
-    // now send out the background chunks
-    if (i < deviceKeys.length) {
-      // ignore: unawaited_futures
-      () async {
-        for (; i < deviceKeys.length; i += chunkSize) {
-          // wait 50ms to not freeze the UI
-          await Future.delayed(Duration(milliseconds: 50));
-          Logs().v('Sending chunk $i...');
-          final chunk = deviceKeys.sublist(
-            i,
-            i + chunkSize > deviceKeys.length
-                ? deviceKeys.length
-                : i + chunkSize,
-          );
-          // and send
-          await sendToDeviceEncrypted(chunk, eventType, message);
-        }
-      }();
     }
   }
 
