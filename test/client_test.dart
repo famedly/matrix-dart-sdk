@@ -1136,7 +1136,7 @@ void main() {
       );
 
       final deviceKeys = <DeviceKeys>[];
-      for (var i = 0; i < 30; i++) {
+      for (var i = 0; i < 260; i++) {
         final account = vod.Account();
         final keys = account.identityKeys;
         const userId = '@testuser:example.org';
@@ -1166,16 +1166,7 @@ void main() {
         'msgtype': 'm.text',
         'body': 'Hello world',
       });
-      // it should send the first chunk right away
-      expect(
-        FakeMatrixApi.calledEndpoints.keys
-            .where(
-              (k) => k.startsWith('/client/v3/sendToDevice/m.room.encrypted'),
-            )
-            .length,
-        1,
-      );
-      await Future.delayed(Duration(milliseconds: 100));
+      // all chunks are sent before the future completes
       expect(
         FakeMatrixApi.calledEndpoints.keys
             .where(
