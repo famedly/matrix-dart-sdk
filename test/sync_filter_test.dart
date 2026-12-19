@@ -73,6 +73,56 @@ const updates = {
       },
     },
   },
+  'receipt': {
+    'next_batch': 'blah',
+    'rooms': {
+      'join': {
+        '!room': {
+          'ephemeral': {
+            'events': [
+              {
+                'type': 'm.receipt',
+                'content': {
+                  r'$event': {
+                    'm.read': {
+                      '@example:localhost': {'ts': 1},
+                    },
+                  },
+                },
+              },
+            ],
+          },
+          'unread_notifications': {'notification_count': 0},
+        },
+      },
+    },
+  },
+  'timeline': {
+    'next_batch': 'blah',
+    'rooms': {
+      'join': {
+        '!room': {
+          'timeline': {
+            'events': [
+              {
+                'type': 'm.room.message',
+                'event_id': r'$event',
+                'sender': '@example:localhost',
+                'origin_server_ts': 1,
+                'content': {'msgtype': 'm.text', 'body': 'hi'},
+              },
+            ],
+          },
+        },
+      },
+    },
+  },
+  'device_lists': {
+    'next_batch': 'blah',
+    'device_lists': {
+      'changed': ['@example:localhost'],
+    },
+  },
   'to_device': {
     'next_batch': 'blah',
     'to_device': {
@@ -106,6 +156,9 @@ void main() {
         'invite': true,
         'leave': true,
         'join': true,
+        'receipt': true,
+        'timeline': true,
+        'device_lists': false,
         'to_device': true,
       };
       testUpdates(testFn, expected);
@@ -120,6 +173,26 @@ void main() {
         'invite': false,
         'leave': false,
         'join': false,
+        'receipt': false,
+        'timeline': false,
+        'device_lists': false,
+        'to_device': false,
+      };
+      testUpdates(testFn, expected);
+    });
+
+    test('only ephemeral updates', () {
+      bool testFn(SyncUpdate s) => s.hasOnlyEphemeralUpdates;
+      final expected = {
+        'empty': true,
+        'presence': true,
+        'account_data': false,
+        'invite': false,
+        'leave': false,
+        'join': true,
+        'receipt': true,
+        'timeline': false,
+        'device_lists': false,
         'to_device': false,
       };
       testUpdates(testFn, expected);
