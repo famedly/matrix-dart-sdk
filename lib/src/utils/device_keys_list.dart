@@ -502,7 +502,7 @@ class CrossSigningKey extends SignableKey {
   bool get isValid =>
       userId.isNotEmpty &&
       publicKey != null &&
-      keys.isNotEmpty &&
+      keys.length == 1 &&
       ed25519Key != null;
 
   Future<void> trustOnFirstUse({
