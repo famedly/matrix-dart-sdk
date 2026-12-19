@@ -520,7 +520,8 @@ class KeyManager {
     OutboundGroupSession sess,
   ) async {
     final userID = client.userID;
-    if (userID == null) return;
+    // setInboundGroupSession skips the database once disposed, so this must too.
+    if (userID == null || client.encryption == null) return;
     await client.database.storeOutboundGroupSession(
       roomId,
       sess.outboundGroupSession!.toPickleEncrypted(userID.toPickleKey()),
