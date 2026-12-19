@@ -4,6 +4,27 @@ SPDX-FileCopyrightText: 2019-Present Famedly GmbH
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
+## [21.0.0] 19th Dec 2026
+
+- chore: harden key verification validation (Christian Kußowski)
+- chore: update Flutter to 3.50.3 (td)
+- docs: add Application Store exception to the AGPL license (phillshort)
+- docs: note a push sent before muting can still show (Karthikeyan S)
+- feat: allow sending shortcode for reactions (Christian Kußowski)
+- feat: redact the last event with the event it depends on (Aron Seiffert)
+- fix: [BREAKING] failed to parse poll if mtext is null while it should be nullable (Christian Kußowski)
+- fix: broken error handling in crypto identity setup (Christian Kußowski)
+- fix: cache downloaded attachments of exactly maxFileSize (Qays Dwekat)
+- fix: canRedact is true in readOnly rooms for own messages (Christian Kußowski)
+- fix: ignore a cached mute-all push rule for pushed events (Karthikeyan S)
+- fix: rotate outbound Megolm sessions missing their inbound key (yurtemre7)
+- fix: store fresh requestAndCache responses (td)
+- perf: check favourite and low priority tags without parsing all tags (td)
+- perf: clean up old cached files once a day instead of after every sync (td)
+- perf: coalesce the fake syncs that store refreshed last events (td)
+- perf: only sort rooms when a sync can change their order (td)
+- refactor: wait now for all chunks of olm messages and increase chunk size from 20 to 250 (Christian Kußowski)
+
 ## [20.0.0] 8th Dec 2026
 
 - chore(deps): bump frontend-ci-templates dart.yml to v1.3.2 (td)
