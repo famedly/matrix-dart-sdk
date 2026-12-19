@@ -943,6 +943,10 @@ class Client extends MatrixApi {
   ///
   /// Synapse replaces each top-level key of [powerLevelContentOverride], so an
   /// `events` map drops server defaults like `m.room.power_levels: 100`.
+  ///
+  /// Be careful if you rely on directly send a message into the room right after
+  /// creation! Check if `room.encrypted` equals `true` if you haven't explicitely
+  /// disabled it.
   Future<RoomId> startDirectChat(
     UserId mxid, {
     bool? enableEncryption,
@@ -1020,6 +1024,10 @@ class Client extends MatrixApi {
   ///
   /// Synapse replaces each top-level key of [powerLevelContentOverride], so an
   /// `events` map drops server defaults like `m.room.power_levels: 100`.
+  ///
+  /// Be careful if you rely on directly send a message into the room right after
+  /// creation! Check if `room.encrypted` equals `true` if you haven't explicitely
+  /// disabled it.
   Future<RoomId> createGroupChat({
     String? groupName,
     bool? enableEncryption,
