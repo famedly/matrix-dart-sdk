@@ -879,7 +879,9 @@ class VoIP {
       );
       return;
     }
-    final redactedEventId = content.tryGet<EventId>('redacts');
+    final redactedEventId = event is MatrixEvent
+        ? event.redacts
+        : content.tryGet<EventId>('redacts');
 
     if (redactedEventId == null) {
       Logs().v(

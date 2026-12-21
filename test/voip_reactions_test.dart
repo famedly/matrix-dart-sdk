@@ -246,6 +246,20 @@ void main() {
                       eventId: EventId('redaction_event'),
                       originServerTs: DateTime.now(),
                     ),
+                    // Pre-v11: the server authorized only the top-level target.
+                    MatrixEvent(
+                      type: EventTypes.Redaction,
+                      content: {
+                        'redacts': '\$spoofed',
+                        'device_id': 'device123',
+                        'redacts_type': 'com.famedly.call.member.reaction',
+                        'call_id': 'test_call_redaction',
+                      },
+                      redacts: EventId('\$own_reaction'),
+                      senderId: UserId('@alice:testing.com'),
+                      eventId: EventId('pre_v11_redaction_event'),
+                      originServerTs: DateTime.now(),
+                    ),
                   ],
                 ),
               ),
@@ -257,8 +271,7 @@ void main() {
       // Wait for processing
       await Future.delayed(Duration(milliseconds: 100));
 
-      // Verify both events were received
-      expect(reactionEvents.length, 2);
+      expect(reactionEvents.length, 3);
       expect(reactionEvents[0], isA<CallReactionAddedEvent>());
       expect(reactionEvents[1], isA<CallReactionRemovedEvent>());
 
@@ -268,6 +281,10 @@ void main() {
       expect(addedEvent.reactionKey, '🖐️');
       expect(removedEvent.redactedEventId, 'hand_raise_to_redact');
       expect(removedEvent.participant.userId, '@alice:testing.com');
+      expect(
+        (reactionEvents[2] as CallReactionRemovedEvent).redactedEventId,
+        '\$own_reaction',
+      );
 
       await subscription.cancel();
     });
