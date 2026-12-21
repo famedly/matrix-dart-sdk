@@ -26,7 +26,7 @@ class MatrixEvent extends StrippedStateEvent {
     required this.originServerTs,
     this.unsigned,
     EventId? redacts,
-  }) : redacts = content.tryGet<EventId>('redacts') ?? redacts;
+  }) : redacts = redacts ?? content.tryGet<EventId>('redacts');
 
   MatrixEvent.fromJson(super.json)
     : eventId = EventId(json['event_id'] as String),
@@ -35,12 +35,11 @@ class MatrixEvent extends StrippedStateEvent {
         json['origin_server_ts'] as int,
       ),
       unsigned = (json['unsigned'] as Map<String, Object?>?)?.copy(),
-      // Room v11 moved `redacts` into the content; top-level survives content stripping.
+      // Before room v11 servers only authorize the top-level `redacts`,
+      // v11 moved it into the content.
       redacts =
-          (json['content'] as Map<String, Object?>).tryGet<EventId>(
-            'redacts',
-          ) ??
-          json['redacts'] as EventId?,
+          json['redacts'] as EventId? ??
+          (json['content'] as Map<String, Object?>).tryGet<EventId>('redacts'),
       super.fromJson();
 
   @override

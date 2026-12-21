@@ -73,21 +73,23 @@ void main() async {
       expect(state.status, EventStatus.synced);
     });
 
-    test('redacts prefers content and falls back to top-level', () {
+    test('redacts prefers top-level and falls back to content', () {
+      // Pre-v11 servers only authorize the top-level target, content is free.
       final redaction = {
         'event_id': '\$redaction',
         'sender': senderID,
         'origin_server_ts': timestamp,
         'type': EventTypes.Redaction,
-        'redacts': '\$other',
-        'content': {'redacts': id},
+        'redacts': id,
+        'content': {'redacts': '\$spoofed'},
       };
       expect(MatrixEvent.fromJson(redaction).redacts, id);
       expect(Event.fromJson(redaction, room).redacts, id);
 
-      redaction['content'] = <String, Object?>{};
-      expect(MatrixEvent.fromJson(redaction).redacts, '\$other');
-      expect(Event.fromJson(redaction, room).redacts, '\$other');
+      redaction.remove('redacts');
+      redaction['content'] = {'redacts': id};
+      expect(MatrixEvent.fromJson(redaction).redacts, id);
+      expect(Event.fromJson(redaction, room).redacts, id);
     });
     test('Test all EventTypes', () async {
       Event event;
