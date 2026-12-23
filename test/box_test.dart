@@ -125,6 +125,56 @@ void main() {
       await box.clear();
     });
 
+    test('Box.getAll prefers uncommitted values over the store', () async {
+      final box = collection.openBox<String>('cats');
+      await box.put('k', 'old');
+      await box.put('deleted', 'v');
+      await collection.transaction(() async {
+        await box.put('k', 'new');
+        await box.delete('deleted');
+        expect(await box.getAll(['k', 'deleted', 'missing']), [
+          'new',
+          null,
+          null,
+        ]);
+        expect(await box.get('k'), 'new');
+      });
+      await box.clear();
+    });
+
+    test('Box.getAll remembers missing keys', () async {
+      final box = collection.openBox<String>('cats');
+      expect(await box.getAll(['k']), [null]);
+      // Another box instance has its own cache, so only the store changes.
+      await collection.openBox<String>('cats').put('k', 'v');
+      expect(await box.get('k'), null);
+      await box.clear();
+    });
+
+    test('Transaction keeps the order of writes, deletes and clears', () async {
+      final cats = collection.openBox<String>('cats');
+      final dogs = collection.openBox<String>('dogs');
+      await cats.put('stored', 'v');
+      await collection.transaction(() async {
+        await dogs.put('k', 'v');
+        await cats.put('cleared', 'v');
+        await cats.clear();
+        await cats.put('a', '1');
+        await cats.delete('a');
+        await cats.put('a', '2');
+        await cats.put('b', '1');
+        await cats.put('c', '1');
+        await cats.deleteAll(['b', 'c']);
+        await cats.put('c', '2');
+        await cats.put('d', '1');
+        await cats.delete('d');
+      });
+      expect(await cats.getAllValues(), {'a': '2', 'c': '2'});
+      expect(await dogs.getAllValues(), {'k': 'v'});
+      await cats.clear();
+      await dogs.clear();
+    });
+
     test('Box.deleteAll', () async {
       final box = collection.openBox<Map>('cats');
       await box.put('fluffy', data);

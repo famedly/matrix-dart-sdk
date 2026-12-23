@@ -210,8 +210,6 @@ class Box<V> {
 
     final executor = txn ?? boxCollection._db;
 
-    final list = <V?>[];
-
     final result = await executor.query(
       name,
       where: 'k IN (${keys.map((_) => '?').join(',')})',
@@ -223,12 +221,11 @@ class Box<V> {
 
     // We want to make sure that they values are returnd in the exact same
     // order than the given keys. That's why we do this instead of just return
-    // `resultMap.values`.
-    list.addAll(keys.map((key) => resultMap[key]));
-
-    _quickAccessCache.addAll(resultMap);
-
-    return list;
+    // `resultMap.values`. Cached values win, they may not be committed yet.
+    return [
+      for (final key in keys)
+        _quickAccessCache.putIfAbsent(key, () => resultMap[key]),
+    ];
   }
 
   Future<void> put(String key, V val) async {

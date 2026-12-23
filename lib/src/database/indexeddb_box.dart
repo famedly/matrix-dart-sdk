@@ -298,10 +298,11 @@ class Box<V> {
         return _fromValue(getObjectRequest.result?.dartify());
       }),
     );
-    for (var i = 0; i < keys.length; i++) {
-      _quickAccessCache[keys[i]] = list[i];
-    }
-    return list;
+    // Cached values win, they may not be committed yet.
+    return [
+      for (final (i, key) in keys.indexed)
+        _quickAccessCache.putIfAbsent(key, () => list[i]),
+    ];
   }
 
   Future<void> put(String key, V val, [IDBTransaction? txn]) async {
@@ -363,11 +364,9 @@ class Box<V> {
 
   Future<void> deleteAll(List<String> keys, [IDBTransaction? txn]) async {
     if (boxCollection._txnCache != null) {
-      boxCollection._txnCache!.add((txn) => deleteAll(keys, txn));
       for (final key in keys) {
-        _quickAccessCache[key] = null;
+        await delete(key);
       }
-      _quickAccessCachedKeys?.removeAll(keys);
       return;
     }
 
