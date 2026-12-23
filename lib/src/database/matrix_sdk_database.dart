@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:sqflite_common/sqflite.dart';
 
 import '../../encryption/ssss.dart';
@@ -35,7 +36,7 @@ import 'sqflite_box.dart' if (dart.library.js_interop) 'indexeddb_box.dart';
 /// Learn more at:
 /// https://github.com/famedly/matrix-dart-sdk/issues/1642#issuecomment-1865827227
 class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
-  static const int version = 12;
+  static const int version = 13;
   final String name;
 
   late BoxCollection _collection;
@@ -61,6 +62,10 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   late Box<Map> _roomAccountDataBox;
   late Box<Map> _inboundGroupSessionsBox;
   late Box<String> _inboundGroupSessionsUploadQueueBox;
+
+  /// Key is the sessionId to the roomId, so that the sessions of one room can
+  /// be found without reading all of them.
+  late Box<String> _inboundGroupSessionRoomsBox;
   late Box<Map> _outboundGroupSessionsBox;
   late Box<Map> _olmSessionsBox;
   late Box<Map> _ssssCacheBox;
@@ -119,6 +124,9 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   static const String _inboundGroupSessionsUploadQueueBoxName =
       'box_inbound_group_sessions_upload_queue';
+
+  static const String _inboundGroupSessionRoomsBoxName =
+      'box_inbound_group_session_rooms';
 
   static const String _outboundGroupSessionsBoxName =
       'box_outbound_group_session';
@@ -261,6 +269,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
         _roomAccountDataBoxName,
         _inboundGroupSessionsBoxName,
         _inboundGroupSessionsUploadQueueBoxName,
+        _inboundGroupSessionRoomsBoxName,
         _outboundGroupSessionsBoxName,
         _olmSessionsBoxName,
         _legacyUserDeviceKeysBoxName,
@@ -295,6 +304,9 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
     );
     _inboundGroupSessionsUploadQueueBox = _collection.openBox(
       _inboundGroupSessionsUploadQueueBoxName,
+    );
+    _inboundGroupSessionRoomsBox = _collection.openBox(
+      _inboundGroupSessionRoomsBoxName,
     );
     _outboundGroupSessionsBox = _collection.openBox(
       _outboundGroupSessionsBoxName,
@@ -355,8 +367,30 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
           await storeDeviceKeysList(entry.value);
         }
       });
+    }
+
+    if (currentVersion < 13) {
+      // Index the inbound group sessions by room. In chunks, as big accounts
+      // have more sessions than fit into memory at once.
+      final sessionIds = await _inboundGroupSessionsBox.getAllKeys();
+      for (final chunk in sessionIds.slices(500)) {
+        final sessions = await _inboundGroupSessionsBox.getAll(chunk);
+        await transaction(() async {
+          for (final (i, sessionId) in chunk.indexed) {
+            final roomId = sessions[i]?['room_id'];
+            if (roomId is! String) continue;
+            await _inboundGroupSessionRoomsBox.put(sessionId, roomId);
+          }
+        });
+        _inboundGroupSessionsBox.clearQuickAccessCache();
+      }
+      _inboundGroupSessionRoomsBox.clearQuickAccessCache();
+    }
+
+    // A newer version may have stored data we can not read.
+    if (currentVersion >= 11 && currentVersion < version) {
       await _clientBox.put('version', version.toString());
-      if (version == 12 && currentVersion == 11) return;
+      return;
     }
 
     // The default version upgrade:
@@ -376,6 +410,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
     _roomAccountDataBox.clearQuickAccessCache();
     _inboundGroupSessionsBox.clearQuickAccessCache();
     _inboundGroupSessionsUploadQueueBox.clearQuickAccessCache();
+    _inboundGroupSessionRoomsBox.clearQuickAccessCache();
     _outboundGroupSessionsBox.clearQuickAccessCache();
     _olmSessionsBox.clearQuickAccessCache();
     _ssssCacheBox.clearQuickAccessCache();
@@ -1255,6 +1290,7 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
       senderClaimedKeys: senderClaimedKey,
     ).toJson();
     await _inboundGroupSessionsBox.put(sessionId, json);
+    await _inboundGroupSessionRoomsBox.put(sessionId, roomId);
     // Mark this session as needing upload too
     await _inboundGroupSessionsUploadQueueBox.put(sessionId, roomId);
     return;
@@ -1450,6 +1486,23 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
+  Future<List<StoredInboundGroupSession>> getInboundGroupSessionsByRoom(
+    RoomId roomId,
+  ) async {
+    // The transaction waits for running ones, whose writes we can't see yet.
+    final sessionIds = <String>[];
+    await transaction(() async {
+      final rooms = await _inboundGroupSessionRoomsBox.getAllValues();
+      sessionIds.addAll(rooms.keys.where((id) => rooms[id] == roomId));
+    });
+    final sessions = await _inboundGroupSessionsBox.getAll(sessionIds);
+    return [
+      for (final raw in sessions.nonNulls)
+        StoredInboundGroupSession.fromJson(copyMap(raw)),
+    ];
+  }
+
+  @override
   Future<List<StoredInboundGroupSession>> getAllInboundGroupSessions() async {
     final rawSessions = await _inboundGroupSessionsBox.getAllValues();
     return rawSessions.values
@@ -1557,6 +1610,10 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
           key,
           json[_inboundGroupSessionsBoxName]![key],
         );
+        await _inboundGroupSessionRoomsBox.put(
+          key,
+          json[_inboundGroupSessionsBoxName]![key]['room_id'],
+        );
       }
       for (final key in json[_inboundGroupSessionsUploadQueueBoxName]!.keys) {
         await _inboundGroupSessionsUploadQueueBox.put(
@@ -1599,6 +1656,10 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
       }
       for (final key in json[_seenDeviceKeysBoxName]!.keys) {
         await _seenDeviceKeysBox.put(key, json[_seenDeviceKeysBoxName]![key]);
+      }
+      final dumpVersion = int.tryParse(await _clientBox.get('version') ?? '');
+      if (dumpVersion != null && dumpVersion < version) {
+        await _migrateFromVersion(dumpVersion);
       }
       return true;
     } catch (e, s) {

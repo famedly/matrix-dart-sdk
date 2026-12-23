@@ -174,6 +174,10 @@ abstract class DatabaseApi {
 
   Future<List<StoredInboundGroupSession>> getAllInboundGroupSessions();
 
+  Future<List<StoredInboundGroupSession>> getInboundGroupSessionsByRoom(
+    RoomId roomId,
+  );
+
   Future<StoredInboundGroupSession?> getInboundGroupSession(
     RoomId roomId,
     String sessionId,

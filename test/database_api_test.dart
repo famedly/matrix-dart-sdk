@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:matrix/encryption/utils/stored_inbound_group_session.dart';
 import 'package:matrix/matrix.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:test/test.dart';
@@ -528,6 +529,44 @@ void main() {
           'sessionId',
         );
       });
+      test('getInboundGroupSessionsByRoom', () async {
+        Future<void> store(RoomId roomId, String sessionId) =>
+            database.storeInboundGroupSession(
+              roomId,
+              sessionId,
+              'pickle',
+              '{}',
+              '{}',
+              '{}',
+              'senderKey',
+              '{}',
+            );
+        await store(RoomId('!a:example.com'), 'sessionA1');
+        await store(RoomId('!a:example.com'), 'sessionA2');
+        await store(RoomId('!a:example.comm'), 'sessionAA');
+        await store(RoomId('!b:example.com'), 'sessionB');
+        Future<Set<String>> sessionIds(RoomId roomId) async =>
+            (await database.getInboundGroupSessionsByRoom(
+              roomId,
+            )).map((session) => session.sessionId).toSet();
+        expect(await sessionIds(RoomId('!a:example.com')), {
+          'sessionA1',
+          'sessionA2',
+        });
+        expect(await sessionIds(RoomId('!b:example.com')), {'sessionB'});
+        expect(await sessionIds(RoomId('!c:example.com')), isEmpty);
+
+        // Sees what a running transaction stores.
+        final running = database.transaction(
+          () => store(RoomId('!a:example.com'), 'sessionA3'),
+        );
+        expect(await sessionIds(RoomId('!a:example.com')), {
+          'sessionA1',
+          'sessionA2',
+          'sessionA3',
+        });
+        await running;
+      });
       test('getSSSSCache', () async {
         final cache = await database.getSSSSCache('type');
         expect(cache, null);
@@ -847,16 +886,146 @@ void main() {
         expect(crossSigningKey?.usage, ['master']);
         expect(crossSigningKey?.ed25519Key, publicKey);
 
-        // Check if version is now 12:
+        // Check if version is now the current one:
         final version = await database.database!.query(
           'box_client',
           columns: ['v'],
           where: 'k = ?',
           whereArgs: ['version'],
         );
-        expect(version.first['v'], '12');
+        expect(version.first['v'], MatrixSdkDatabase.version.toString());
 
         await database.close();
+      });
+      test('Migrate from version 12', () async {
+        final sqliteDb = await databaseFactoryFfi.openDatabase(
+          ':memory:',
+          options: OpenDatabaseOptions(singleInstance: false),
+        );
+        for (final name in {
+          'box_client',
+          'box_rooms',
+          'box_preload_room_states',
+          'box_non_preload_room_states',
+          'box_inbound_group_session',
+        }) {
+          sqliteDb.execute(
+            'CREATE TABLE IF NOT EXISTS $name (k TEXT PRIMARY KEY NOT NULL, v TEXT)',
+          );
+        }
+        await sqliteDb.insert('box_client', {'k': 'version', 'v': '12'});
+        await sqliteDb.insert('box_rooms', {
+          'k': '!room:example.com',
+          'v': jsonEncode({'id': '!room:example.com', 'membership': 'join'}),
+        });
+        // More sessions than fit into one chunk of the migration.
+        for (var i = 0; i < 1200; i++) {
+          await sqliteDb.insert('box_inbound_group_session', {
+            'k': 'session$i',
+            'v': jsonEncode(
+              StoredInboundGroupSession(
+                roomId: RoomId('!room${i % 3}:example.com'),
+                sessionId: 'session$i',
+                pickle: 'pickle',
+                content: '{}',
+                indexes: '{}',
+                allowedAtIndex: '{}',
+                senderKey: 'senderKey',
+                senderClaimedKeys: '{}',
+              ).toJson(),
+            ),
+          });
+        }
+
+        final database = await MatrixSdkDatabase.init(
+          'unit_test.${DateTime.now().millisecondsSinceEpoch}',
+          database: sqliteDb,
+          sqfliteFactory: databaseFactoryFfi,
+        );
+
+        // The cache is kept.
+        expect(await sqliteDb.query('box_rooms'), hasLength(1));
+        // Existing sessions are indexed by room.
+        expect(
+          await database.getInboundGroupSessionsByRoom(
+            RoomId('!room1:example.com'),
+          ),
+          hasLength(400),
+        );
+        final version = await sqliteDb.query(
+          'box_client',
+          columns: ['v'],
+          where: 'k = ?',
+          whereArgs: ['version'],
+        );
+        expect(version.first['v'], MatrixSdkDatabase.version.toString());
+
+        await database.close();
+      });
+      test('Downgrade from a newer version clears the cache', () async {
+        final sqliteDb = await databaseFactoryFfi.openDatabase(
+          ':memory:',
+          options: OpenDatabaseOptions(singleInstance: false),
+        );
+        for (final name in {'box_client', 'box_rooms'}) {
+          await sqliteDb.execute(
+            'CREATE TABLE IF NOT EXISTS $name (k TEXT PRIMARY KEY NOT NULL, v TEXT)',
+          );
+        }
+        await sqliteDb.insert('box_client', {
+          'k': 'version',
+          'v': '${MatrixSdkDatabase.version + 1}',
+        });
+        await sqliteDb.insert('box_rooms', {
+          'k': '!room:example.com',
+          'v': jsonEncode({'id': '!room:example.com', 'membership': 'join'}),
+        });
+        final database = await MatrixSdkDatabase.init(
+          'unit_test.${DateTime.now().millisecondsSinceEpoch}',
+          database: sqliteDb,
+          sqfliteFactory: databaseFactoryFfi,
+        );
+        expect(await sqliteDb.query('box_rooms'), isEmpty);
+        await database.close();
+      });
+      test('importDump indexes the inbound group sessions by room', () async {
+        const roomId = RoomId('!room:example.com');
+        final database = await getMatrixSdkDatabase();
+        await database.storeInboundGroupSession(
+          roomId,
+          'session',
+          'pickle',
+          '{}',
+          '{}',
+          '{}',
+          'senderKey',
+          '{}',
+        );
+        final dump = await database.exportDump();
+
+        final imported = await getMatrixSdkDatabase();
+        expect(await imported.importDump(dump), true);
+        expect(
+          await imported.getInboundGroupSessionsByRoom(roomId),
+          hasLength(1),
+        );
+        // A dump of an older version gets migrated.
+        final oldDump = Map<String, dynamic>.from(jsonDecode(dump));
+        oldDump['box_client']['version'] = '12';
+        final importedOld = await getMatrixSdkDatabase();
+        expect(await importedOld.importDump(jsonEncode(oldDump)), true);
+        expect(
+          await importedOld.getInboundGroupSessionsByRoom(roomId),
+          hasLength(1),
+        );
+        expect(
+          (await importedOld.database!.query(
+            'box_client',
+            where: 'k = ?',
+            whereArgs: ['version'],
+          )).single['v'],
+          MatrixSdkDatabase.version.toString(),
+        );
       });
     });
   }
