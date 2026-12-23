@@ -719,6 +719,42 @@ void main() {
       );
     });
 
+    test('ignores room keys which do not match their session', () async {
+      const roomId = RoomId('!726s6s6q:example.com');
+      final keyManager = client.encryption!.keyManager;
+      Future<void> store(String sessionId, String sessionKey) => keyManager
+          .setInboundGroupSession(roomId, sessionId, client.identityKey, {
+            'algorithm': AlgorithmTypes.megolmV1AesSha2,
+            'session_key': sessionKey,
+          }, forwarded: true);
+
+      // The key of another session.
+      final session = vod.InboundGroupSession(vod.GroupSession().sessionKey);
+      await store('other', session.exportAtFirstKnownIndex());
+      expect(keyManager.getInboundGroupSession(roomId, 'other'), null);
+
+      // An earlier index replaces the known session, but not if its ratchet
+      // does not lead to the known one.
+      final sessionId = session.sessionId;
+      await store(sessionId, session.exportAt(1)!);
+      final known = keyManager.getInboundGroupSession(roomId, sessionId);
+      final broken = base64.decode(
+        base64.normalize(session.exportAtFirstKnownIndex()),
+      );
+      broken[10] ^= 1;
+      await store(sessionId, base64.encode(broken).replaceAll('=', ''));
+      expect(known, isNotNull);
+      expect(keyManager.getInboundGroupSession(roomId, sessionId), same(known));
+      await store(sessionId, session.exportAtFirstKnownIndex());
+      expect(
+        keyManager
+            .getInboundGroupSession(roomId, sessionId)
+            ?.inboundGroupSession
+            ?.firstKnownIndex,
+        0,
+      );
+    });
+
     test('dispose client', () async {
       await client.dispose(closeDatabase: false);
     });

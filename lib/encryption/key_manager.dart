@@ -119,6 +119,10 @@ class KeyManager {
       Logs().e('[Vodozemac] Could not create new InboundGroupSession', e, s);
       return Future.value();
     }
+    if (inboundGroupSession.sessionId != sessionId) {
+      Logs().w('[KeyManager] Ignoring room key with a wrong session ID');
+      return;
+    }
     final newSession = SessionKey(
       content: content,
       inboundGroupSession: inboundGroupSession,
@@ -140,6 +144,12 @@ class KeyManager {
       // use new session
     } else {
       // we are gonna keep our old session
+      return;
+    }
+    if (oldSession != null &&
+        inboundGroupSession.exportAt(oldFirstIndex) !=
+            oldSession.inboundGroupSession?.exportAtFirstKnownIndex()) {
+      Logs().w('[KeyManager] Ignoring room key which does not match our own');
       return;
     }
 
