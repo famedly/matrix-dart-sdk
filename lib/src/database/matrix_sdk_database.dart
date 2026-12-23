@@ -90,13 +90,6 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   @override
   final int maxFileSize;
 
-  // there was a field of type `dart:io:Directory` here. This one broke the
-  // dart js standalone compiler. Migration via URI as file system identifier.
-  @Deprecated(
-    'Breaks support for web standalone. Use [fileStorageLocation] instead.',
-  )
-  Object? get fileStoragePath => fileStorageLocation?.toFilePath();
-
   static const String _clientBoxName = 'box_client';
 
   static const String _accountDataBoxName = 'box_account_data';
@@ -324,26 +317,6 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   Future<void> _migrateFromVersion(int currentVersion) async {
     Logs().i('Migrate store database from version $currentVersion to $version');
-
-    if (currentVersion < 8) {
-      // Migrate to inbound group sessions upload queue:
-      final allInboundGroupSessions = await getAllInboundGroupSessions();
-      final sessionsToUpload = allInboundGroupSessions
-          // ignore: deprecated_member_use_from_same_package
-          .where((session) => session.uploaded == false)
-          .toList();
-      Logs().i(
-        'Move ${allInboundGroupSessions.length} inbound group sessions to upload to their own queue...',
-      );
-      await transaction(() async {
-        for (final session in sessionsToUpload) {
-          await _inboundGroupSessionsUploadQueueBox.put(
-            session.sessionId,
-            session.roomId,
-          );
-        }
-      });
-    }
 
     if (currentVersion < 12) {
       await transaction(() async {
@@ -622,10 +595,6 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
         .map((json) => OlmSession.fromJson(copyMap(json), userId))
         .toList();
   }
-
-  @override
-  Future<Map<String, Map>> getAllOlmSessions() =>
-      _olmSessionsBox.getAllValues();
 
   @override
   Future<List<OlmSession>> getOlmSessionsForDevices(
@@ -1095,6 +1064,40 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
       event.toJson(),
     );
     return;
+  }
+
+  @override
+  Future<void> prefetchEventUpdates(
+    Room room,
+    List<StrippedStateEvent> events,
+    EventUpdateType type,
+  ) async {
+    if (type == EventUpdateType.timeline || type == EventUpdateType.history) {
+      await _eventsBox.getAll([
+        for (final event in events)
+          if (event is MatrixEvent) TupleKey(room.id, event.eventId).toString(),
+      ]);
+    }
+    if (!room.isDirectChat) {
+      await _roomMembersBox.getAll(
+        {
+          for (final event in events)
+            if (event is MatrixEvent &&
+                {
+                  EventTypes.Message,
+                  EventTypes.Encrypted,
+                }.contains(event.type) &&
+                room.getState(EventTypes.RoomMember, event.senderId) == null)
+              TupleKey(room.id, event.senderId).toString(),
+        }.toList(),
+      );
+    }
+    await _userProfilesBox.getAll(
+      {
+        for (final event in events)
+          if (event.type == EventTypes.RoomMember) ?event.stateKey,
+      }.toList(),
+    );
   }
 
   @override

@@ -15,6 +15,7 @@ import 'package:matrix/matrix.dart';
 import 'package:matrix/src/utils/client_init_exception.dart';
 import 'package:matrix/src/utils/request_and_cache.dart';
 import 'package:path/path.dart' show join;
+import 'package:sqflite_common/sqflite_logger.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart'
     show Database, OpenDatabaseOptions, databaseFactoryFfi;
 import 'package:test/test.dart';
@@ -606,6 +607,64 @@ void main() {
         invite: ['@alice:example.invalid'],
         roomVersion: '3',
       );
+    });
+
+    test('sync reads the events and senders of a room at once', () async {
+      final queries = <String>[];
+      // ignore: experimental_member_use
+      final factory = SqfliteDatabaseFactoryLogger(
+        databaseFactoryFfi,
+        options: SqfliteLoggerOptions(
+          log: (event) {
+            if (event is SqfliteLoggerSqlEvent) queries.add(event.sql);
+          },
+        ),
+      );
+      final client = await getClient(
+        database: await MatrixSdkDatabase.init(
+          'query_count_test',
+          database: await factory.openDatabase(
+            ':memory:',
+            options: OpenDatabaseOptions(singleInstance: false),
+          ),
+        ),
+      );
+      final sync = SyncUpdate.fromJson({
+        'next_batch': 'fakesync',
+        'rooms': {
+          'join': {
+            '!prefetch:example.com': {
+              'timeline': {
+                'events': [
+                  for (var i = 0; i < 30; i++)
+                    {
+                      'type': 'm.room.message',
+                      'sender': '@user${i % 10}:example.com',
+                      'event_id': '\$prefetch$i',
+                      'origin_server_ts': 1417731086799 + i,
+                      'content': {'msgtype': 'm.text', 'body': '$i'},
+                    },
+                ],
+              },
+            },
+          },
+        },
+      });
+
+      queries.clear();
+      await client.database.transaction(() => client.handleSync(sync));
+
+      expect(
+        queries.where((sql) => sql.contains(' box_events ')),
+        hasLength(1),
+      );
+      expect(
+        queries.where((sql) => sql.contains(' box_room_members ')),
+        hasLength(1),
+      );
+      final room = client.getRoomById(RoomId('!prefetch:example.com'))!;
+      expect((await client.database.getEventList(room)).first.body, '29');
+      await client.dispose();
     });
 
     test('sync state event in-memory handling', () async {
@@ -2027,52 +2086,6 @@ void main() {
 
     test('dispose', () async {
       await matrix.dispose(closeDatabase: true);
-    });
-
-    test('Database Migration', () async {
-      final firstDatabase = await getDatabase();
-      final firstClient = Client(
-        'testclient',
-        httpClient: FakeMatrixApi(),
-        database: firstDatabase,
-      );
-      FakeMatrixApi.client = firstClient;
-      await firstClient.checkHomeserver(
-        Uri.parse('https://fakeServer.notExisting'),
-        checkWellKnown: false,
-      );
-      await firstClient.init(
-        newToken: 'abcd',
-        newUserID: UserId('@test:fakeServer.notExisting'),
-        newHomeserver: firstClient.homeserver,
-        newDeviceName: 'Text Matrix Client',
-        newDeviceID: DeviceId('GHTYAJCE'),
-        newOlmAccount: pickledOlmAccount,
-      );
-      await Future.delayed(Duration(milliseconds: 200));
-      await firstClient.dispose(closeDatabase: false);
-
-      final newClient = Client(
-        'testclient',
-        httpClient: FakeMatrixApi(),
-        database: await getDatabase(),
-        legacyDatabaseBuilder: (_) => firstDatabase,
-      );
-      final initStates = <InitState>{};
-      await newClient.init(onInitStateChanged: initStates.add);
-      expect(initStates, {
-        InitState.initializing,
-        InitState.migratingDatabase,
-        InitState.settingUpEncryption,
-        InitState.finished,
-      });
-      await Future.delayed(Duration(milliseconds: 200));
-      expect(newClient.isLogged(), true);
-      await newClient.dispose(closeDatabase: false);
-
-      await firstDatabase.close();
-      final sameOldFirstDatabase = await getDatabase();
-      expect(await sameOldFirstDatabase.getClient('testclient'), null);
     });
 
     test('getEventByPushNotification', () async {

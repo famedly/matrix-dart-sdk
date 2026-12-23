@@ -31,57 +31,6 @@ abstract class DatabaseApi {
     String? oidcClientId,
   });
 
-  @Deprecated('Use storeClient() instead.')
-  Future updateClient(
-    String homeserverUrl,
-    String token,
-    DateTime? tokenExpiresAt,
-    String? refreshToken,
-    UserId userId,
-    DeviceId? deviceId,
-    String? deviceName,
-    String? prevBatch,
-    String? olmAccount,
-    String? oidcClientId,
-  ) => storeClient(
-    homeserverUrl: homeserverUrl,
-    token: token,
-    tokenExpiresAt: tokenExpiresAt,
-    refreshToken: refreshToken,
-    userId: userId,
-    deviceId: deviceId,
-    deviceName: deviceName,
-    prevBatch: prevBatch,
-    olmAccount: olmAccount,
-    oidcClientId: oidcClientId,
-  );
-
-  @Deprecated('Use storeClient() instead.')
-  Future insertClient(
-    String name,
-    String homeserverUrl,
-    String token,
-    DateTime? tokenExpiresAt,
-    String? refreshToken,
-    UserId userId,
-    DeviceId? deviceId,
-    String? deviceName,
-    String? prevBatch,
-    String? olmAccount,
-    String? oidcClientId,
-  ) => storeClient(
-    homeserverUrl: homeserverUrl,
-    token: token,
-    tokenExpiresAt: tokenExpiresAt,
-    refreshToken: refreshToken,
-    userId: userId,
-    deviceId: deviceId,
-    deviceName: deviceName,
-    prevBatch: prevBatch,
-    olmAccount: olmAccount,
-    oidcClientId: oidcClientId,
-  );
-
   Future<List<Room>> getRoomList(Client client);
 
   Future<Room?> getSingleRoom(
@@ -102,6 +51,14 @@ abstract class DatabaseApi {
   );
 
   Future<void> deleteTimelineForRoom(RoomId roomId);
+
+  /// Loads what handling these events of a sync will read, so that it is not
+  /// read event by event.
+  Future<void> prefetchEventUpdates(
+    Room room,
+    List<StrippedStateEvent> events,
+    EventUpdateType type,
+  ) async {}
 
   /// Stores an EventUpdate object in the database. Must be called inside of
   /// [transaction].
@@ -255,8 +212,6 @@ abstract class DatabaseApi {
   );
 
   Future<List<OlmSession>> getOlmSessions(String identityKey, UserId userId);
-
-  Future<Map<String, Map>> getAllOlmSessions();
 
   Future<List<OlmSession>> getOlmSessionsForDevices(
     List<String> identityKeys,

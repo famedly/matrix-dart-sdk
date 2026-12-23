@@ -71,50 +71,45 @@ class BoxCollection with ZoneTransactionMixin {
     return Box<V>(name, this);
   }
 
-  List<Future<void> Function(IDBTransaction txn)>? _txnCache;
+  /// The writes of the running transaction, by box and key. A later write
+  /// replaces the earlier one, so each key is converted and stored only once.
+  Map<Object, Future<void> Function(IDBTransaction txn)>? _txnCache;
 
-  Future<void> transaction(
-    Future<void> Function() action, {
-    List<String>? boxNames,
-  }) => zoneTransaction(() async {
-    if (_txnCache != null) return action(); // nested, join the outer one
-    final txnCache = _txnCache = [];
-    try {
-      await action();
-    } finally {
-      _txnCache = null;
-    }
-    final cache = List<Future<void> Function(IDBTransaction txn)>.from(
-      txnCache,
-    );
-    if (cache.isEmpty) return;
+  Future<void> transaction(Future<void> Function() action) => zoneTransaction(
+    () async {
+      if (_txnCache != null) return action(); // nested, join the outer one
+      final txnCache = _txnCache = {};
+      try {
+        await action();
+      } finally {
+        _txnCache = null;
+      }
+      if (txnCache.isEmpty) return;
 
-    final transactionCompleter = Completer<void>();
-    final txn = _db.transaction(
-      boxNames?.jsify() ?? _db.objectStoreNames,
-      'readwrite',
-    );
-    for (final fun in cache) {
-      // The IDB methods return a Future in Dart but must not be awaited in
-      // order to have an actual transaction. They must only be performed and
-      // then the transaction object must call `txn.completed;` which then
-      // returns the actual future.
-      // https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction
-      unawaited(fun(txn));
-    }
+      final transactionCompleter = Completer<void>();
+      final txn = _db.transaction(_db.objectStoreNames, 'readwrite');
+      for (final fun in txnCache.values) {
+        // The IDB methods return a Future in Dart but must not be awaited in
+        // order to have an actual transaction. They must only be performed and
+        // then the transaction object must call `txn.completed;` which then
+        // returns the actual future.
+        // https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction
+        unawaited(fun(txn));
+      }
 
-    txn.onerror = (Event event) {
-      Logs().e('[IndexedDBBox] [transaction] Error - ${txn.error}');
-      transactionCompleter.completeError(
-        'Transaction not completed due to an error - ${txn.error}'.toJS,
-      );
-    }.toJS;
+      txn.onerror = (Event event) {
+        Logs().e('[IndexedDBBox] [transaction] Error - ${txn.error}');
+        transactionCompleter.completeError(
+          'Transaction not completed due to an error - ${txn.error}'.toJS,
+        );
+      }.toJS;
 
-    txn.oncomplete = (Event event) {
-      transactionCompleter.complete();
-    }.toJS;
-    return transactionCompleter.future;
-  });
+      txn.oncomplete = (Event event) {
+        transactionCompleter.complete();
+      }.toJS;
+      return transactionCompleter.future;
+    },
+  );
 
   Future<void> clear() async {
     final transactionCompleter = Completer();
@@ -188,9 +183,9 @@ class Box<V> {
 
   Box(this.name, this.boxCollection);
 
-  Future<List<String>> getAllKeys([IDBTransaction? txn]) async {
+  Future<List<String>> getAllKeys() async {
     if (_quickAccessCachedKeys != null) return _quickAccessCachedKeys!.toList();
-    txn ??= boxCollection._db.transaction(name.toJS, 'readonly');
+    final txn = boxCollection._db.transaction(name.toJS, 'readonly');
     final keys = await _getAllKeysFromStore(txn);
     _quickAccessCachedKeys = keys.toSet();
     return keys;
@@ -219,8 +214,8 @@ class Box<V> {
     return (request.result?.dartify() as List?)?.cast<String>() ?? [];
   }
 
-  Future<Map<String, V>> getAllValues([IDBTransaction? txn]) async {
-    txn ??= boxCollection._db.transaction(name.toJS, 'readonly');
+  Future<Map<String, V>> getAllValues() async {
+    final txn = boxCollection._db.transaction(name.toJS, 'readonly');
     final store = txn.objectStore(name);
     final map = <String, V>{};
 
@@ -252,9 +247,9 @@ class Box<V> {
     return map;
   }
 
-  Future<V?> get(String key, [IDBTransaction? txn]) async {
+  Future<V?> get(String key) async {
     if (_quickAccessCache.containsKey(key)) return _quickAccessCache[key];
-    txn ??= boxCollection._db.transaction(name.toJS, 'readonly');
+    final txn = boxCollection._db.transaction(name.toJS, 'readonly');
     final store = txn.objectStore(name);
     final getObjectRequest = store.get(key.toJS);
     final getObjectCompleter = Completer();
@@ -272,11 +267,11 @@ class Box<V> {
     return _quickAccessCache[key];
   }
 
-  Future<List<V?>> getAll(List<String> keys, [IDBTransaction? txn]) async {
+  Future<List<V?>> getAll(List<String> keys) async {
     if (keys.every(_quickAccessCache.containsKey)) {
       return keys.map((key) => _quickAccessCache[key]).toList();
     }
-    txn ??= boxCollection._db.transaction(name.toJS, 'readonly');
+    final txn = boxCollection._db.transaction(name.toJS, 'readonly');
     final store = txn.objectStore(name);
     final list = await Future.wait(
       keys.map((key) async {
@@ -298,15 +293,16 @@ class Box<V> {
         return _fromValue(getObjectRequest.result?.dartify());
       }),
     );
-    for (var i = 0; i < keys.length; i++) {
-      _quickAccessCache[keys[i]] = list[i];
-    }
-    return list;
+    // Cached values win, they may not be committed yet.
+    return [
+      for (final (i, key) in keys.indexed)
+        _quickAccessCache.putIfAbsent(key, () => list[i]),
+    ];
   }
 
   Future<void> put(String key, V val, [IDBTransaction? txn]) async {
     if (boxCollection._txnCache != null) {
-      boxCollection._txnCache!.add((txn) => put(key, val, txn));
+      boxCollection._txnCache![(this, key)] = (txn) => put(key, val, txn);
       _quickAccessCache[key] = val;
       _quickAccessCachedKeys?.add(key);
       return;
@@ -333,7 +329,7 @@ class Box<V> {
 
   Future<void> delete(String key, [IDBTransaction? txn]) async {
     if (boxCollection._txnCache != null) {
-      boxCollection._txnCache!.add((txn) => delete(key, txn));
+      boxCollection._txnCache![(this, key)] = (txn) => delete(key, txn);
       _quickAccessCache[key] = null;
       _quickAccessCachedKeys?.remove(key);
       return;
@@ -363,11 +359,9 @@ class Box<V> {
 
   Future<void> deleteAll(List<String> keys, [IDBTransaction? txn]) async {
     if (boxCollection._txnCache != null) {
-      boxCollection._txnCache!.add((txn) => deleteAll(keys, txn));
       for (final key in keys) {
-        _quickAccessCache[key] = null;
+        await delete(key);
       }
-      _quickAccessCachedKeys?.removeAll(keys);
       return;
     }
 
@@ -402,7 +396,9 @@ class Box<V> {
 
   Future<void> clear([IDBTransaction? txn]) async {
     if (boxCollection._txnCache != null) {
-      boxCollection._txnCache!.add(clear);
+      boxCollection._txnCache!
+        ..removeWhere((key, _) => key is (Box, String) && key.$1 == this)
+        ..[Object()] = clear;
     } else {
       txn ??= boxCollection._db.transaction(name.toJS, 'readwrite');
       final store = txn.objectStore(name);
