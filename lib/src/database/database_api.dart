@@ -31,57 +31,6 @@ abstract class DatabaseApi {
     String? oidcClientId,
   });
 
-  @Deprecated('Use storeClient() instead.')
-  Future updateClient(
-    String homeserverUrl,
-    String token,
-    DateTime? tokenExpiresAt,
-    String? refreshToken,
-    UserId userId,
-    DeviceId? deviceId,
-    String? deviceName,
-    String? prevBatch,
-    String? olmAccount,
-    String? oidcClientId,
-  ) => storeClient(
-    homeserverUrl: homeserverUrl,
-    token: token,
-    tokenExpiresAt: tokenExpiresAt,
-    refreshToken: refreshToken,
-    userId: userId,
-    deviceId: deviceId,
-    deviceName: deviceName,
-    prevBatch: prevBatch,
-    olmAccount: olmAccount,
-    oidcClientId: oidcClientId,
-  );
-
-  @Deprecated('Use storeClient() instead.')
-  Future insertClient(
-    String name,
-    String homeserverUrl,
-    String token,
-    DateTime? tokenExpiresAt,
-    String? refreshToken,
-    UserId userId,
-    DeviceId? deviceId,
-    String? deviceName,
-    String? prevBatch,
-    String? olmAccount,
-    String? oidcClientId,
-  ) => storeClient(
-    homeserverUrl: homeserverUrl,
-    token: token,
-    tokenExpiresAt: tokenExpiresAt,
-    refreshToken: refreshToken,
-    userId: userId,
-    deviceId: deviceId,
-    deviceName: deviceName,
-    prevBatch: prevBatch,
-    olmAccount: olmAccount,
-    oidcClientId: oidcClientId,
-  );
-
   Future<List<Room>> getRoomList(Client client);
 
   Future<Room?> getSingleRoom(
@@ -263,8 +212,6 @@ abstract class DatabaseApi {
   );
 
   Future<List<OlmSession>> getOlmSessions(String identityKey, UserId userId);
-
-  Future<Map<String, Map>> getAllOlmSessions();
 
   Future<List<OlmSession>> getOlmSessionsForDevices(
     List<String> identityKeys,

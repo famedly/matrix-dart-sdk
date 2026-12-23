@@ -77,8 +77,6 @@ class Client extends MatrixApi {
 
   int? get id => _id;
 
-  final FutureOr<DatabaseApi> Function(Client)? legacyDatabaseBuilder;
-
   DatabaseApi _database;
 
   DatabaseApi get database => _database;
@@ -170,7 +168,6 @@ class Client extends MatrixApi {
   /// Create a client
   /// [clientName] = unique identifier of this client
   /// [databaseBuilder]: A function that creates the database instance, that will be used.
-  /// [legacyDatabaseBuilder]: Use this for your old database implementation to perform an automatic migration
   /// [databaseDestroyer]: A function that can be used to destroy a database instance, for example by deleting files from disk.
   /// [verificationMethods]: A set of all the verification methods this client can handle. Includes:
   ///    KeyVerificationMethod.numbers: Compare numbers. Most basic, should be supported
@@ -214,7 +211,6 @@ class Client extends MatrixApi {
   Client(
     this.clientName, {
     required DatabaseApi database,
-    this.legacyDatabaseBuilder,
     Set<KeyVerificationMethod>? verificationMethods,
     http.Client? httpClient,
     Set<String>? importantStateEvents,
@@ -2231,10 +2227,6 @@ class Client extends MatrixApi {
     bool waitForFirstSync = true,
     bool waitUntilLoadCompletedLoaded = true,
 
-    /// Will be called if the app performs a migration task from the [legacyDatabaseBuilder]
-    @Deprecated('Use onInitStateChanged and listen to `InitState.migration`.')
-    void Function()? onMigration,
-
     /// To track what actually happens you can set a callback here.
     void Function(InitState)? onInitStateChanged,
   }) async {
@@ -2336,16 +2328,6 @@ class Client extends MatrixApi {
       }
 
       if (accessToken == null || homeserver == null || userID == null) {
-        if (legacyDatabaseBuilder != null) {
-          await _migrateFromLegacyDatabase(
-            onInitStateChanged: onInitStateChanged,
-            onMigration: onMigration,
-          );
-          if (isLogged()) {
-            onInitStateChanged?.call(InitState.finished);
-            return;
-          }
-        }
         // we aren't logged in
         await encryption?.dispose();
         _encryption = null;
@@ -2446,12 +2428,6 @@ class Client extends MatrixApi {
   }) async {
     Logs().i('Clearing the session because of $reason');
     Logs().outputEvents.clear();
-    DatabaseApi? legacyDatabase;
-    if (legacyDatabaseBuilder != null) {
-      // If there was data in the legacy db, it will never let the SDK
-      // completely log out as we migrate data from it, everytime we `init`
-      legacyDatabase = await legacyDatabaseBuilder?.call(this);
-    }
     _clearing = true;
     try {
       // A refresh still storing its token would write the credentials back.
@@ -2461,13 +2437,10 @@ class Client extends MatrixApi {
           .catchError((_) {});
       await abortSync();
       await database.clear();
-      await legacyDatabase?.clear();
       _backgroundSync = true;
     } catch (e, s) {
       Logs().e('Unable to clear database', e, s);
       await database.delete();
-      await legacyDatabase?.delete();
-      legacyDatabase = null;
       await dispose();
     } finally {
       _clearing = false;
@@ -4392,108 +4365,6 @@ class Client extends MatrixApi {
     return;
   }
 
-  Future<void> _migrateFromLegacyDatabase({
-    void Function(InitState)? onInitStateChanged,
-    void Function()? onMigration,
-  }) async {
-    Logs().i('Check legacy database for migration data...');
-    final legacyDatabase = await legacyDatabaseBuilder?.call(this);
-    final migrateClient = await legacyDatabase?.getClient(clientName);
-    final database = this.database;
-
-    if (migrateClient == null || legacyDatabase == null) {
-      await legacyDatabase?.close();
-      _initLock = false;
-      return;
-    }
-    Logs().i('Found data in the legacy database!');
-    onInitStateChanged?.call(InitState.migratingDatabase);
-    onMigration?.call();
-    _id = migrateClient['client_id'];
-    final tokenExpiresAtMs = int.tryParse(
-      migrateClient.tryGet<String>('token_expires_at') ?? '',
-    );
-    await database.storeClient(
-      homeserverUrl: migrateClient['homeserver_url'],
-      token: migrateClient['token'],
-      tokenExpiresAt: tokenExpiresAtMs == null
-          ? null
-          : DateTime.fromMillisecondsSinceEpoch(tokenExpiresAtMs),
-      refreshToken: migrateClient['refresh_token'],
-      userId: migrateClient['user_id'],
-      deviceId: migrateClient['device_id'],
-      deviceName: migrateClient['device_name'],
-      olmAccount: migrateClient['olm_account'],
-      oidcClientId: migrateClient['oidc_client_id'],
-    );
-    Logs().d('Migrate SSSSCache...');
-    for (final type in cacheTypes) {
-      final ssssCache = await legacyDatabase.getSSSSCache(type);
-      if (ssssCache != null) {
-        Logs().d('Migrate $type...');
-        await database.storeSSSSCache(
-          type,
-          ssssCache.keyId ?? '',
-          ssssCache.ciphertext ?? '',
-          ssssCache.content ?? '',
-        );
-      }
-    }
-    Logs().d('Migrate OLM sessions...');
-    try {
-      final olmSessions = await legacyDatabase.getAllOlmSessions();
-      for (final identityKey in olmSessions.keys) {
-        final sessions = olmSessions[identityKey]!;
-        for (final sessionId in sessions.keys) {
-          final session = sessions[sessionId];
-          await database.storeOlmSession(
-            identityKey,
-            session['session_id'] as String,
-            session['pickle'] as String,
-            session['last_received'] as int,
-          );
-        }
-      }
-    } catch (e, s) {
-      Logs().e('Unable to migrate OLM sessions!', e, s);
-    }
-    Logs().d('Migrate Device Keys...');
-    final userDeviceKeys = await legacyDatabase.getUserDeviceKeys(this);
-    for (final userId in userDeviceKeys.keys) {
-      await database.storeDeviceKeysList(userDeviceKeys[userId]!);
-    }
-    Logs().d('Migrate inbound group sessions...');
-    try {
-      final sessions = await legacyDatabase.getAllInboundGroupSessions();
-      for (var i = 0; i < sessions.length; i++) {
-        Logs().d('$i / ${sessions.length}');
-        final session = sessions[i];
-        await database.storeInboundGroupSession(
-          session.roomId,
-          session.sessionId,
-          session.pickle,
-          session.content,
-          session.indexes,
-          session.allowedAtIndex,
-          session.senderKey,
-          session.senderClaimedKeys,
-        );
-      }
-    } catch (e, s) {
-      Logs().e('Unable to migrate inbound group sessions!', e, s);
-    }
-
-    await legacyDatabase.clear();
-    await legacyDatabase.delete();
-
-    _initLock = false;
-    return init(
-      waitForFirstSync: false,
-      waitUntilLoadCompletedLoaded: false,
-      onInitStateChanged: onInitStateChanged,
-    );
-  }
-
   /// Strips all information out of an event which isn't critical to the
   /// integrity of the server-side representation of the room.
   ///
@@ -4630,7 +4501,7 @@ enum InitState {
   /// Initialization has been started. Client fetches information from the database.
   initializing,
 
-  /// The database has been updated. A migration is in progress.
+  @Deprecated('Never emitted since the legacy database migration was removed.')
   migratingDatabase,
 
   /// The encryption module will be set up now. For the first login this also

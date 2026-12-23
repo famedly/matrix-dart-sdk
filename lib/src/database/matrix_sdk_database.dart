@@ -90,13 +90,6 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   @override
   final int maxFileSize;
 
-  // there was a field of type `dart:io:Directory` here. This one broke the
-  // dart js standalone compiler. Migration via URI as file system identifier.
-  @Deprecated(
-    'Breaks support for web standalone. Use [fileStorageLocation] instead.',
-  )
-  Object? get fileStoragePath => fileStorageLocation?.toFilePath();
-
   static const String _clientBoxName = 'box_client';
 
   static const String _accountDataBoxName = 'box_account_data';
@@ -324,26 +317,6 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
 
   Future<void> _migrateFromVersion(int currentVersion) async {
     Logs().i('Migrate store database from version $currentVersion to $version');
-
-    if (currentVersion < 8) {
-      // Migrate to inbound group sessions upload queue:
-      final allInboundGroupSessions = await getAllInboundGroupSessions();
-      final sessionsToUpload = allInboundGroupSessions
-          // ignore: deprecated_member_use_from_same_package
-          .where((session) => session.uploaded == false)
-          .toList();
-      Logs().i(
-        'Move ${allInboundGroupSessions.length} inbound group sessions to upload to their own queue...',
-      );
-      await transaction(() async {
-        for (final session in sessionsToUpload) {
-          await _inboundGroupSessionsUploadQueueBox.put(
-            session.sessionId,
-            session.roomId,
-          );
-        }
-      });
-    }
 
     if (currentVersion < 12) {
       await transaction(() async {
@@ -622,10 +595,6 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
         .map((json) => OlmSession.fromJson(copyMap(json), userId))
         .toList();
   }
-
-  @override
-  Future<Map<String, Map>> getAllOlmSessions() =>
-      _olmSessionsBox.getAllValues();
 
   @override
   Future<List<OlmSession>> getOlmSessionsForDevices(

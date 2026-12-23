@@ -53,23 +53,22 @@ class BoxCollection with ZoneTransactionMixin {
   /// replaces the earlier one, so each key is encoded and stored only once.
   Map<Object, void Function(Batch batch)>? _activeWrites;
 
-  Future<void> transaction(
-    Future<void> Function() action, {
-    List<String>? boxNames,
-  }) => zoneTransaction(() async {
-    if (_activeWrites != null) return action(); // nested, join the outer one
-    final writes = _activeWrites = {};
-    try {
-      await action();
-    } finally {
-      _activeWrites = null;
-    }
-    final batch = _db.batch();
-    for (final write in writes.values) {
-      write(batch);
-    }
-    await batch.commit(noResult: true);
-  });
+  Future<void> transaction(Future<void> Function() action) => zoneTransaction(
+    () async {
+      if (_activeWrites != null) return action(); // nested, join the outer one
+      final writes = _activeWrites = {};
+      try {
+        await action();
+      } finally {
+        _activeWrites = null;
+      }
+      final batch = _db.batch();
+      for (final write in writes.values) {
+        write(batch);
+      }
+      await batch.commit(noResult: true);
+    },
+  );
 
   Future<void> clear() => transaction(() async {
     for (final name in boxNames) {
@@ -78,10 +77,6 @@ class BoxCollection with ZoneTransactionMixin {
   });
 
   Future<void> close() => zoneTransaction(_db.close);
-
-  @Deprecated('use collection.deleteDatabase now')
-  static Future<void> delete(String path, [dynamic factory]) =>
-      (factory ?? databaseFactory).deleteDatabase(path);
 
   Future<void> deleteDatabase(String path, [dynamic factory]) async {
     await close();
@@ -157,22 +152,18 @@ class Box<V> {
     }
   }
 
-  Future<List<String>> getAllKeys([Transaction? txn]) async {
+  Future<List<String>> getAllKeys() async {
     if (_quickAccessCachedKeys != null) return _quickAccessCachedKeys!.toList();
 
-    final executor = txn ?? boxCollection._db;
-
-    final result = await executor.query(name, columns: ['k']);
+    final result = await boxCollection._db.query(name, columns: ['k']);
     final keys = result.map((row) => row['k'] as String).toList();
 
     _quickAccessCachedKeys = keys.toSet();
     return keys;
   }
 
-  Future<Map<String, V>> getAllValues([Transaction? txn]) async {
-    final executor = txn ?? boxCollection._db;
-
-    final result = await executor.query(name);
+  Future<Map<String, V>> getAllValues() async {
+    final result = await boxCollection._db.query(name);
     return Map.fromEntries(
       result.map(
         (row) => MapEntry(row['k'] as String, _fromString(row['v']) as V),
@@ -180,12 +171,10 @@ class Box<V> {
     );
   }
 
-  Future<V?> get(String key, [Transaction? txn]) async {
+  Future<V?> get(String key) async {
     if (_quickAccessCache.containsKey(key)) return _quickAccessCache[key];
 
-    final executor = txn ?? boxCollection._db;
-
-    final result = await executor.query(
+    final result = await boxCollection._db.query(
       name,
       columns: ['v'],
       where: 'k = ?',
@@ -197,7 +186,7 @@ class Box<V> {
     return value;
   }
 
-  Future<List<V?>> getAll(List<String> keys, [Transaction? txn]) async {
+  Future<List<V?>> getAll(List<String> keys) async {
     if (!keys.any((key) => !_quickAccessCache.containsKey(key))) {
       return keys.map((key) => _quickAccessCache[key]).toList();
     }
@@ -213,9 +202,7 @@ class Box<V> {
       ];
     }
 
-    final executor = txn ?? boxCollection._db;
-
-    final result = await executor.query(
+    final result = await boxCollection._db.query(
       name,
       where: 'k IN (${keys.map((_) => '?').join(',')})',
       whereArgs: keys,

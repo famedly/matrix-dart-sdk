@@ -2088,52 +2088,6 @@ void main() {
       await matrix.dispose(closeDatabase: true);
     });
 
-    test('Database Migration', () async {
-      final firstDatabase = await getDatabase();
-      final firstClient = Client(
-        'testclient',
-        httpClient: FakeMatrixApi(),
-        database: firstDatabase,
-      );
-      FakeMatrixApi.client = firstClient;
-      await firstClient.checkHomeserver(
-        Uri.parse('https://fakeServer.notExisting'),
-        checkWellKnown: false,
-      );
-      await firstClient.init(
-        newToken: 'abcd',
-        newUserID: UserId('@test:fakeServer.notExisting'),
-        newHomeserver: firstClient.homeserver,
-        newDeviceName: 'Text Matrix Client',
-        newDeviceID: DeviceId('GHTYAJCE'),
-        newOlmAccount: pickledOlmAccount,
-      );
-      await Future.delayed(Duration(milliseconds: 200));
-      await firstClient.dispose(closeDatabase: false);
-
-      final newClient = Client(
-        'testclient',
-        httpClient: FakeMatrixApi(),
-        database: await getDatabase(),
-        legacyDatabaseBuilder: (_) => firstDatabase,
-      );
-      final initStates = <InitState>{};
-      await newClient.init(onInitStateChanged: initStates.add);
-      expect(initStates, {
-        InitState.initializing,
-        InitState.migratingDatabase,
-        InitState.settingUpEncryption,
-        InitState.finished,
-      });
-      await Future.delayed(Duration(milliseconds: 200));
-      expect(newClient.isLogged(), true);
-      await newClient.dispose(closeDatabase: false);
-
-      await firstDatabase.close();
-      final sameOldFirstDatabase = await getDatabase();
-      expect(await sameOldFirstDatabase.getClient('testclient'), null);
-    });
-
     test('getEventByPushNotification', () async {
       final client =
           Client(
