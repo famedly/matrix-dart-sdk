@@ -498,6 +498,188 @@ class GetAuthMetadataResponse {
   );
 }
 
+/// A Matrix-level Error
+@_NameSource('rule override spec')
+class ErrorResponse {
+  ErrorResponse({required this.errcode, this.error});
+
+  ErrorResponse.fromJson(Map<String, Object?> json)
+    : errcode = json['errcode'] as String,
+      error = ((v) => v != null ? v as String : null)(json['error']);
+  Map<String, Object?> toJson() {
+    final error = this.error;
+    return {'errcode': errcode, if (error != null) 'error': error};
+  }
+
+  /// An error code.
+  String errcode;
+
+  /// A human-readable error message.
+  String? error;
+
+  @dart.override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ErrorResponse &&
+          other.runtimeType == runtimeType &&
+          other.errcode == errcode &&
+          other.error == error);
+
+  @dart.override
+  int get hashCode => Object.hash(errcode, error);
+}
+
+///
+@_NameSource('spec')
+class DelayedEventFinalisation {
+  DelayedEventFinalisation({
+    this.error,
+    this.eventId,
+    required this.finalisedTs,
+  });
+
+  DelayedEventFinalisation.fromJson(Map<String, Object?> json)
+    : error = ((v) => v != null
+          ? ErrorResponse.fromJson(v as Map<String, Object?>)
+          : null)(json['error']),
+      eventId = ((v) => v != null ? v as EventId : null)(json['event_id']),
+      finalisedTs = json['finalised_ts'] as int;
+  Map<String, Object?> toJson() {
+    final error = this.error;
+    final eventId = this.eventId;
+    return {
+      if (error != null) 'error': error.toJson(),
+      if (eventId != null) 'event_id': eventId,
+      'finalised_ts': finalisedTs,
+    };
+  }
+
+  /// If the delayed event was cancelled due to an error when trying to send it,
+  /// the [standard error response](https://spec.matrix.org/unstable/client-server-api/#standard-error-response)
+  /// of the error that prevented the delayed event from being sent. Otherwise,
+  /// absent.
+  ErrorResponse? error;
+
+  /// If the delayed event was sent, the [event ID](https://spec.matrix.org/unstable/appendices/#event-ids) of the event.
+  /// Otherwise, absent.
+  EventId? eventId;
+
+  /// The timestamp (in milliseconds since the unix epoch) when the delayed event was
+  /// sent or cancelled.
+  int finalisedTs;
+
+  @dart.override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DelayedEventFinalisation &&
+          other.runtimeType == runtimeType &&
+          other.error == error &&
+          other.eventId == eventId &&
+          other.finalisedTs == finalisedTs);
+
+  @dart.override
+  int get hashCode => Object.hash(error, eventId, finalisedTs);
+}
+
+///
+@_NameSource('generated')
+class GetDelayedEventResponse {
+  GetDelayedEventResponse({
+    required this.content,
+    required this.delayId,
+    required this.delayMs,
+    required this.delayedSinceTs,
+    this.finalised,
+    required this.roomId,
+    this.stateKey,
+    required this.type,
+  });
+
+  GetDelayedEventResponse.fromJson(Map<String, Object?> json)
+    : content = json['content'] as Map<String, Object?>,
+      delayId = json['delay_id'] as String,
+      delayMs = json['delay_ms'] as int,
+      delayedSinceTs = json['delayed_since_ts'] as int,
+      finalised = ((v) => v != null
+          ? DelayedEventFinalisation.fromJson(v as Map<String, Object?>)
+          : null)(json['finalised']),
+      roomId = json['room_id'] as RoomId,
+      stateKey = ((v) => v != null ? v as String : null)(json['state_key']),
+      type = json['type'] as String;
+  Map<String, Object?> toJson() {
+    final finalised = this.finalised;
+    final stateKey = this.stateKey;
+    return {
+      'content': content,
+      'delay_id': delayId,
+      'delay_ms': delayMs,
+      'delayed_since_ts': delayedSinceTs,
+      if (finalised != null) 'finalised': finalised.toJson(),
+      'room_id': roomId,
+      if (stateKey != null) 'state_key': stateKey,
+      'type': type,
+    };
+  }
+
+  /// The content of the delayed event as supplied when scheduling the delayed
+  /// event via the `content` request property of
+  /// [`PUT /rooms/{roomId}/delayed_event/{eventType}/{txnId}`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomiddelayed_eventeventtypetxnid).
+  Map<String, Object?> content;
+
+  /// The identifier of the delayed event.
+  String delayId;
+
+  /// The delay in milliseconds as supplied when scheduling the delayed event
+  /// via the `delay_ms` request property of
+  /// [`PUT /rooms/{roomId}/delayed_event/{eventType}/{txnId}`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomiddelayed_eventeventtypetxnid).
+  int delayMs;
+
+  /// The timestamp (in milliseconds since the unix epoch) when the delayed event
+  /// was scheduled or last restarted.
+  int delayedSinceTs;
+
+  /// If the delayed event has been sent or cancelled, details of how this happened.
+  /// Otherwise, absent.
+  DelayedEventFinalisation? finalised;
+
+  /// The [room ID](https://spec.matrix.org/unstable/appendices/#room-ids) of the room that the delayed event
+  /// was scheduled to be sent in.
+  RoomId roomId;
+
+  /// The state key of the delayed event if it is a state event. Absent
+  /// otherwise.
+  String? stateKey;
+
+  /// The event type of the delayed event.
+  String type;
+
+  @dart.override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GetDelayedEventResponse &&
+          other.runtimeType == runtimeType &&
+          other.content == content &&
+          other.delayId == delayId &&
+          other.delayMs == delayMs &&
+          other.delayedSinceTs == delayedSinceTs &&
+          other.finalised == finalised &&
+          other.roomId == roomId &&
+          other.stateKey == stateKey &&
+          other.type == type);
+
+  @dart.override
+  int get hashCode => Object.hash(
+    content,
+    delayId,
+    delayMs,
+    delayedSinceTs,
+    finalised,
+    roomId,
+    stateKey,
+    type,
+  );
+}
+
 ///
 @_NameSource('generated')
 class GenerateLoginTokenResponse {
@@ -1665,13 +1847,13 @@ class GetSpaceHierarchyResponse {
   ///
   /// The server should return any rooms where at least one of the following conditions is true:
   ///
-  /// * The requesting user is currently a member (their [room membership](#room-membership) is `join`).
+  /// * The requesting user is currently a member (their [room membership](https://spec.matrix.org/unstable/client-server-api/#room-membership) is `join`).
   /// * The requesting user already has permission to join, i.e. one of the following:
   ///   * The user's room membership is `invite`.
-  ///   * The room's [join rules](#mroomjoin_rules) are set to `public`.
-  ///   * The room's join rules are set to [`restricted`](#restricted-rooms), provided the user meets one of the specified conditions.
+  ///   * The room's [join rules](https://spec.matrix.org/unstable/client-server-api/#mroomjoin_rules) are set to `public`.
+  ///   * The room's join rules are set to [`restricted`](https://spec.matrix.org/unstable/client-server-api/#restricted-rooms), provided the user meets one of the specified conditions.
   /// * The room is "knockable" (the room's join rules are set to `knock`, or `knock_restricted`, in a room version that supports those settings).
-  /// * The room's [`m.room.history_visibility`](#room-history-visibility) is set to `world_readable`.
+  /// * The room's [`m.room.history_visibility`](https://spec.matrix.org/unstable/client-server-api/#room-history-visibility) is set to `world_readable`.
   List<SpaceRoomsChunk$2> rooms;
 
   @dart.override
@@ -1970,6 +2152,38 @@ class GetEventByTimestampResponse {
 
   @dart.override
   int get hashCode => Object.hash(eventId, originServerTs);
+}
+
+/// Details on a specific transport.
+@_NameSource('rule override spec')
+class RtcTransport {
+  RtcTransport({required this.type, this.additionalProperties = const {}});
+
+  RtcTransport.fromJson(Map<String, Object?> json)
+    : type = json['type'] as String,
+      additionalProperties = Map.fromEntries(
+        json.entries
+            .where((e) => !['type'].contains(e.key))
+            .map((e) => MapEntry(e.key, e.value as Object?)),
+      );
+  Map<String, Object?> toJson() => {...additionalProperties, 'type': type};
+
+  /// The globally unique transport identifier.
+  ///
+  /// MUST follow the [Common Namespaced Identifier Grammar](https://spec.matrix.org/unstable/appendices#common-namespaced-identifier-grammar).
+  String type;
+
+  Map<String, Object?> additionalProperties;
+
+  @dart.override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RtcTransport &&
+          other.runtimeType == runtimeType &&
+          other.type == type);
+
+  @dart.override
+  int get hashCode => type.hashCode;
 }
 
 ///
@@ -2403,6 +2617,42 @@ class AccountModerationCapability {
 
 ///
 @_NameSource('spec')
+class DelayedEventsCapability {
+  DelayedEventsCapability({
+    required this.maxDelayMs,
+    required this.maxScheduled,
+  });
+
+  DelayedEventsCapability.fromJson(Map<String, Object?> json)
+    : maxDelayMs = json['max_delay_ms'] as int,
+      maxScheduled = json['max_scheduled'] as int;
+  Map<String, Object?> toJson() => {
+    'max_delay_ms': maxDelayMs,
+    'max_scheduled': maxScheduled,
+  };
+
+  /// The maximum delay in milliseconds that is allowed for a delayed event.
+  /// MUST be non-negative. `0` if delayed events are disabled.
+  int maxDelayMs;
+
+  /// The maximum number of delayed events that a user may have scheduled
+  /// at once. MUST be non-negative. `0` if delayed events are disabled.
+  int maxScheduled;
+
+  @dart.override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DelayedEventsCapability &&
+          other.runtimeType == runtimeType &&
+          other.maxDelayMs == maxDelayMs &&
+          other.maxScheduled == maxScheduled);
+
+  @dart.override
+  int get hashCode => Object.hash(maxDelayMs, maxScheduled);
+}
+
+///
+@_NameSource('spec')
 class ProfileFieldsCapability {
   ProfileFieldsCapability({
     this.allowed,
@@ -2511,8 +2761,10 @@ class Capabilities {
     this.m3pidChanges,
     this.mAccountModeration,
     this.mChangePassword,
+    this.mDelayedEvents,
     this.mForgetForcedUponLeave,
     this.mGetLoginToken,
+    this.mPreviewUrl,
     this.mProfileFields,
     this.mRoomVersions,
     this.mSetAvatarUrl,
@@ -2530,12 +2782,18 @@ class Capabilities {
       mChangePassword = ((v) => v != null
           ? BooleanCapability.fromJson(v as Map<String, Object?>)
           : null)(json['m.change_password']),
+      mDelayedEvents = ((v) => v != null
+          ? DelayedEventsCapability.fromJson(v as Map<String, Object?>)
+          : null)(json['m.delayed_events']),
       mForgetForcedUponLeave = ((v) => v != null
           ? BooleanCapability.fromJson(v as Map<String, Object?>)
           : null)(json['m.forget_forced_upon_leave']),
       mGetLoginToken = ((v) => v != null
           ? BooleanCapability.fromJson(v as Map<String, Object?>)
           : null)(json['m.get_login_token']),
+      mPreviewUrl = ((v) => v != null
+          ? BooleanCapability.fromJson(v as Map<String, Object?>)
+          : null)(json['m.preview_url']),
       mProfileFields = ((v) => v != null
           ? ProfileFieldsCapability.fromJson(v as Map<String, Object?>)
           : null)(json['m.profile_fields']),
@@ -2555,8 +2813,10 @@ class Capabilities {
                 'm.3pid_changes',
                 'm.account_moderation',
                 'm.change_password',
+                'm.delayed_events',
                 'm.forget_forced_upon_leave',
                 'm.get_login_token',
+                'm.preview_url',
                 'm.profile_fields',
                 'm.room_versions',
                 'm.set_avatar_url',
@@ -2569,8 +2829,10 @@ class Capabilities {
     final m3pidChanges = this.m3pidChanges;
     final mAccountModeration = this.mAccountModeration;
     final mChangePassword = this.mChangePassword;
+    final mDelayedEvents = this.mDelayedEvents;
     final mForgetForcedUponLeave = this.mForgetForcedUponLeave;
     final mGetLoginToken = this.mGetLoginToken;
+    final mPreviewUrl = this.mPreviewUrl;
     final mProfileFields = this.mProfileFields;
     final mRoomVersions = this.mRoomVersions;
     final mSetAvatarUrl = this.mSetAvatarUrl;
@@ -2582,9 +2844,11 @@ class Capabilities {
         'm.account_moderation': mAccountModeration.toJson(),
       if (mChangePassword != null)
         'm.change_password': mChangePassword.toJson(),
+      if (mDelayedEvents != null) 'm.delayed_events': mDelayedEvents.toJson(),
       if (mForgetForcedUponLeave != null)
         'm.forget_forced_upon_leave': mForgetForcedUponLeave.toJson(),
       if (mGetLoginToken != null) 'm.get_login_token': mGetLoginToken.toJson(),
+      if (mPreviewUrl != null) 'm.preview_url': mPreviewUrl.toJson(),
       if (mProfileFields != null) 'm.profile_fields': mProfileFields.toJson(),
       if (mRoomVersions != null) 'm.room_versions': mRoomVersions.toJson(),
       if (mSetAvatarUrl != null) 'm.set_avatar_url': mSetAvatarUrl.toJson(),
@@ -2607,12 +2871,20 @@ class Capabilities {
   /// Capability to indicate if the user can change their password.
   BooleanCapability? mChangePassword;
 
+  /// Capability to indicate the limits that the server imposes on
+  /// [delayed events](https://spec.matrix.org/unstable/client-server-api/#delayed-events).
+  DelayedEventsCapability? mDelayedEvents;
+
   /// Capability to indicate if the server automatically forgets rooms once the user
   /// leaves.
   BooleanCapability? mForgetForcedUponLeave;
 
   /// Capability to indicate if the user can generate tokens to log further clients into their account.
   BooleanCapability? mGetLoginToken;
+
+  /// Capability to indicate if the user can request URL previews via
+  /// [`GET /_matrix/client/v1/media/preview_url`](https://spec.matrix.org/unstable/client-server-api/#get_matrixclientv1mediapreview_url).
+  BooleanCapability? mPreviewUrl;
 
   /// Capability to indicate if the user can set or modify extended profile fields via [`PUT /_matrix/client/v3/profile/{userId}/{keyName}`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3profileuseridkeyname). If absent, clients SHOULD assume custom profile fields are supported, provided the homeserver advertises a specification version that includes `m.profile_fields` in the [`/versions`](https://spec.matrix.org/unstable/client-server-api/#get_matrixclientversions) response.
   ProfileFieldsCapability? mProfileFields;
@@ -2648,8 +2920,10 @@ class Capabilities {
           other.m3pidChanges == m3pidChanges &&
           other.mAccountModeration == mAccountModeration &&
           other.mChangePassword == mChangePassword &&
+          other.mDelayedEvents == mDelayedEvents &&
           other.mForgetForcedUponLeave == mForgetForcedUponLeave &&
           other.mGetLoginToken == mGetLoginToken &&
+          other.mPreviewUrl == mPreviewUrl &&
           other.mProfileFields == mProfileFields &&
           other.mRoomVersions == mRoomVersions &&
           other.mSetAvatarUrl == mSetAvatarUrl &&
@@ -2660,8 +2934,10 @@ class Capabilities {
     m3pidChanges,
     mAccountModeration,
     mChangePassword,
+    mDelayedEvents,
     mForgetForcedUponLeave,
     mGetLoginToken,
+    mPreviewUrl,
     mProfileFields,
     mRoomVersions,
     mSetAvatarUrl,
@@ -3610,11 +3886,8 @@ class ProfileInformation {
   });
 
   ProfileInformation.fromJson(Map<String, Object?> json)
-    : avatarUrl = ((v) => v != null
-          ? ((v as String).startsWith("mxc://")
-                ? Uri.parse(v as String)
-                : throw Exception("Uri not an mxc URI"))
-          : null)(json['avatar_url']),
+    : avatarUrl = ((v) =>
+          v != null ? Uri.parse(v as String) : null)(json['avatar_url']),
       displayname = ((v) =>
           v != null ? v as String : null)(json['displayname']),
       mTz = ((v) => v != null ? v as String : null)(json['m.tz']),
@@ -4510,7 +4783,7 @@ class RoomKeysUpdateResponse {
 
   /// The new etag value representing stored keys in the backup.
   ///
-  /// See [`GET /room_keys/version/{version}`](client-server-api/#get_matrixclientv3room_keysversionversion)
+  /// See [`GET /room_keys/version/{version}`](https://spec.matrix.org/unstable/client-server-api/#get_matrixclientv3room_keysversionversion)
   /// for more details.
   String etag;
 
@@ -6749,6 +7022,7 @@ class RoomFilter {
   StateFilter? state;
 
   /// The message and state update events to include for rooms.
+  /// **[Added in `v1.20`]**  This filter MUST NOT be applied to the `sticky.events` section in the response of [`/sync`](https://spec.matrix.org/unstable/client-server-api/#get_matrixclientv3sync). However, since events are de-duplicated between the `timeline.events` and `sticky.events` sections, the filter indirectly affects the contents of the `sticky.events` section, too. See [here](https://spec.matrix.org/unstable/client-server-api/#sticky-events-extensions-to-sync) for further details.
   StateFilter? timeline;
 
   @dart.override
@@ -6874,7 +7148,8 @@ class OpenIdCredentials {
 
   /// An access token the consumer may use to verify the identity of
   /// the person who generated the token. This is given to the federation
-  /// API `GET /openid/userinfo` to verify the user's identity.
+  /// API [`GET /_matrix/federation/v1/openid/userinfo`](https://spec.matrix.org/unstable/server-server-api/#get_matrixfederationv1openiduserinfo)
+  /// to verify the user's identity.
   String accessToken;
 
   /// The number of seconds before this token expires and a new one must

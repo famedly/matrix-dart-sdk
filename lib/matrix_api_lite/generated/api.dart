@@ -39,7 +39,11 @@ class Api {
     throw Exception('body size $actual exceeded $expected');
   }
 
-  /// Gets discovery information about the domain. The file may include
+  /// Gets discovery information about the domain.
+  /// **[Added in `v1.20`]**  Clients SHOULD follow 30x redirects, carefully
+  /// avoiding redirect loops, and use normal X.509 certificate validation.
+  ///
+  /// The file may include
   /// additional keys, which MUST follow the Java package naming convention,
   /// e.g. `com.example.myapp.property`. This ensures property names are
   /// suitably namespaced for each application and reduces the risk of
@@ -298,6 +302,90 @@ class Api {
     return GetAuthMetadataResponse.fromJson(json as Map<String, Object?>);
   }
 
+  /// Retrieves the details of a delayed event that was previously scheduled by the requesting user.
+  ///
+  /// [delayId] The identifier of the delayed event as obtained from the `delay_id` property in the response of
+  /// [`PUT /rooms/{roomId}/delayed_event/{eventType}/{txnId}`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomiddelayed_eventeventtypetxnid).
+  Future<GetDelayedEventResponse> getDelayedEvent(String delayId) async {
+    final requestUri = Uri(
+      path: '_matrix/client/v1/delayed_events/${Uri.encodeComponent(delayId)}',
+    );
+    final request = Request('GET', baseUri!.resolveUri(requestUri));
+    request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    final response = await httpClient.send(request);
+    final responseBody = await response.stream.toBytes();
+    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    final responseString = utf8.decode(responseBody);
+    final json = jsonDecode(responseString);
+    return GetDelayedEventResponse.fromJson(json as Map<String, Object?>);
+  }
+
+  /// Cancels a scheduled delayed event so that it is never sent.
+  ///
+  /// [delayId] The identifier of the delayed event as obtained from the `delay_id` property in the response of
+  /// [`PUT /rooms/{roomId}/delayed_event/{eventType}/{txnId}`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomiddelayed_eventeventtypetxnid).
+  Future<void> cancelDelayedEvent(String delayId) async {
+    final requestUri = Uri(
+      path:
+          '_matrix/client/v1/delayed_events/${Uri.encodeComponent(delayId)}/cancel',
+    );
+    final request = Request('POST', baseUri!.resolveUri(requestUri));
+    request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    final response = await httpClient.send(request);
+    final responseBody = await response.stream.toBytes();
+    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    final responseString = utf8.decode(responseBody);
+    final json = jsonDecode(responseString);
+    return ignore(json);
+  }
+
+  /// Resets the scheduled send time of a delayed event to be the
+  /// current time plus the delayed event's original `delay_ms`.
+  ///
+  /// [delayId] The identifier of the delayed event as obtained from the `delay_id` property in the response of
+  /// [`PUT /rooms/{roomId}/delayed_event/{eventType}/{txnId}`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomiddelayed_eventeventtypetxnid).
+  Future<void> restartDelayedEvent(String delayId) async {
+    final requestUri = Uri(
+      path:
+          '_matrix/client/v1/delayed_events/${Uri.encodeComponent(delayId)}/restart',
+    );
+    final request = Request('POST', baseUri!.resolveUri(requestUri));
+    request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    final response = await httpClient.send(request);
+    final responseBody = await response.stream.toBytes();
+    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    final responseString = utf8.decode(responseBody);
+    final json = jsonDecode(responseString);
+    return ignore(json);
+  }
+
+  /// Sends a scheduled delayed event immediately instead of waiting for its
+  /// scheduled send time.
+  ///
+  /// If the delayed event cannot be sent due to an error, the homeserver MUST
+  /// respond with the same HTTP status code and [standard error response](https://spec.matrix.org/unstable/client-server-api/#standard-error-response)
+  /// that would have been given when sending the event with either
+  /// [`PUT /rooms/{roomId}/send/{eventType}/{txnId}`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomidsendeventtypetxnid)
+  /// or [`PUT /rooms/{roomId}/state/{eventType}/{stateKey}`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomidstateeventtypestatekey).
+  /// In this case, the homeserver SHOULD keep the delayed event scheduled.
+  ///
+  /// [delayId] The identifier of the delayed event as obtained from the `delay_id` property in the response of
+  /// [`PUT /rooms/{roomId}/delayed_event/{eventType}/{txnId}`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomiddelayed_eventeventtypetxnid).
+  Future<void> sendDelayedEvent(String delayId) async {
+    final requestUri = Uri(
+      path:
+          '_matrix/client/v1/delayed_events/${Uri.encodeComponent(delayId)}/send',
+    );
+    final request = Request('POST', baseUri!.resolveUri(requestUri));
+    request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    final response = await httpClient.send(request);
+    final responseBody = await response.stream.toBytes();
+    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    final responseString = utf8.decode(responseBody);
+    final json = jsonDecode(responseString);
+    return ignore(json);
+  }
+
   /// Optional endpoint - the server is not required to implement this endpoint if it does not
   /// intend to use or support this functionality.
   ///
@@ -478,6 +566,10 @@ class Api {
   /// being shared should also not be shared with the homeserver.
   ///
   ///
+  /// Servers MAY disable URL previews. Servers that do so SHOULD set `enabled` to `false` in the
+  /// [`m.preview_url`](https://spec.matrix.org/unstable/client-server-api/#mpreview_url-capability) capability, and SHOULD
+  /// reject requests to this endpoint with a 403 `M_FORBIDDEN` error.
+  ///
   /// [url] The URL to get a preview of.
   ///
   /// [ts] The preferred point in time to return a preview for. The server may
@@ -645,9 +737,9 @@ class Api {
   /// Servers MAY allow unauthenticated access to this API if at least one of
   /// the following conditions holds true:
   ///
-  /// - The room has a [join rule](#mroomjoin_rules) of `public`, `knock` or
+  /// - The room has a [join rule](https://spec.matrix.org/unstable/client-server-api/#mroomjoin_rules) of `public`, `knock` or
   ///   `knock_restricted`.
-  /// - The room has a `world_readable` [history visibility](#room-history-visibility).
+  /// - The room has a `world_readable` [history visibility](https://spec.matrix.org/unstable/client-server-api/#room-history-visibility).
   ///
   /// Servers should consider rate limiting requests that require a federation
   /// request more heavily if the client is unauthenticated.
@@ -667,7 +759,8 @@ class Api {
       queryParameters: {if (via != null) "via": via},
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
-    request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    if (bearerToken != null)
+      request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
     if (response.statusCode != 200) unexpectedResponse(response, responseBody);
@@ -744,7 +837,8 @@ class Api {
   /// [eventId] The ID of the parent event whose child events are to be returned.
   ///
   /// [from] The pagination token to start returning results from. If not supplied, results
-  /// start at the most recent topological event known to the server.
+  /// start at the most recent topological event known to the server if `dir` is `b`,
+  /// or the oldest if `dir` is `f`.
   ///
   /// Can be a `next_batch` or `prev_batch` token from a previous call, or a returned
   /// `start` token from [`/messages`](https://spec.matrix.org/unstable/client-server-api/#get_matrixclientv3roomsroomidmessages),
@@ -826,7 +920,8 @@ class Api {
   /// [relType] The [relationship type](https://spec.matrix.org/unstable/client-server-api/#relationship-types) to search for.
   ///
   /// [from] The pagination token to start returning results from. If not supplied, results
-  /// start at the most recent topological event known to the server.
+  /// start at the most recent topological event known to the server if `dir` is `b`,
+  /// or the oldest if `dir` is `f`.
   ///
   /// Can be a `next_batch` or `prev_batch` token from a previous call, or a returned
   /// `start` token from [`/messages`](https://spec.matrix.org/unstable/client-server-api/#get_matrixclientv3roomsroomidmessages),
@@ -916,7 +1011,8 @@ class Api {
   /// regardless of the event type contained within the encrypted payload.
   ///
   /// [from] The pagination token to start returning results from. If not supplied, results
-  /// start at the most recent topological event known to the server.
+  /// start at the most recent topological event known to the server if `dir` is `b`,
+  /// or the oldest if `dir` is `f`.
   ///
   /// Can be a `next_batch` or `prev_batch` token from a previous call, or a returned
   /// `start` token from [`/messages`](https://spec.matrix.org/unstable/client-server-api/#get_matrixclientv3roomsroomidmessages),
@@ -1076,6 +1172,26 @@ class Api {
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetEventByTimestampResponse.fromJson(json as Map<String, Object?>);
+  }
+
+  /// Retrieves the MatrixRTC transport types that the homeserver supports,
+  /// along with any potentially required connection details.
+  ///
+  /// returns `transports`:
+  /// The transports the homeserver supports, ordered descendingly
+  /// by the server's preference.
+  Future<List<RtcTransport>> getRtcTransports() async {
+    final requestUri = Uri(path: '_matrix/client/v1/rtc/transports');
+    final request = Request('GET', baseUri!.resolveUri(requestUri));
+    request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    final response = await httpClient.send(request);
+    final responseBody = await response.stream.toBytes();
+    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    final responseString = utf8.decode(responseBody);
+    final json = jsonDecode(responseString);
+    return (json['transports'] as List)
+        .map((v) => RtcTransport.fromJson(v as Map<String, Object?>))
+        .toList();
   }
 
   /// Gets a list of the third-party identifiers that the homeserver has
@@ -1516,6 +1632,10 @@ class Api {
   /// if available, and MAY use the `action=org.matrix.account_deactivate`
   /// parameter.
   ///
+  ///
+  /// **[Added in `v1.20`]**  When an account is deactivated, the homeserver MUST cancel all of the account's
+  /// scheduled [delayed events](https://spec.matrix.org/unstable/client-server-api/#delayed-events). Homeservers MAY opt to not retain these
+  /// cancelled delayed events for retrieval via [`GET /delayed_events/{delayId}`](https://spec.matrix.org/unstable/client-server-api/#get_matrixclientv1delayed_eventsdelayid).
   ///
   /// [auth] Additional authentication information for the user-interactive authentication API.
   ///
@@ -4281,6 +4401,9 @@ class Api {
   /// Ban a user in the room. If the user is currently in the room, also kick them.
   ///
   /// When a user is banned from a room, they may not join it or be invited to it until they are unbanned.
+  /// Like with other membership changes, a user can directly adjust
+  /// the target member's state by making a request to
+  /// [`/rooms/<room id>/state/m.room.member/<user id>`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomidstateeventtypestatekey).
   ///
   /// The caller must have the required power level in order to perform this operation.
   ///
@@ -4352,6 +4475,90 @@ class Api {
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return EventContext.fromJson(json as Map<String, Object?>);
+  }
+
+  /// Schedules an event to be sent into a room by the homeserver after a delay.
+  ///
+  /// Homeservers MUST validate that the event is well-formed and SHOULD verify
+  /// that the event could be sent were it to be sent immediately. In particular, homeservers
+  /// SHOULD check that the sender has permission to send the event into the room. If the request is rejected
+  /// due to either of these checks failing, the homeserver MUST respond with the
+  /// same HTTP status code and [standard error response](https://spec.matrix.org/unstable/client-server-api/#standard-error-response)
+  /// that would have been given on
+  /// [`PUT /rooms/{roomId}/send/{eventType}/{txnId}`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomidsendeventtypetxnid)
+  /// or [`PUT /rooms/{roomId}/state/{eventType}/{stateKey}`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomidstateeventtypestatekey).
+  ///
+  /// Homeservers do not need to re-evaluate whether the scheduled delayed event
+  /// is still authorised on every subsequent room state change. Instead, they should
+  /// perform this check when [sending the delayed event](https://spec.matrix.org/unstable/client-server-api/#sending-delayed-events).
+  ///
+  /// [roomId] The room to send the event to.
+  ///
+  /// [eventType] The type of event to send.
+  ///
+  /// [txnId] The [transaction ID](https://spec.matrix.org/unstable/client-server-api/#transaction-identifiers) for this request.
+  ///
+  /// [content] The content of the event to send.
+  ///
+  /// [delayMs] The number of milliseconds that the homeserver should wait
+  /// before sending the event. MUST be greater than `0`.
+  ///
+  /// [stateKey] The state key of the event to send, if it is a state event.
+  ///
+  /// MUST NOT be set when `sticky_duration_ms` is set.
+  ///
+  /// [stickyDurationMs] If present, the event is scheduled as a [sticky event](https://spec.matrix.org/unstable/client-server-api/#sticky-events).
+  /// Once the event is sent, it will remain sticky for the given number of milliseconds.
+  ///
+  /// MUST NOT be set when `state_key` is set.
+  ///
+  /// If supplied, MUST be a positive integer.
+  ///
+  /// SHOULD NOT be set to below 300000 (5 minutes) because servers with significant
+  /// clock skew may cause the event to expire quicker than intended.
+  ///
+  /// SHOULD NOT be set to more than 3600000 (1 hour) because servers expire
+  /// sticky events after at most 1 hour even if the supplied duration is larger.
+  ///
+  /// See [here](https://spec.matrix.org/unstable/client-server-api/#determining-whether-an-event-is-sticky) for details
+  /// on how servers compute whether an event is still sticky.
+  ///
+  /// returns `delay_id`:
+  /// An [opaque identifier](https://spec.matrix.org/unstable/appendices/#opaque-identifiers) for the
+  /// delayed event generated by the homeserver.
+  ///
+  /// Note that this is *not* the [event ID](https://spec.matrix.org/unstable/appendices/#event-ids) of
+  /// the event that may eventually be sent.
+  Future<String> scheduleDelayedEvent(
+    RoomId roomId,
+    String eventType,
+    String txnId,
+    Map<String, Object?> content,
+    int delayMs, {
+    String? stateKey,
+    int? stickyDurationMs,
+  }) async {
+    final requestUri = Uri(
+      path:
+          '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/delayed_event/${Uri.encodeComponent(eventType)}/${Uri.encodeComponent(txnId)}',
+    );
+    final request = Request('PUT', baseUri!.resolveUri(requestUri));
+    request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    request.headers['content-type'] = 'application/json';
+    request.bodyBytes = utf8.encode(
+      jsonEncode({
+        'content': content,
+        'delay_ms': delayMs,
+        if (stateKey != null) 'state_key': stateKey,
+        if (stickyDurationMs != null) 'sticky_duration_ms': stickyDurationMs,
+      }),
+    );
+    final response = await httpClient.send(request);
+    final responseBody = await response.stream.toBytes();
+    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    final responseString = utf8.decode(responseBody);
+    final json = jsonDecode(responseString);
+    return json['delay_id'] as String;
   }
 
   /// Get a single event based on `roomId/eventId`. You must have permission to
@@ -4581,7 +4788,8 @@ class Api {
   ///
   /// Kicking a user adjusts the target member's membership state to be `leave` with an
   /// optional `reason`. Like with other membership changes, a user can directly adjust
-  /// the target member's state by making a request to `/rooms/<room id>/state/m.room.member/<user id>`.
+  /// the target member's state by making a request to
+  /// [`/rooms/<room id>/state/m.room.member/<user id>`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomidstateeventtypestatekey).
   ///
   /// [roomId] The room identifier (not alias) from which the user should be kicked.
   ///
@@ -4983,6 +5191,20 @@ class Api {
   /// ID unique across requests with the same access token; it will be
   /// used by the server to ensure idempotency of requests.
   ///
+  /// [stickyDurationMs] If present, the event is sent as a [sticky event](https://spec.matrix.org/unstable/client-server-api/#sticky-events)
+  /// which remains sticky for the given number of milliseconds.
+  ///
+  /// If supplied, MUST be a positive integer.
+  ///
+  /// SHOULD NOT be set to below 300000 (5 minutes) because servers with significant
+  /// clock skew may cause the event to expire quicker than intended.
+  ///
+  /// SHOULD NOT be set to more than 3600000 (1 hour) because servers expire
+  /// sticky events after at most 1 hour even if the supplied duration is larger.
+  ///
+  /// See [here](https://spec.matrix.org/unstable/client-server-api/#determining-whether-an-event-is-sticky) for details
+  /// on how servers compute whether an event is still sticky.
+  ///
   /// [body]
   ///
   /// returns `event_id`:
@@ -4991,11 +5213,16 @@ class Api {
     RoomId roomId,
     String eventType,
     String txnId,
-    Map<String, Object?> body,
-  ) async {
+    Map<String, Object?> body, {
+    int? stickyDurationMs,
+  }) async {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/send/${Uri.encodeComponent(eventType)}/${Uri.encodeComponent(txnId)}',
+      queryParameters: {
+        if (stickyDurationMs != null)
+          'sticky_duration_ms': stickyDurationMs.toString(),
+      },
     );
     final request = Request('PUT', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
@@ -5160,6 +5387,9 @@ class Api {
 
   /// Unban a user from the room. This allows them to be invited to the room,
   /// and join if they would otherwise be allowed to join according to its join rules.
+  /// Like with other membership changes, a user can directly adjust
+  /// the target member's state by making a request to
+  /// [`/rooms/<room id>/state/m.room.member/<user id>`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv3roomsroomidstateeventtypestatekey).
   ///
   /// The caller must have the required power level in order to perform this operation.
   ///
@@ -5306,7 +5536,7 @@ class Api {
   ///
   /// *Note*: This endpoint supports lazy-loading. See [Filtering](https://spec.matrix.org/unstable/client-server-api/#filtering)
   /// for more information. Lazy-loading members is only supported on the `state` part of a
-  /// [`RoomFilter`](#post_matrixclientv3useruseridfilter_request_roomfilter)
+  /// [`RoomFilter`](https://spec.matrix.org/unstable/client-server-api/#post_matrixclientv3useruseridfilter_request_roomfilter)
   /// for this endpoint. When lazy-loading is enabled, servers MUST include the
   /// syncing user's own membership event when they join a room, or when the
   /// full state of rooms is requested, to aid discovering the user's avatar &
@@ -5667,8 +5897,8 @@ class Api {
 
   /// Gets an OpenID token object that the requester may supply to another
   /// service to verify their identity in Matrix. The generated token is only
-  /// valid for exchanging for user information from the federation API for
-  /// OpenID.
+  /// valid for exchanging for user information from the
+  /// [federation API for OpenID](https://spec.matrix.org/unstable/server-server-api/#get_matrixfederationv1openiduserinfo).
   ///
   /// The access token generated is only valid for the OpenID API. It cannot
   /// be used to request another OpenID access token or call `/sync`, for
@@ -5852,9 +6082,9 @@ class Api {
   ///
   /// -   users that share a room with the requesting user
   /// -   users who are joined to rooms known to the homeserver that have a
-  ///     `public` [join rule](#mroomjoin_rules)
+  ///     `public` [join rule](https://spec.matrix.org/unstable/client-server-api/#mroomjoin_rules)
   /// -   users who are joined to rooms known to the homeserver that have a
-  ///     `world_readable` [history visibility](#room-history-visibility)
+  ///     `world_readable` [history visibility](https://spec.matrix.org/unstable/client-server-api/#room-history-visibility)
   ///
   /// The search MUST consider local users to the homeserver, and SHOULD
   /// query remote users as part of the search.
@@ -5893,7 +6123,7 @@ class Api {
   /// implementations. The caller is not required to be joined to any rooms
   /// that the reported user is joined to.
   ///
-  /// Clients may wish to [ignore](#ignoring-users) users after reporting them.
+  /// Clients may wish to [ignore](https://spec.matrix.org/unstable/client-server-api/#ignoring-users) users after reporting them.
   ///
   /// Clients could infer whether a reported user exists based on the 404 response.
   /// Homeservers that wish to conceal this information MAY return 200 responses
@@ -5940,7 +6170,7 @@ class Api {
   /// Gets the versions of the specification supported by the server.
   ///
   /// Values will take the form `vX.Y` or `rX.Y.Z` in historical cases. See
-  /// [the Specification Versioning](../#specification-versions) for more
+  /// [the Specification Versioning](https://spec.matrix.org/unstable/#specification-versions) for more
   /// information.
   ///
   /// The server may additionally advertise experimental features it supports
