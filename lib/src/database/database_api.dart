@@ -234,6 +234,38 @@ abstract class DatabaseApi {
 
   Future clearSSSSCache();
 
+  /// Stores the details of a key bundle [senderId] sent us for [roomId]
+  /// (MSC4268).
+  Future<void> storeRoomKeyBundle(
+    RoomId roomId,
+    UserId senderId,
+    Map<String, Object?> bundleInfo,
+  );
+
+  Future<Map<String, Object?>?> getRoomKeyBundle(
+    RoomId roomId,
+    UserId senderId,
+  );
+
+  Future<void> removeRoomKeyBundle(RoomId roomId, UserId senderId);
+
+  /// Stores who invited us to [roomId] and when we accepted the invite, so
+  /// that we can import their key bundle later (MSC4268).
+  Future<void> storePendingRoomKeyBundle(
+    RoomId roomId,
+    Map<String, Object?> details,
+  );
+
+  /// Returns a map of room IDs to the details stored with
+  /// [storePendingRoomKeyBundle].
+  Future<Map<RoomId, Map<String, Object?>>> getPendingRoomKeyBundles();
+
+  /// Like [getPendingRoomKeyBundles] for one room, but also sees what a
+  /// running transaction stored.
+  Future<Map<String, Object?>?> getPendingRoomKeyBundle(RoomId roomId);
+
+  Future<void> removePendingRoomKeyBundle(RoomId roomId);
+
   Future storeSSSSCache(
     String type,
     String keyId,

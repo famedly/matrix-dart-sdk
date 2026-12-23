@@ -34,6 +34,28 @@ class SessionKey {
           : null) ??
       <String>[];
 
+  /// Whether the creator of this session agreed that it may be shared with
+  /// users invited later (MSC4268).
+  bool get sharedHistory =>
+      sharedHistoryKeys.any((key) => content[key] == true);
+
+  /// The spec name and the ones older matrix-rust-sdk versions send. Only ever
+  /// send [sharedHistoryKey]: matrix-rust-sdk rejects keys with two of them.
+  static const sharedHistoryKeys = [
+    sharedHistoryKey,
+    'm.shared_history',
+    'org.matrix.msc3061.shared_history',
+  ];
+
+  static const sharedHistoryKey = 'shared_history';
+
+  /// The user who shared this session with us in a key bundle (MSC4268). We
+  /// only have their word that the claimed sender created this session, so
+  /// this should be shown to the user.
+  String? get sharedBy => content.tryGet<String>(sharedByKey);
+
+  static const sharedByKey = 'com.famedly.msc4268.shared_by';
+
   /// Claimed keys of the original sender
   late Map<String, String> senderClaimedKeys;
 

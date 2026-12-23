@@ -485,13 +485,17 @@ class OlmManager {
   }
 
   /// Throws if the `sender_device_keys` (MSC4147) are not those of the device
-  /// which sent the message.
+  /// which sent the message. Only key bundles (MSC4268) must have them.
   void _checkSenderDeviceKeys(
     Map<String, dynamic> plainContent,
     String senderKey,
   ) {
     final json = plainContent['sender_device_keys'];
-    if (json == null) return;
+    if (json == null &&
+        plainContent['type'] != EventTypes.RoomKeyBundle &&
+        plainContent['type'] != EventTypes.RoomKeyBundleUnstable) {
+      return;
+    }
     final deviceKeys = json is Map<String, dynamic>
         ? DeviceKeys.fromJson(json, client)
         : null;

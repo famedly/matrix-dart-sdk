@@ -231,6 +231,9 @@ void main() async {
             'signatures': {},
           },
         ),
+        // Only key bundles (MSC4268) must have them.
+        (EventTypes.RoomKeyBundle, null),
+        (EventTypes.RoomKeyBundleUnstable, null),
       ]) {
         final encrypted = session.session!.encrypt(
           json.encode({
@@ -240,7 +243,7 @@ void main() async {
             'keys': {'ed25519': otherClient.fingerprintKey},
             'recipient': client.userID,
             'recipient_keys': {'ed25519': client.fingerprintKey},
-            'sender_device_keys': senderDeviceKeys,
+            'sender_device_keys': ?senderDeviceKeys,
           }),
         );
         final rejected = await client.encryption!.decryptToDeviceEvent(

@@ -476,6 +476,42 @@ void main() {
         );
         expect(event, null);
       });
+      test('room key bundles', () async {
+        const roomId = RoomId('!room:example.com');
+        const senderId = UserId('@alice:example.com');
+        expect(await database.getRoomKeyBundle(roomId, senderId), null);
+        await database.storeRoomKeyBundle(roomId, senderId, {
+          'sender_key': 'abc',
+          'file': {'url': 'mxc://example.com/abc'},
+        });
+        expect(await database.getRoomKeyBundle(roomId, senderId), {
+          'sender_key': 'abc',
+          'file': {'url': 'mxc://example.com/abc'},
+        });
+        expect(
+          await database.getRoomKeyBundle(roomId, UserId('@bob:example.com')),
+          null,
+        );
+        await database.removeRoomKeyBundle(roomId, senderId);
+        expect(await database.getRoomKeyBundle(roomId, senderId), null);
+      });
+      test('pending room key bundles', () async {
+        const roomId = RoomId('!room:example.com');
+        await database.storePendingRoomKeyBundle(roomId, {
+          'inviter': '@alice:example.com',
+          'invite_accepted_at': 1234,
+        });
+        expect(await database.getPendingRoomKeyBundles(), {
+          roomId: {'inviter': '@alice:example.com', 'invite_accepted_at': 1234},
+        });
+        expect(await database.getPendingRoomKeyBundle(roomId), {
+          'inviter': '@alice:example.com',
+          'invite_accepted_at': 1234,
+        });
+        await database.removePendingRoomKeyBundle(roomId);
+        expect(await database.getPendingRoomKeyBundles(), isEmpty);
+        expect(await database.getPendingRoomKeyBundle(roomId), null);
+      });
       test('getAllInboundGroupSessions', () async {
         final result = await database.getAllInboundGroupSessions();
         expect(result.isEmpty, true);
@@ -918,6 +954,15 @@ void main() {
           'k': '!room:example.com',
           'v': jsonEncode({'id': '!room:example.com', 'membership': 'join'}),
         });
+        final historyVisibilityKey = TupleKey(
+          '!room:example.com',
+          EventTypes.HistoryVisibility,
+          '',
+        ).toString();
+        await sqliteDb.insert('box_non_preload_room_states', {
+          'k': historyVisibilityKey,
+          'v': jsonEncode({'type': EventTypes.HistoryVisibility}),
+        });
         // More sessions than fit into one chunk of the migration.
         for (var i = 0; i < 1200; i++) {
           await sqliteDb.insert('box_inbound_group_session', {
@@ -951,6 +996,12 @@ void main() {
             RoomId('!room1:example.com'),
           ),
           hasLength(400),
+        );
+        // The history visibility is an important state now.
+        expect(await sqliteDb.query('box_non_preload_room_states'), isEmpty);
+        expect(
+          (await sqliteDb.query('box_preload_room_states')).single['k'],
+          historyVisibilityKey,
         );
         final version = await sqliteDb.query(
           'box_client',
@@ -988,8 +1039,9 @@ void main() {
         expect(await sqliteDb.query('box_rooms'), isEmpty);
         await database.close();
       });
-      test('importDump indexes the inbound group sessions by room', () async {
+      test('exportDump and importDump keep room key bundle data', () async {
         const roomId = RoomId('!room:example.com');
+        const senderId = UserId('@alice:example.com');
         final database = await getMatrixSdkDatabase();
         await database.storeInboundGroupSession(
           roomId,
@@ -1001,6 +1053,8 @@ void main() {
           'senderKey',
           '{}',
         );
+        await database.storeRoomKeyBundle(roomId, senderId, {'file': {}});
+        await database.storePendingRoomKeyBundle(roomId, {'inviter': senderId});
         final dump = await database.exportDump();
 
         final imported = await getMatrixSdkDatabase();
@@ -1009,13 +1063,32 @@ void main() {
           await imported.getInboundGroupSessionsByRoom(roomId),
           hasLength(1),
         );
-        // A dump of an older version gets migrated.
-        final oldDump = Map<String, dynamic>.from(jsonDecode(dump));
+        expect(await imported.getRoomKeyBundle(roomId, senderId), {'file': {}});
+        expect(await imported.getPendingRoomKeyBundle(roomId), {
+          'inviter': senderId,
+        });
+
+        // A dump of version 12 has none of these boxes yet.
+        final oldDump = Map<String, dynamic>.from(jsonDecode(dump))
+          ..remove('box_room_key_bundles')
+          ..remove('box_pending_room_key_bundles');
         oldDump['box_client']['version'] = '12';
+        final historyVisibilityKey = TupleKey(
+          roomId,
+          EventTypes.HistoryVisibility,
+          '',
+        ).toString();
+        oldDump['box_non_preload_room_states'] = {
+          historyVisibilityKey: {'type': EventTypes.HistoryVisibility},
+        };
         final importedOld = await getMatrixSdkDatabase();
         expect(await importedOld.importDump(jsonEncode(oldDump)), true);
         expect(
           await importedOld.getInboundGroupSessionsByRoom(roomId),
+          hasLength(1),
+        );
+        expect(
+          await importedOld.database!.query('box_preload_room_states'),
           hasLength(1),
         );
         expect(
