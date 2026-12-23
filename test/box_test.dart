@@ -175,6 +175,17 @@ void main() {
       await dogs.clear();
     });
 
+    test('Transaction encodes only the last value of a key', () async {
+      final box = collection.openBox<Map>('cats');
+      final value = _CountingValue();
+      await collection.transaction(() async {
+        await box.put('k', {'v': value});
+        await box.put('k', {'v': value});
+      });
+      expect(value.encoded, 1);
+      await box.clear();
+    }, skip: isWeb ? 'IndexedDB does not encode to JSON' : false);
+
     test('Box.deleteAll', () async {
       final box = collection.openBox<Map>('cats');
       await box.put('fluffy', data);
@@ -205,4 +216,10 @@ void main() {
       );
     });
   });
+}
+
+class _CountingValue {
+  int encoded = 0;
+
+  int toJson() => ++encoded;
 }

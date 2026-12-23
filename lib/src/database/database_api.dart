@@ -103,6 +103,14 @@ abstract class DatabaseApi {
 
   Future<void> deleteTimelineForRoom(RoomId roomId);
 
+  /// Loads what handling these events of a sync will read, so that it is not
+  /// read event by event.
+  Future<void> prefetchEventUpdates(
+    Room room,
+    List<StrippedStateEvent> events,
+    EventUpdateType type,
+  ) async {}
+
   /// Stores an EventUpdate object in the database. Must be called inside of
   /// [transaction].
   Future<void> storeEventUpdate(

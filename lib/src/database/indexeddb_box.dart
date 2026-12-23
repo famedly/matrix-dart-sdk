@@ -71,30 +71,29 @@ class BoxCollection with ZoneTransactionMixin {
     return Box<V>(name, this);
   }
 
-  List<Future<void> Function(IDBTransaction txn)>? _txnCache;
+  /// The writes of the running transaction, by box and key. A later write
+  /// replaces the earlier one, so each key is converted and stored only once.
+  Map<Object, Future<void> Function(IDBTransaction txn)>? _txnCache;
 
   Future<void> transaction(
     Future<void> Function() action, {
     List<String>? boxNames,
   }) => zoneTransaction(() async {
     if (_txnCache != null) return action(); // nested, join the outer one
-    final txnCache = _txnCache = [];
+    final txnCache = _txnCache = {};
     try {
       await action();
     } finally {
       _txnCache = null;
     }
-    final cache = List<Future<void> Function(IDBTransaction txn)>.from(
-      txnCache,
-    );
-    if (cache.isEmpty) return;
+    if (txnCache.isEmpty) return;
 
     final transactionCompleter = Completer<void>();
     final txn = _db.transaction(
       boxNames?.jsify() ?? _db.objectStoreNames,
       'readwrite',
     );
-    for (final fun in cache) {
+    for (final fun in txnCache.values) {
       // The IDB methods return a Future in Dart but must not be awaited in
       // order to have an actual transaction. They must only be performed and
       // then the transaction object must call `txn.completed;` which then
@@ -307,7 +306,7 @@ class Box<V> {
 
   Future<void> put(String key, V val, [IDBTransaction? txn]) async {
     if (boxCollection._txnCache != null) {
-      boxCollection._txnCache!.add((txn) => put(key, val, txn));
+      boxCollection._txnCache![(this, key)] = (txn) => put(key, val, txn);
       _quickAccessCache[key] = val;
       _quickAccessCachedKeys?.add(key);
       return;
@@ -334,7 +333,7 @@ class Box<V> {
 
   Future<void> delete(String key, [IDBTransaction? txn]) async {
     if (boxCollection._txnCache != null) {
-      boxCollection._txnCache!.add((txn) => delete(key, txn));
+      boxCollection._txnCache![(this, key)] = (txn) => delete(key, txn);
       _quickAccessCache[key] = null;
       _quickAccessCachedKeys?.remove(key);
       return;
@@ -401,7 +400,9 @@ class Box<V> {
 
   Future<void> clear([IDBTransaction? txn]) async {
     if (boxCollection._txnCache != null) {
-      boxCollection._txnCache!.add(clear);
+      boxCollection._txnCache!
+        ..removeWhere((key, _) => key is (Box, String) && key.$1 == this)
+        ..[Object()] = clear;
     } else {
       txn ??= boxCollection._db.transaction(name.toJS, 'readwrite');
       final store = txn.objectStore(name);

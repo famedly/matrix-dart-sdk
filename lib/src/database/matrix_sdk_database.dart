@@ -1098,6 +1098,40 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   }
 
   @override
+  Future<void> prefetchEventUpdates(
+    Room room,
+    List<StrippedStateEvent> events,
+    EventUpdateType type,
+  ) async {
+    if (type == EventUpdateType.timeline || type == EventUpdateType.history) {
+      await _eventsBox.getAll([
+        for (final event in events)
+          if (event is MatrixEvent) TupleKey(room.id, event.eventId).toString(),
+      ]);
+    }
+    if (!room.isDirectChat) {
+      await _roomMembersBox.getAll(
+        {
+          for (final event in events)
+            if (event is MatrixEvent &&
+                {
+                  EventTypes.Message,
+                  EventTypes.Encrypted,
+                }.contains(event.type) &&
+                room.getState(EventTypes.RoomMember, event.senderId) == null)
+              TupleKey(room.id, event.senderId).toString(),
+        }.toList(),
+      );
+    }
+    await _userProfilesBox.getAll(
+      {
+        for (final event in events)
+          if (event.type == EventTypes.RoomMember) ?event.stateKey,
+      }.toList(),
+    );
+  }
+
+  @override
   Future<void> storeEventUpdate(
     RoomId roomId,
     StrippedStateEvent event,
