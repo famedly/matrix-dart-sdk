@@ -11,8 +11,25 @@ import '../../matrix.dart';
 enum DelayedEventAction { send, cancel, restart }
 
 extension DelayedEventsHandler on Client {
-  static const _delayedEventsEndpoint =
-      '_matrix/client/unstable/org.matrix.msc4140/delayed_events';
+  static const _unstablePrefix = 'unstable/org.matrix.msc4140';
+
+  /// Unlike [request], also throws a [MatrixException] for a 5xx answer.
+  Future<Map<String, Object?>> _send(
+    String method,
+    String path, {
+    Map<String, Object?>? query,
+    Map<String, Object?>? body,
+  }) async {
+    final uri = Uri(path: '_matrix/client/$path', queryParameters: query);
+    final request = http.Request(method, baseUri!.resolveUri(uri));
+    request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    request.headers['content-type'] = 'application/json';
+    if (body != null) request.bodyBytes = utf8.encode(jsonEncode(body));
+    final response = await httpClient.send(request);
+    final responseBody = await response.stream.toBytes();
+    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    return jsonDecode(utf8.decode(responseBody)) as Map<String, Object?>;
+  }
 
   /// State events can be sent using this endpoint.  These events will be
   /// overwritten if `<room id>`, `<event type>` and `<state key>` all
@@ -56,85 +73,61 @@ extension DelayedEventsHandler on Client {
     int? delayInMs,
     Map<String, Object?> body,
   ) async {
-    final requestUri = Uri(
-      path:
-          '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/state/${Uri.encodeComponent(eventType)}/${Uri.encodeComponent(stateKey)}',
-      queryParameters: {
+    if (delayInMs != null) {
+      try {
+        final json = await _send(
+          'PUT',
+          '$_unstablePrefix/rooms/${Uri.encodeComponent(roomId)}/delayed_event/${Uri.encodeComponent(eventType)}/${Uri.encodeComponent(generateUniqueTransactionId())}',
+          body: {'delay_ms': delayInMs, 'state_key': stateKey, 'content': body},
+        );
+        return json['delay_id'] as String;
+      } on MatrixException catch (e) {
+        if (e.error != MatrixError.M_UNRECOGNIZED) rethrow;
+        // Synapse before 1.164.0 only knows the query parameter below.
+      }
+    }
+
+    final json = await _send(
+      'PUT',
+      'v3/rooms/${Uri.encodeComponent(roomId)}/state/${Uri.encodeComponent(eventType)}/${Uri.encodeComponent(stateKey)}',
+      query: {
         if (delayInMs != null) 'org.matrix.msc4140.delay': delayInMs.toString(),
       },
+      body: body,
     );
-
-    final request = http.Request('PUT', baseUri!.resolveUri(requestUri));
-    request.headers['authorization'] = 'Bearer ${bearerToken!}';
-    request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(jsonEncode(body));
-    final response = await httpClient.send(request);
-    final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
-    final responseString = utf8.decode(responseBody);
-    final json = jsonDecode(responseString);
-    return json['event_id'] ?? json['delay_id'] as String;
+    return (json['event_id'] ?? json['delay_id']) as String;
   }
 
   Future<void> manageDelayedEvent(
     String delayedId,
     DelayedEventAction delayedEventAction,
   ) async {
-    final requestUri = Uri(path: '$_delayedEventsEndpoint/$delayedId');
-
-    final request = http.Request('POST', baseUri!.resolveUri(requestUri));
-    request.headers['authorization'] = 'Bearer ${bearerToken!}';
-    request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(
-      jsonEncode({'action': delayedEventAction.name}),
-    );
-    final response = await httpClient.send(request);
-    final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    final path = '$_unstablePrefix/delayed_events/$delayedId';
+    try {
+      await _send('POST', '$path/${delayedEventAction.name}', body: {});
+    } on MatrixException catch (e) {
+      if (e.error != MatrixError.M_UNRECOGNIZED) rethrow;
+      // Synapse before 1.143.0 only takes the action in the body.
+      await _send('POST', path, body: {'action': delayedEventAction.name});
+    }
   }
 
-  // This should use the /delayed_events/scheduled endpoint
-  // but synapse implementation uses the /delayed_events
+  /// Empty when the server has no such list: it is no longer part of MSC4140,
+  /// so Synapse may remove it.
   Future<ScheduledDelayedEventsResponse> getScheduledDelayedEvents({
     String? from,
   }) async {
-    final requestUri = Uri(
-      path: _delayedEventsEndpoint,
-      queryParameters: {'from': ?from},
-    );
-
-    final request = http.Request('GET', baseUri!.resolveUri(requestUri));
-    request.headers['authorization'] = 'Bearer ${bearerToken!}';
-    request.headers['content-type'] = 'application/json';
-    final response = await httpClient.send(request);
-    final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) {
-      return await _getScheduledDelayedEventsAccordingToSpec(from: from);
+    try {
+      final json = await _send(
+        'GET',
+        '$_unstablePrefix/delayed_events',
+        query: {'from': ?from},
+      );
+      return ScheduledDelayedEventsResponse.fromJson(json);
+    } on MatrixException catch (e) {
+      if (e.error != MatrixError.M_UNRECOGNIZED) rethrow;
+      return ScheduledDelayedEventsResponse(scheduledEvents: []);
     }
-    final responseString = utf8.decode(responseBody);
-    final json = jsonDecode(responseString);
-    final res = ScheduledDelayedEventsResponse.fromJson(json);
-    return res;
-  }
-
-  // maybe the synapse impl changes, I don't want stuff to break
-  Future<ScheduledDelayedEventsResponse>
-  _getScheduledDelayedEventsAccordingToSpec({String? from}) async {
-    final requestUri = Uri(
-      path: '$_delayedEventsEndpoint/scheduled',
-      queryParameters: {'from': ?from},
-    );
-
-    final request = http.Request('GET', baseUri!.resolveUri(requestUri));
-    request.headers['authorization'] = 'Bearer ${bearerToken!}';
-    request.headers['content-type'] = 'application/json';
-    final response = await httpClient.send(request);
-    final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
-    final responseString = utf8.decode(responseBody);
-    final json = jsonDecode(responseString);
-    final res = ScheduledDelayedEventsResponse.fromJson(json);
-    return res;
   }
 
   /// TODO: implement the remaining APIs
