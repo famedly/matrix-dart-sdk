@@ -77,12 +77,16 @@ class BoxCollection with ZoneTransactionMixin {
     Future<void> Function() action, {
     List<String>? boxNames,
   }) => zoneTransaction(() async {
+    if (_txnCache != null) return action(); // nested, join the outer one
     final txnCache = _txnCache = [];
-    await action();
+    try {
+      await action();
+    } finally {
+      _txnCache = null;
+    }
     final cache = List<Future<void> Function(IDBTransaction txn)>.from(
       txnCache,
     );
-    _txnCache = null;
     if (cache.isEmpty) return;
 
     final transactionCompleter = Completer<void>();

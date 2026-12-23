@@ -55,10 +55,14 @@ class BoxCollection with ZoneTransactionMixin {
     Future<void> Function() action, {
     List<String>? boxNames,
   }) => zoneTransaction(() async {
+    if (_activeBatch != null) return action(); // nested, join the outer one
     final batch = _db.batch();
     _activeBatch = batch;
-    await action();
-    _activeBatch = null;
+    try {
+      await action();
+    } finally {
+      _activeBatch = null;
+    }
     await batch.commit(noResult: true);
   });
 

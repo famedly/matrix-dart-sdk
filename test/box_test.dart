@@ -97,6 +97,34 @@ void main() {
       await box.clear();
     });
 
+    test('Box.put after a failed transaction reaches the store', () async {
+      final box = collection.openBox<String>('cats');
+      await expectLater(
+        collection.transaction(() async => throw Exception('failed')),
+        throwsException,
+      );
+      await box.put('k', 'v');
+      box.clearQuickAccessCache();
+      expect(await box.get('k'), 'v');
+      await box.clear();
+    });
+
+    test('Nested transaction joins the outer one', () async {
+      final box = collection.openBox<String>('cats');
+      await collection.transaction(() async {
+        await box.put('k', 'old');
+        await collection.transaction(() => box.put('nested', 'v'));
+        await box.put('k', 'new');
+
+        // Nothing is committed before the outer transaction ends.
+        box.clearQuickAccessCache();
+        expect(await box.getAllKeys(), isEmpty);
+      });
+      box.clearQuickAccessCache();
+      expect(await box.getAllValues(), {'k': 'new', 'nested': 'v'});
+      await box.clear();
+    });
+
     test('Box.deleteAll', () async {
       final box = collection.openBox<Map>('cats');
       await box.put('fluffy', data);
