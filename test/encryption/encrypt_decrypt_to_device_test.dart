@@ -178,6 +178,91 @@ void main() async {
       await sub.cancel();
     });
 
+    test('sender_device_keys (MSC4147)', () async {
+      payload = await otherClient.encryption!.encryptToDeviceMessage(
+        [device],
+        'm.to_device',
+        {},
+      );
+      final decryptedEvent = await client.encryption!.decryptToDeviceEvent(
+        ToDeviceEvent(
+          sender: otherClient.userID!,
+          type: EventTypes.Encrypted,
+          content: payload[client.userID][client.deviceID],
+        ),
+      );
+      expect(decryptedEvent.type, 'm.to_device');
+
+      // Device keys of another user or device, or without a valid self
+      // signature must be discarded.
+      final olmManager = otherClient.encryption!.olmManager;
+      // Claims to be our device, signed with the keys of the sender
+      // (CVE-2026-45056 in matrix-rust-sdk).
+      final otherUser = olmManager.signJson({
+        ...olmManager.signedDeviceKeys()..remove('signatures'),
+        'user_id': client.userID,
+      });
+      otherUser['signatures'] = {
+        client.userID: (otherUser['signatures'] as Map)[otherClient.userID],
+      };
+      final session = otherClient
+          .encryption!
+          .olmManager
+          .olmSessions[device.curve25519Key]!
+          .first;
+      for (final (type, senderDeviceKeys) in [
+        ('m.to_device', otherUser),
+        // Validly signed, but for another identity key.
+        (
+          'm.to_device',
+          otherClient.encryption!.olmManager.signJson({
+            ...otherClient.encryption!.olmManager.signedDeviceKeys()
+              ..remove('signatures'),
+            'keys': {
+              'curve25519:${otherClient.deviceID}': client.identityKey,
+              'ed25519:${otherClient.deviceID}': otherClient.fingerprintKey,
+            },
+          }),
+        ),
+        (
+          'm.to_device',
+          {
+            ...otherClient.encryption!.olmManager.signedDeviceKeys(),
+            'signatures': {},
+          },
+        ),
+      ]) {
+        final encrypted = session.session!.encrypt(
+          json.encode({
+            'type': type,
+            'content': {},
+            'sender': otherClient.userID,
+            'keys': {'ed25519': otherClient.fingerprintKey},
+            'recipient': client.userID,
+            'recipient_keys': {'ed25519': client.fingerprintKey},
+            'sender_device_keys': senderDeviceKeys,
+          }),
+        );
+        final rejected = await client.encryption!.decryptToDeviceEvent(
+          ToDeviceEvent(
+            sender: otherClient.userID!,
+            type: EventTypes.Encrypted,
+            content: {
+              'algorithm': AlgorithmTypes.olmV1Curve25519AesSha2,
+              'sender_key': otherClient.identityKey,
+              'ciphertext': {
+                client.identityKey: {
+                  'type': encrypted.messageType,
+                  'body': encrypted.ciphertext,
+                },
+              },
+            },
+          ),
+        );
+        expect(rejected.type, EventTypes.Encrypted);
+      }
+    });
+
     test('dispose client', () async {
       await client.dispose(closeDatabase: true);
       await otherClient.dispose(closeDatabase: true);

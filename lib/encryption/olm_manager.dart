@@ -103,6 +103,24 @@ class OlmManager {
     return signableJson.toJson();
   }
 
+  /// Our own device keys, signed by this device. Sent along with every olm
+  /// message as `sender_device_keys` (MSC4147).
+  Map<String, Object?> signedDeviceKeys() {
+    final keys = _olmAccount!.identityKeys;
+    return signJson({
+      'user_id': client.userID,
+      'device_id': ourDeviceId,
+      'algorithms': [
+        AlgorithmTypes.olmV1Curve25519AesSha2,
+        AlgorithmTypes.megolmV1AesSha2,
+      ],
+      'keys': {
+        'curve25519:$ourDeviceId': keys.curve25519.toBase64(),
+        'ed25519:$ourDeviceId': keys.ed25519.toBase64(),
+      },
+    });
+  }
+
   String signString(String s) {
     return _olmAccount!.sign(s).toBase64();
   }
@@ -168,23 +186,9 @@ class OlmManager {
       }
 
       // and now generate the payload to upload
-      var deviceKeys = <String, dynamic>{
-        'user_id': client.userID,
-        'device_id': ourDeviceId,
-        'algorithms': [
-          AlgorithmTypes.olmV1Curve25519AesSha2,
-          AlgorithmTypes.megolmV1AesSha2,
-        ],
-        'keys': <String, dynamic>{},
-      };
-
-      if (uploadDeviceKeys) {
-        final keys = olmAccount.identityKeys;
-        deviceKeys['keys']['curve25519:$ourDeviceId'] = keys.curve25519
-            .toBase64();
-        deviceKeys['keys']['ed25519:$ourDeviceId'] = keys.ed25519.toBase64();
-        deviceKeys = signJson(deviceKeys);
-      }
+      final deviceKeys = uploadDeviceKeys
+          ? MatrixDeviceKeys.fromJson(signedDeviceKeys())
+          : null;
 
       // now sign all the one-time keys
       for (final entry in olmAccount.oneTimeKeys.entries) {
@@ -226,9 +230,7 @@ class OlmManager {
         await client.uploadDehydratedDevice(
           deviceId: ourDeviceId!,
           initialDeviceDisplayName: client.dehydratedDeviceDisplayName,
-          deviceKeys: uploadDeviceKeys
-              ? MatrixDeviceKeys.fromJson(deviceKeys)
-              : null,
+          deviceKeys: deviceKeys,
           oneTimeKeys: signedOneTimeKeys,
           fallbackKeys: signedFallbackKeys,
           deviceData: {
@@ -242,9 +244,7 @@ class OlmManager {
       }
       final currentUpload = this.currentUpload = CancelableOperation.fromFuture(
         client.uploadKeys(
-          deviceKeys: uploadDeviceKeys
-              ? MatrixDeviceKeys.fromJson(deviceKeys)
-              : null,
+          deviceKeys: deviceKeys,
           oneTimeKeys: signedOneTimeKeys,
           fallbackKeys: signedFallbackKeys,
         ),
@@ -475,12 +475,33 @@ class OlmManager {
         plainContent['recipient_keys']['ed25519'] != fingerprintKey) {
       throw DecryptException(DecryptException.ownFingerprintDoesntMatch);
     }
+    _checkSenderDeviceKeys(plainContent, senderKey);
     return ToDeviceEvent(
       content: plainContent['content'],
       encryptedContent: event.content,
       type: plainContent['type'],
       sender: event.sender,
     );
+  }
+
+  /// Throws if the `sender_device_keys` (MSC4147) are not those of the device
+  /// which sent the message.
+  void _checkSenderDeviceKeys(
+    Map<String, dynamic> plainContent,
+    String senderKey,
+  ) {
+    final json = plainContent['sender_device_keys'];
+    if (json == null) return;
+    final deviceKeys = json is Map<String, dynamic>
+        ? DeviceKeys.fromJson(json, client)
+        : null;
+    if (deviceKeys == null ||
+        !deviceKeys.isValid ||
+        deviceKeys.userId != plainContent['sender'] ||
+        deviceKeys.curve25519Key != senderKey ||
+        deviceKeys.ed25519Key != plainContent['keys']?['ed25519']) {
+      throw DecryptException(DecryptException.invalidSenderDeviceKeys);
+    }
   }
 
   Future<List<OlmSession>> getOlmSessionsFromDatabase(String senderKey) async {
@@ -680,6 +701,7 @@ class OlmManager {
       'keys': {'ed25519': fingerprintKey},
       'recipient': device.userId,
       'recipient_keys': {'ed25519': device.ed25519Key},
+      'sender_device_keys': signedDeviceKeys(),
     };
     final encryptResult = sess.first.session!.encrypt(json.encode(fullPayload));
     await storeOlmSession(sess.first);
