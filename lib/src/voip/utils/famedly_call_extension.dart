@@ -219,16 +219,8 @@ extension FamedlyCallMemberEventsExtension on Room {
       /// can use delayed events and haven't used it yet
       if (useDelayedEvents && canceller == null) {
         // get existing ones and cancel them
-        final alreadyScheduledEvents = <ScheduledDelayedEvent>[];
-        String? nextBatch;
-        final sEvents = await client.getScheduledDelayedEvents();
-        alreadyScheduledEvents.addAll(sEvents.scheduledEvents);
-        nextBatch = sEvents.nextBatch;
-        while (nextBatch != null || (nextBatch?.isNotEmpty ?? false)) {
-          final res = await client.getScheduledDelayedEvents();
-          alreadyScheduledEvents.addAll(res.scheduledEvents);
-          nextBatch = res.nextBatch;
-        }
+        final alreadyScheduledEvents = await client
+            .getAllScheduledDelayedEvents();
 
         final toCancelEvents = alreadyScheduledEvents.where(
           (element) => element.stateKey == stateKey,
