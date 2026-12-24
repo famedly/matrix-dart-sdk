@@ -14,6 +14,9 @@ extension DelayedEventsHandler on Client {
   static const _unstablePrefix = 'unstable/org.matrix.msc4140';
 
   /// Unlike [request], also throws a [MatrixException] for a 5xx answer.
+  ///
+  /// Can be removed once we only support the stable endpoints: the generated
+  /// methods, such as [scheduleDelayedEvent], then replace it.
   Future<Map<String, Object?>> _send(
     String method,
     String path, {
