@@ -178,6 +178,30 @@ void main() {
       });
     }
 
+    test('lists every page once', () async {
+      Map<String, Object?> page(String delayId, String nextBatch) => {
+        'delayed_events': [
+          {
+            'delay_id': delayId,
+            'room_id': '!r:x',
+            'type': 'm.type',
+            'delay_ms': 400,
+            'delayed_since_ts': 1000,
+            'content': <String, Object?>{},
+          },
+        ],
+        'next_batch': nextBatch,
+      };
+      final client = await clientFor({
+        list: page('id1', 'page2'),
+        '$list?from=page2': page('id2', ''),
+      });
+
+      final events = await client.getAllScheduledDelayedEvents();
+      expect(events.map((e) => e.delayId), ['id1', 'id2']);
+      expect(requests.map((r) => r.$1), [list, '$list?from=page2']);
+    });
+
     test('a server without the list has nothing scheduled', () async {
       final client = await clientFor({});
       final response = await client.getScheduledDelayedEvents();
