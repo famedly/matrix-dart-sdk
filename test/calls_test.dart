@@ -1308,7 +1308,7 @@ void main() {
               (req) => {'delay_id': 'faildelayid'};
           // every restart heartbeat fails because the delayed event is gone
           var restartCalls = 0;
-          api.api['POST']!['/client/unstable/org.matrix.msc4140/delayed_events/faildelayid'] =
+          api.api['POST']!['/client/unstable/org.matrix.msc4140/delayed_events/faildelayid/restart'] =
               (req) {
                 restartCalls++;
                 return {
@@ -1782,7 +1782,7 @@ void main() {
             'error': 'Too Many Requests',
           };
           var delayedEventCalls = 0;
-          api.api['POST']!['/client/unstable/org.matrix.msc4140/delayed_events/pending_leave'] =
+          api.api['POST']!['/client/unstable/org.matrix.msc4140/delayed_events/pending_leave/cancel'] =
               (_) {
                 delayedEventCalls++;
                 return {};
