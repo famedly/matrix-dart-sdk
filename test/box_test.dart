@@ -150,6 +150,29 @@ void main() {
       expect(await box.getAllValues(), isEmpty);
     });
 
+    test('Reads in a transaction do not cache outdated data', () async {
+      final box = collection.openBox<String>('cats');
+      await box.put('a', 'old');
+      await box.put('b', 'old');
+      await box.put('c', 'old');
+      box.clearQuickAccessCache();
+      await collection.transaction(() async {
+        final pendingGet = box.get('c');
+        await collection.transaction(() async {
+          await box.put('a', 'new');
+          await box.put('c', 'new');
+          await box.put('d', 'new');
+        });
+        await pendingGet;
+        await box.getAll(['a', 'b']);
+        await box.getAllKeys();
+      });
+      expect(await box.get('a'), 'new');
+      expect(await box.get('c'), 'new');
+      expect(await box.getAllKeys(), unorderedEquals(['a', 'b', 'c', 'd']));
+      await box.clear();
+    });
+
     test('Box.deleteAll', () async {
       final box = collection.openBox<Map>('cats');
       await box.put('fluffy', data);
