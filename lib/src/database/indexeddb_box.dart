@@ -117,38 +117,11 @@ class BoxCollection with ZoneTransactionMixin {
     return transactionCompleter.future;
   });
 
-  Future<void> clear() async {
-    final transactionCompleter = Completer();
-    final txn = _db.transaction(boxNames.toList().jsify()!, 'readwrite');
+  Future<void> clear() => transaction(() async {
     for (final name in boxNames) {
-      final objStoreClearCompleter = Completer();
-      final request = txn.objectStore(name).clear();
-      request.onerror = (Event event) {
-        Logs().e(
-          '[IndexedDBBox] [clear] Object store clear error - ${request.error}',
-        );
-        objStoreClearCompleter.completeError(
-          'Object store clear not completed due to an error - ${request.error}'
-              .toJS,
-        );
-      }.toJS;
-      request.onsuccess = (Event event) {
-        objStoreClearCompleter.complete();
-      }.toJS;
-      unawaited(objStoreClearCompleter.future);
+      _txnCache!.add((txn) async => txn.objectStore(name).clear());
     }
-    txn.onerror = (Event event) {
-      Logs().e('[IndexedDBBox] [clear] Error - ${txn.error}');
-      transactionCompleter.completeError(
-        'DB clear transaction not completed due to an error - ${txn.error}'
-            .toJS,
-      );
-    }.toJS;
-    txn.oncomplete = (Event event) {
-      transactionCompleter.complete();
-    }.toJS;
-    return transactionCompleter.future;
-  }
+  });
 
   Future<void> close() async {
     assert(_txnCache == null, 'Database closed while in transaction!');

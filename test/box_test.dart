@@ -125,6 +125,31 @@ void main() {
       await box.clear();
     });
 
+    test('Collection.clear keeps its order in a transaction', () async {
+      final box = collection.openBox<String>('cats');
+      await collection.transaction(() async {
+        await box.put('before', 'v');
+        await collection.transaction(() => box.put('nested', 'v'));
+        await collection.clear();
+        await box.put('after', 'v');
+      });
+      box.clearQuickAccessCache();
+      expect(await box.getAllValues(), {'after': 'v'});
+      await box.clear();
+    });
+
+    test('Collection.clear waits for a running transaction', () async {
+      final box = collection.openBox<String>('cats');
+      final transaction = collection.transaction(() async {
+        await box.put('k', 'v');
+        await Future.delayed(const Duration(milliseconds: 50));
+      });
+      await collection.clear();
+      await transaction;
+      box.clearQuickAccessCache();
+      expect(await box.getAllValues(), isEmpty);
+    });
+
     test('Box.deleteAll', () async {
       final box = collection.openBox<Map>('cats');
       await box.put('fluffy', data);

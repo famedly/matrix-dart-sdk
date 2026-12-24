@@ -68,7 +68,7 @@ class BoxCollection with ZoneTransactionMixin {
 
   Future<void> clear() => transaction(() async {
     for (final name in boxNames) {
-      await _db.delete(name);
+      _activeBatch!.delete(name);
     }
   });
 
