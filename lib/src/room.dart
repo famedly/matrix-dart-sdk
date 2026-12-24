@@ -911,341 +911,271 @@ class Room {
     /// as the sync event does replace but not relocate the pending event.
     bool displayPendingEvent = true,
   }) async {
-    txid ??= client.generateUniqueTransactionId();
-    await client.database.storeFile(
-      Uri(scheme: 'cache', host: 'file', path: txid),
-      file.bytes,
-      DateTime.now().millisecondsSinceEpoch,
-    );
-    if (thumbnail != null) {
+    final transactionId = txid ?? client.generateUniqueTransactionId();
+    // Keeps echoes built while preparing and uploading from timing out.
+    sendingQueueEventsByTxId.add(transactionId);
+    try {
       await client.database.storeFile(
-        Uri(scheme: 'cache', host: 'thumbnail', path: txid),
-        thumbnail.bytes,
+        Uri(scheme: 'cache', host: 'file', path: transactionId),
+        file.bytes,
         DateTime.now().millisecondsSinceEpoch,
       );
-    }
-
-    // Create a fake Event object as a placeholder for the uploading file:
-    final syncUpdate = SyncUpdate(
-      nextBatch: '',
-      rooms: RoomsUpdate(
-        join: {
-          id: JoinedRoomUpdate(
-            timeline: TimelineUpdate(
-              events: [
-                MatrixEvent(
-                  content: {
-                    'msgtype': file.msgType,
-                    'body': file.name,
-                    'filename': file.name,
-                    'info': file.info,
-                    ...?extraContent,
-                  },
-                  type: EventTypes.Message,
-                  eventId: EventId(txid),
-                  senderId: client.userID!,
-                  originServerTs: DateTime.now(),
-                  unsigned: {
-                    messageSendingStatusKey: EventStatus.sending.intValue,
-                    'transaction_id': txid,
-                    ...FileSendRequestCredentials(
-                      inReplyTo: inReplyTo?.eventId,
-                      editEventId: editEventId,
-                      shrinkImageMaxDimension: shrinkImageMaxDimension,
-                      extraContent: extraContent,
-                    ).toJson(),
-                  },
-                ),
-              ],
-            ),
-          ),
-        },
-      ),
-    );
-    await _handleFakeSync(syncUpdate);
-
-    MatrixFile uploadFile = file; // ignore: omit_local_variable_types
-    // computing the thumbnail in case we can
-    if (file is MatrixImageFile &&
-        (thumbnail == null || shrinkImageMaxDimension != null)) {
-      syncUpdate
-              .rooms!
-              .join!
-              .values
-              .first
-              .timeline!
-              .events!
-              .first
-              .unsigned![fileSendingStatusKey] =
-          FileSendingStatus.generatingThumbnail.name;
-      try {
-        thumbnail ??= await file.generateThumbnail(
-          nativeImplementations: client.nativeImplementations,
-          customImageResizer: client.customImageResizer,
-        );
-        if (shrinkImageMaxDimension != null) {
-          file = await MatrixImageFile.shrink(
-            bytes: file.bytes,
-            name: file.name,
-            maxDimension: shrinkImageMaxDimension,
-            customImageResizer: client.customImageResizer,
-            nativeImplementations: client.nativeImplementations,
-          );
-        }
-
-        if (thumbnail != null && file.size < thumbnail.size) {
-          thumbnail = null; // in this case, the thumbnail is not usefull
-        }
-      } catch (e, s) {
-        Logs().e('Unable to shrink image before sending!', e, s);
-      }
-    }
-
-    final customVideoThumbnailGenerator = client.customVideoThumbnailGenerator;
-    if (file is MatrixVideoFile &&
-        thumbnail == null &&
-        customVideoThumbnailGenerator != null) {
-      syncUpdate
-              .rooms!
-              .join!
-              .values
-              .first
-              .timeline!
-              .events!
-              .first
-              .unsigned![fileSendingStatusKey] =
-          FileSendingStatus.generatingThumbnail.name;
-      try {
-        final videoThumbnail = await customVideoThumbnailGenerator(
-          MatrixVideoThumbnailArguments(
-            bytes: file.bytes,
-            fileName: file.name,
-            mimeType: file.mimeType,
-          ),
-        );
-        if (videoThumbnail != null) {
-          final thumbnailMimeType = videoThumbnail.mimeType;
-          // Only append a file extension if the mimetype is actually known,
-          // instead of guessing one:
-          final thumbnailExtension = thumbnailMimeType == null
-              ? null
-              : extensionFromMime(thumbnailMimeType);
-          thumbnail = MatrixImageFile(
-            bytes: videoThumbnail.bytes,
-            name:
-                '${file.name}.thumbnail${thumbnailExtension == null ? '' : '.$thumbnailExtension'}',
-            mimeType: thumbnailMimeType,
-            width: videoThumbnail.width,
-            height: videoThumbnail.height,
-            blurhash: videoThumbnail.blurhash,
-          );
-          await client.database.storeFile(
-            Uri(scheme: 'cache', host: 'thumbnail', path: txid),
-            thumbnail.bytes,
-            DateTime.now().millisecondsSinceEpoch,
-          );
-          file = MatrixVideoFile(
-            bytes: file.bytes,
-            name: file.name,
-            mimeType: file.mimeType,
-            width: file.width ?? videoThumbnail.originalWidth,
-            height: file.height ?? videoThumbnail.originalHeight,
-            duration: file.duration ?? videoThumbnail.duration,
-          );
-          syncUpdate
-              .rooms!
-              .join!
-              .values
-              .first
-              .timeline!
-              .events!
-              .first
-              .content['info'] = {
-            ...file.info,
-            'thumbnail_info': thumbnail.info,
-          };
-        }
-      } catch (e, s) {
-        Logs().e('Unable to generate video thumbnail before sending!', e, s);
-      }
-    }
-
-    // Check media config of the server before sending the file. Stop if the
-    // Media config is unreachable or the file is bigger than the given maxsize.
-    try {
-      final mediaConfig = await client.getConfig();
-      final maxMediaSize = mediaConfig.mUploadSize;
-      if (maxMediaSize != null && maxMediaSize < file.bytes.lengthInBytes) {
-        throw FileTooBigMatrixException(file.bytes.lengthInBytes, maxMediaSize);
-      }
-    } catch (e) {
-      Logs().d('Config error while sending file', e);
-      syncUpdate
-              .rooms!
-              .join!
-              .values
-              .first
-              .timeline!
-              .events!
-              .first
-              .unsigned![messageSendingStatusKey] =
-          EventStatus.error.intValue;
-      await _handleFakeSync(syncUpdate);
-      rethrow;
-    }
-
-    MatrixFile? uploadThumbnail =
-        thumbnail; // ignore: omit_local_variable_types
-    EncryptedFile? encryptedFile;
-    EncryptedFile? encryptedThumbnail;
-    if (encrypted && client.fileEncryptionEnabled) {
-      syncUpdate
-              .rooms!
-              .join!
-              .values
-              .first
-              .timeline!
-              .events!
-              .first
-              .unsigned![fileSendingStatusKey] =
-          FileSendingStatus.encrypting.name;
-      await _handleFakeSync(syncUpdate);
-      encryptedFile = await file.encrypt();
-      uploadFile = encryptedFile.toMatrixFile();
-
       if (thumbnail != null) {
-        encryptedThumbnail = await thumbnail.encrypt();
-        uploadThumbnail = encryptedThumbnail.toMatrixFile();
-      }
-    }
-    Uri? uploadResp, thumbnailUploadResp;
-
-    final timeoutDate = DateTime.now().add(client.sendTimelineEventTimeout);
-
-    syncUpdate
-            .rooms!
-            .join!
-            .values
-            .first
-            .timeline!
-            .events!
-            .first
-            .unsigned![fileSendingStatusKey] =
-        FileSendingStatus.uploading.name;
-    while (uploadResp == null ||
-        (uploadThumbnail != null && thumbnailUploadResp == null)) {
-      try {
-        uploadResp = await client.uploadContent(
-          uploadFile.bytes,
-          filename: uploadFile.name,
-          contentType: uploadFile.mimeType,
+        await client.database.storeFile(
+          Uri(scheme: 'cache', host: 'thumbnail', path: transactionId),
+          thumbnail.bytes,
+          DateTime.now().millisecondsSinceEpoch,
         );
-        thumbnailUploadResp = uploadThumbnail != null
-            ? await client.uploadContent(
-                uploadThumbnail.bytes,
-                filename: uploadThumbnail.name,
-                contentType: uploadThumbnail.mimeType,
-              )
-            : null;
-      } on MatrixException catch (_) {
-        syncUpdate
-                .rooms!
-                .join!
-                .values
-                .first
-                .timeline!
-                .events!
-                .first
-                .unsigned![messageSendingStatusKey] =
-            EventStatus.error.intValue;
-        await _handleFakeSync(syncUpdate);
-        rethrow;
-      } catch (_) {
-        if (DateTime.now().isAfter(timeoutDate)) {
-          syncUpdate
-                  .rooms!
-                  .join!
-                  .values
-                  .first
-                  .timeline!
-                  .events!
-                  .first
-                  .unsigned![messageSendingStatusKey] =
-              EventStatus.error.intValue;
-          await _handleFakeSync(syncUpdate);
-          rethrow;
-        }
-        Logs().v('Send File into room failed. Try again...');
-        await Future.delayed(Duration(seconds: 1));
       }
-    }
 
-    // Send event
-    final content = <String, dynamic>{
-      'msgtype': file.msgType,
-      'body': file.name,
-      'filename': file.name,
-      if (encryptedFile == null) 'url': uploadResp.toString(),
-      if (encryptedFile != null)
-        'file': {
-          'url': uploadResp.toString(),
-          'mimetype': file.mimeType,
-          'v': 'v2',
-          'key': {
-            'alg': 'A256CTR',
-            'ext': true,
-            'k': encryptedFile.k,
-            'key_ops': ['encrypt', 'decrypt'],
-            'kty': 'oct',
-          },
-          'iv': encryptedFile.iv,
-          'hashes': {'sha256': encryptedFile.sha256},
-        },
-      'info': {
-        ...file.info,
-        if (thumbnail != null && encryptedThumbnail == null)
-          'thumbnail_url': thumbnailUploadResp.toString(),
-        if (thumbnail != null && encryptedThumbnail != null)
-          'thumbnail_file': {
-            'url': thumbnailUploadResp.toString(),
-            'mimetype': thumbnail.mimeType,
+      // Create a fake Event object as a placeholder for the uploading file:
+      final sentDate = DateTime.now();
+      final echoContent = <String, dynamic>{
+        'msgtype': file.msgType,
+        'body': file.name,
+        'filename': file.name,
+        'info': file.info,
+        ...?extraContent,
+      };
+      FileSendingStatus? fileSendingStatus;
+      final senderId = client.userID!;
+      Event fileEcho(EventStatus status) => Event(
+        status: status,
+        content: {...echoContent},
+        type: EventTypes.Message,
+        eventId: EventId(transactionId),
+        senderId: senderId,
+        originServerTs: sentDate,
+        unsigned: FileSendRequestCredentials(
+          inReplyTo: inReplyTo?.eventId,
+          editEventId: editEventId,
+          shrinkImageMaxDimension: shrinkImageMaxDimension,
+          extraContent: extraContent,
+        ).toJson(),
+        transactionId: transactionId,
+        fileSendingStatus: fileSendingStatus,
+        room: this,
+      );
+      await _handleLocalEcho(() => fileEcho(EventStatus.sending));
+
+      MatrixFile uploadFile = file; // ignore: omit_local_variable_types
+      // computing the thumbnail in case we can
+      if (file is MatrixImageFile &&
+          (thumbnail == null || shrinkImageMaxDimension != null)) {
+        fileSendingStatus = FileSendingStatus.generatingThumbnail;
+        await _handleLocalEcho(() => fileEcho(EventStatus.sending));
+        try {
+          thumbnail ??= await file.generateThumbnail(
+            nativeImplementations: client.nativeImplementations,
+            customImageResizer: client.customImageResizer,
+          );
+          if (shrinkImageMaxDimension != null) {
+            file = await MatrixImageFile.shrink(
+              bytes: file.bytes,
+              name: file.name,
+              maxDimension: shrinkImageMaxDimension,
+              customImageResizer: client.customImageResizer,
+              nativeImplementations: client.nativeImplementations,
+            );
+          }
+
+          if (thumbnail != null && file.size < thumbnail.size) {
+            thumbnail = null; // in this case, the thumbnail is not usefull
+          }
+        } catch (e, s) {
+          Logs().e('Unable to shrink image before sending!', e, s);
+        }
+      }
+
+      final customVideoThumbnailGenerator =
+          client.customVideoThumbnailGenerator;
+      if (file is MatrixVideoFile &&
+          thumbnail == null &&
+          customVideoThumbnailGenerator != null) {
+        fileSendingStatus = FileSendingStatus.generatingThumbnail;
+        await _handleLocalEcho(() => fileEcho(EventStatus.sending));
+        try {
+          final videoThumbnail = await customVideoThumbnailGenerator(
+            MatrixVideoThumbnailArguments(
+              bytes: file.bytes,
+              fileName: file.name,
+              mimeType: file.mimeType,
+            ),
+          );
+          if (videoThumbnail != null) {
+            final thumbnailMimeType = videoThumbnail.mimeType;
+            // Only append a file extension if the mimetype is actually known,
+            // instead of guessing one:
+            final thumbnailExtension = thumbnailMimeType == null
+                ? null
+                : extensionFromMime(thumbnailMimeType);
+            thumbnail = MatrixImageFile(
+              bytes: videoThumbnail.bytes,
+              name:
+                  '${file.name}.thumbnail${thumbnailExtension == null ? '' : '.$thumbnailExtension'}',
+              mimeType: thumbnailMimeType,
+              width: videoThumbnail.width,
+              height: videoThumbnail.height,
+              blurhash: videoThumbnail.blurhash,
+            );
+            await client.database.storeFile(
+              Uri(scheme: 'cache', host: 'thumbnail', path: transactionId),
+              thumbnail.bytes,
+              DateTime.now().millisecondsSinceEpoch,
+            );
+            file = MatrixVideoFile(
+              bytes: file.bytes,
+              name: file.name,
+              mimeType: file.mimeType,
+              width: file.width ?? videoThumbnail.originalWidth,
+              height: file.height ?? videoThumbnail.originalHeight,
+              duration: file.duration ?? videoThumbnail.duration,
+            );
+            echoContent['info'] = {
+              ...file.info,
+              'thumbnail_info': thumbnail.info,
+            };
+          }
+        } catch (e, s) {
+          Logs().e('Unable to generate video thumbnail before sending!', e, s);
+        }
+      }
+
+      // Check media config of the server before sending the file. Stop if the
+      // Media config is unreachable or the file is bigger than the given maxsize.
+      try {
+        final mediaConfig = await client.getConfig();
+        final maxMediaSize = mediaConfig.mUploadSize;
+        if (maxMediaSize != null && maxMediaSize < file.bytes.lengthInBytes) {
+          throw FileTooBigMatrixException(
+            file.bytes.lengthInBytes,
+            maxMediaSize,
+          );
+        }
+      } catch (e) {
+        Logs().d('Config error while sending file', e);
+        await _handleLocalEcho(() => fileEcho(EventStatus.error));
+        rethrow;
+      }
+
+      MatrixFile? uploadThumbnail =
+          thumbnail; // ignore: omit_local_variable_types
+      EncryptedFile? encryptedFile;
+      EncryptedFile? encryptedThumbnail;
+      if (encrypted && client.fileEncryptionEnabled) {
+        fileSendingStatus = FileSendingStatus.encrypting;
+        await _handleLocalEcho(() => fileEcho(EventStatus.sending));
+        encryptedFile = await file.encrypt();
+        uploadFile = encryptedFile.toMatrixFile();
+
+        if (thumbnail != null) {
+          encryptedThumbnail = await thumbnail.encrypt();
+          uploadThumbnail = encryptedThumbnail.toMatrixFile();
+        }
+      }
+      Uri? uploadResp, thumbnailUploadResp;
+
+      final timeoutDate = DateTime.now().add(client.sendTimelineEventTimeout);
+
+      fileSendingStatus = FileSendingStatus.uploading;
+      await _handleLocalEcho(() => fileEcho(EventStatus.sending));
+      while (uploadResp == null ||
+          (uploadThumbnail != null && thumbnailUploadResp == null)) {
+        try {
+          uploadResp = await client.uploadContent(
+            uploadFile.bytes,
+            filename: uploadFile.name,
+            contentType: uploadFile.mimeType,
+          );
+          thumbnailUploadResp = uploadThumbnail != null
+              ? await client.uploadContent(
+                  uploadThumbnail.bytes,
+                  filename: uploadThumbnail.name,
+                  contentType: uploadThumbnail.mimeType,
+                )
+              : null;
+        } on MatrixException catch (_) {
+          await _handleLocalEcho(() => fileEcho(EventStatus.error));
+          rethrow;
+        } catch (_) {
+          if (DateTime.now().isAfter(timeoutDate)) {
+            await _handleLocalEcho(() => fileEcho(EventStatus.error));
+            rethrow;
+          }
+          Logs().v('Send File into room failed. Try again...');
+          await Future.delayed(Duration(seconds: 1));
+        }
+      }
+
+      // Send event
+      final content = <String, dynamic>{
+        'msgtype': file.msgType,
+        'body': file.name,
+        'filename': file.name,
+        if (encryptedFile == null) 'url': uploadResp.toString(),
+        if (encryptedFile != null)
+          'file': {
+            'url': uploadResp.toString(),
+            'mimetype': file.mimeType,
             'v': 'v2',
             'key': {
               'alg': 'A256CTR',
               'ext': true,
-              'k': encryptedThumbnail.k,
+              'k': encryptedFile.k,
               'key_ops': ['encrypt', 'decrypt'],
               'kty': 'oct',
             },
-            'iv': encryptedThumbnail.iv,
-            'hashes': {'sha256': encryptedThumbnail.sha256},
+            'iv': encryptedFile.iv,
+            'hashes': {'sha256': encryptedFile.sha256},
           },
-        if (thumbnail != null) 'thumbnail_info': thumbnail.info,
-        if (thumbnail?.blurhash != null &&
-            ((file is MatrixImageFile && file.blurhash == null) ||
-                file is MatrixVideoFile))
-          'xyz.amorgan.blurhash': thumbnail!.blurhash,
-      },
-      ...?extraContent,
-    };
-    final eventId = await sendEvent(
-      content,
-      txid: txid,
-      inReplyTo: inReplyTo,
-      editEventId: editEventId,
-      threadRootEventId: threadRootEventId,
-      threadLastEventId: threadLastEventId,
-      displayPendingEvent: displayPendingEvent,
-    );
-    await client.database.deleteFile(
-      Uri(scheme: 'cache', host: 'file', path: txid),
-    );
-    if (thumbnail != null) {
-      await client.database.deleteFile(
-        Uri(scheme: 'cache', host: 'thumbnail', path: txid),
+        'info': {
+          ...file.info,
+          if (thumbnail != null && encryptedThumbnail == null)
+            'thumbnail_url': thumbnailUploadResp.toString(),
+          if (thumbnail != null && encryptedThumbnail != null)
+            'thumbnail_file': {
+              'url': thumbnailUploadResp.toString(),
+              'mimetype': thumbnail.mimeType,
+              'v': 'v2',
+              'key': {
+                'alg': 'A256CTR',
+                'ext': true,
+                'k': encryptedThumbnail.k,
+                'key_ops': ['encrypt', 'decrypt'],
+                'kty': 'oct',
+              },
+              'iv': encryptedThumbnail.iv,
+              'hashes': {'sha256': encryptedThumbnail.sha256},
+            },
+          if (thumbnail != null) 'thumbnail_info': thumbnail.info,
+          if (thumbnail?.blurhash != null &&
+              ((file is MatrixImageFile && file.blurhash == null) ||
+                  file is MatrixVideoFile))
+            'xyz.amorgan.blurhash': thumbnail!.blurhash,
+        },
+        ...?extraContent,
+      };
+      final eventId = await sendEvent(
+        content,
+        txid: transactionId,
+        inReplyTo: inReplyTo,
+        editEventId: editEventId,
+        threadRootEventId: threadRootEventId,
+        threadLastEventId: threadLastEventId,
+        displayPendingEvent: displayPendingEvent,
       );
+      await client.database.deleteFile(
+        Uri(scheme: 'cache', host: 'file', path: transactionId),
+      );
+      if (thumbnail != null) {
+        await client.database.deleteFile(
+          Uri(scheme: 'cache', host: 'thumbnail', path: transactionId),
+        );
+      }
+      return eventId;
+    } finally {
+      sendingQueueEventsByTxId.remove(transactionId);
     }
-    return eventId;
   }
 
   /// Calculates how secure the communication is. When all devices are blocked or
@@ -1408,34 +1338,24 @@ class Room {
       }
     }
     final sentDate = DateTime.now();
-    final syncUpdate = SyncUpdate(
-      nextBatch: '',
-      rooms: RoomsUpdate(
-        join: {
-          id: JoinedRoomUpdate(
-            timeline: TimelineUpdate(
-              events: [
-                MatrixEvent(
-                  content: content,
-                  type: type,
-                  eventId: EventId(messageID),
-                  senderId: client.userID!,
-                  originServerTs: sentDate,
-                  unsigned: {
-                    messageSendingStatusKey: EventStatus.sending.intValue,
-                    'transaction_id': messageID,
-                  },
-                ),
-              ],
-            ),
-          ),
-        },
-      ),
+    Event echo(EventStatus status, EventId eventId) => Event(
+      status: status,
+      content: content,
+      type: type,
+      eventId: eventId,
+      senderId: client.userID!,
+      originServerTs: sentDate,
+      transactionId: messageID,
+      room: this,
     );
     // we need to add the transaction ID to the set of events that are currently queued to be sent
     // even before the fake sync is called, so that the event constructor can check if the event is in the sending state
     sendingQueueEventsByTxId.add(messageID);
-    if (displayPendingEvent) await _handleFakeSync(syncUpdate);
+    if (displayPendingEvent) {
+      await _handleLocalEcho(
+        () => echo(EventStatus.sending, EventId(messageID)),
+      );
+    }
     final completer = Completer();
     sendingQueue.add(completer);
     while (sendingQueue.first != completer) {
@@ -1463,17 +1383,11 @@ class Room {
             e is EventTooLarge ||
             DateTime.now().isAfter(timeoutDate)) {
           Logs().w('Problem while sending message', e, s);
-          syncUpdate
-                  .rooms!
-                  .join!
-                  .values
-                  .first
-                  .timeline!
-                  .events!
-                  .first
-                  .unsigned![messageSendingStatusKey] =
-              EventStatus.error.intValue;
-          if (displayPendingEvent) await _handleFakeSync(syncUpdate);
+          if (displayPendingEvent) {
+            await _handleLocalEcho(
+              () => echo(EventStatus.error, EventId(messageID)),
+            );
+          }
           completer.complete();
           sendingQueue.remove(completer);
           sendingQueueEventsByTxId.remove(messageID);
@@ -1490,23 +1404,32 @@ class Room {
         }
       }
     }
-    syncUpdate
-            .rooms!
-            .join!
-            .values
-            .first
-            .timeline!
-            .events!
-            .first
-            .unsigned![messageSendingStatusKey] =
-        EventStatus.sent.intValue;
-    syncUpdate.rooms!.join!.values.first.timeline!.events!.first.eventId = res;
-    if (displayPendingEvent) await _handleFakeSync(syncUpdate);
+    final sentEventId = res;
+    if (displayPendingEvent) {
+      await _handleLocalEcho(() => echo(EventStatus.sent, sentEventId));
+    }
     completer.complete();
     sendingQueue.remove(completer);
     sendingQueueEventsByTxId.remove(messageID);
     return res;
   }
+
+  /// Syncs a local echo. [echo] must return a new Event, as syncing mutates it.
+  Future<void> _handleLocalEcho(Event Function() echo) =>
+      client.database.transaction(
+        () => client.handleSync(
+          SyncUpdate(
+            nextBatch: '',
+            rooms: RoomsUpdate(
+              join: {
+                id: JoinedRoomUpdate(
+                  timeline: TimelineUpdate(events: [echo()]),
+                ),
+              },
+            ),
+          ),
+        ),
+      );
 
   /// Call the Matrix API to join this room if the user is not already a member.
   /// If this room is intended to be a direct chat, the direct chat flag will

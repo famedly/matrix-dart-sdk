@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:http/http.dart' show BaseClient, BaseRequest, StreamedResponse;
 import 'package:matrix/matrix.dart';
 import 'package:test/test.dart';
 
@@ -27,6 +28,20 @@ Future<void> updateLastEvent(Event event) {
       nextBatch: '',
     ),
   );
+}
+
+/// Answers uploads itself, as the fake API can't take binary bodies.
+class _BinaryUploadClient extends BaseClient {
+  _BinaryUploadClient(this._fakeApi);
+
+  final BaseClient _fakeApi;
+
+  @override
+  Future<StreamedResponse> send(BaseRequest request) async {
+    if (!request.url.path.endsWith('/upload')) return _fakeApi.send(request);
+    final body = utf8.encode('{"content_uri": "mxc://example.com/encrypted"}');
+    return StreamedResponse(Stream.value(body), 200);
+  }
 }
 
 void main() {
@@ -2026,6 +2041,127 @@ void main() {
       });
       matrix.customVideoThumbnailGenerator = null;
     });
+
+    test(
+      'encrypted file send reports fileSendingStatus',
+      tags: 'olm',
+      () async {
+        final echoRoom = Room(
+          id: RoomId('!encryptedecho:server.abc'),
+          client: matrix,
+          membership: Membership.join,
+        );
+        echoRoom.setState(
+          Event(
+            room: echoRoom,
+            eventId: EventId('\$encryption'),
+            senderId: matrix.userID!,
+            originServerTs: DateTime.now(),
+            type: EventTypes.Encryption,
+            content: {'algorithm': AlgorithmTypes.megolmV1AesSha2},
+            stateKey: '',
+          ),
+        );
+        FakeMatrixApi
+            .currentApi!
+            .api['POST']!['/media/v3/upload?filename=fail.txt'] = (req) => {
+          'errcode': 'M_UNKNOWN',
+          'error': 'Boom!',
+        };
+        final statuses = <(EventStatus, FileSendingStatus?)>[];
+        final sub = matrix.onTimelineEvent.stream
+            .where((event) => event.transactionId == 'encrypted_file')
+            .listen(
+              (event) => statuses.add((event.status, event.fileSendingStatus)),
+            );
+
+        await expectLater(
+          echoRoom.sendFileEvent(
+            MatrixFile(bytes: Uint8List(0), name: 'fail.txt'),
+            txid: 'encrypted_file',
+          ),
+          throwsA(isA<MatrixException>()),
+        );
+        await Future.delayed(Duration.zero);
+        await sub.cancel();
+
+        expect(statuses, [
+          (EventStatus.sending, null),
+          (EventStatus.sending, FileSendingStatus.encrypting),
+          (EventStatus.sending, FileSendingStatus.uploading),
+          (EventStatus.error, FileSendingStatus.uploading),
+        ]);
+      },
+    );
+
+    test('encrypted file send ends as one sent event', tags: 'olm', () async {
+      final encryptedRoom = matrix.getRoomById(
+        RoomId('!726s6s6q:example.com'),
+      )!;
+      expect(encryptedRoom.encrypted, true);
+      final fakeApi = matrix.httpClient as BaseClient;
+      addTearDown(() => matrix.httpClient = fakeApi);
+      matrix.httpClient = _BinaryUploadClient(fakeApi);
+      FakeMatrixApi
+              .currentApi!
+              .api['PUT']!['/client/v3/rooms/!726s6s6q%3Aexample.com/send/m.room.encrypted/encrypted_sent'] =
+          (req) => {'event_id': '\$encryptedsent'};
+      final events = <Event>[];
+      final sub = matrix.onTimelineEvent.stream
+          .where((event) => event.transactionId == 'encrypted_sent')
+          .listen(events.add);
+
+      final eventId = await encryptedRoom.sendFileEvent(
+        MatrixFile(bytes: Uint8List(10), name: 'secret.txt'),
+        txid: 'encrypted_sent',
+      );
+      await Future.delayed(Duration.zero);
+      await sub.cancel();
+
+      expect(eventId, '\$encryptedsent');
+      expect(events.last.status, EventStatus.sent);
+      expect(events.last.eventId, eventId);
+      final stored = await matrix.database.getEventById(
+        eventId!,
+        encryptedRoom,
+      );
+      expect(stored?.status, EventStatus.sent);
+      expect(stored?.transactionId, 'encrypted_sent');
+      expect(
+        await matrix.database.getEventById(
+          EventId('encrypted_sent'),
+          encryptedRoom,
+        ),
+        isNull,
+      );
+    });
+
+    test(
+      'decryptRoomEvent keeps a local transaction ID',
+      tags: 'olm',
+      () async {
+        final encryptedRoom = matrix.getRoomById(
+          RoomId('!726s6s6q:example.com'),
+        )!;
+        final event = await matrix.encryption!.decryptRoomEvent(
+          Event(
+            room: encryptedRoom,
+            eventId: EventId('\$undecryptable'),
+            senderId: matrix.userID!,
+            originServerTs: DateTime.now(),
+            type: EventTypes.Encrypted,
+            content: {
+              'algorithm': AlgorithmTypes.megolmV1AesSha2,
+              'ciphertext': 'invalid',
+              'session_id': 'unknown',
+            },
+            transactionId: 'local',
+          ),
+        );
+        expect(event.messageType, MessageTypes.BadEncrypted);
+        expect(event.transactionId, 'local');
+      },
+    );
 
     test('pushRuleState', () async {
       expect(room.pushRuleState, PushRuleState.mentionsOnly);

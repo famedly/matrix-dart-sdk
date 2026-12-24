@@ -91,6 +91,23 @@ void main() async {
       expect(MatrixEvent.fromJson(redaction).redacts, id);
       expect(Event.fromJson(redaction, room).redacts, id);
     });
+    test('reads SDK values stored in unsigned by older versions', () {
+      final json = Event.fromJson(
+        {
+          ...jsonObj,
+          'unsigned': {
+            messageSendingStatusKey: EventStatus.error.intValue,
+            fileSendingStatusKey: FileSendingStatus.encrypting.name,
+            'transaction_id': 'txid',
+          },
+        }..remove('status'),
+        room,
+      ).toJson();
+      expect(json['status'], EventStatus.error.intValue);
+      expect(json['file_sending_status'], 'encrypting');
+      expect(json['transaction_id'], 'txid');
+    });
+
     test('Test all EventTypes', () async {
       Event event;
 
@@ -243,6 +260,7 @@ void main() async {
       ];
       for (final testType in testTypes) {
         redactJsonObj['type'] = testType;
+        redactJsonObj['file_sending_status'] = 'uploading';
         final room = Room(
           id: RoomId('1234'),
           client: Client('testclient', database: await getDatabase()),
@@ -262,6 +280,7 @@ void main() async {
         final event = Event.fromJson(redactJsonObj, room);
         event.setRedactionEvent(redactedBecause);
         expect(event.redacted, true);
+        expect(event.fileSendingStatus, null);
         expect(event.redactedBecause?.toJson(), redactedBecause.toJson());
         expect(event.content.isEmpty, true);
         expect(event.unsigned?['redacted_because'], redactionEventJson);
@@ -393,9 +412,11 @@ void main() async {
           'filename': videoFilename,
           'info': {'mimetype': 'video/mp4'},
         },
-        'unsigned': {'transaction_id': videoTxId},
+        'unsigned': {
+          'transaction_id': videoTxId,
+          messageSendingStatusKey: EventStatus.error.intValue,
+        },
       }, room);
-      videoEvent.status = EventStatus.error;
       final resp5 = await videoEvent.sendAgain(txid: '1234');
       expect(resp5?.startsWith('\$event'), true);
       expect(
