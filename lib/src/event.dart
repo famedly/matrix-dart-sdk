@@ -276,7 +276,7 @@ class Event extends MatrixEvent {
   /// In-memory only, use [redactEvent] to redact on the server.
   @internal
   void setRedactionEvent(Event redactedBecause) {
-    unsigned = {'redacted_because': redactedBecause.toJson()};
+    unsigned = Map.unmodifiable({'redacted_because': redactedBecause.toJson()});
     _originalSource = null;
     final contentKeyWhiteList = <String>[];
     switch (type) {
@@ -308,7 +308,11 @@ class Event extends MatrixEvent {
       default:
         break;
     }
-    content.removeWhere((k, v) => !contentKeyWhiteList.contains(k));
+    // Reassigned and unmodifiable: this may be the read-only instance in Room.states.
+    content = Map.unmodifiable({
+      for (final key in contentKeyWhiteList)
+        if (content.containsKey(key)) key: content[key],
+    });
   }
 
   /// Returns the body of this event if it has a body.
