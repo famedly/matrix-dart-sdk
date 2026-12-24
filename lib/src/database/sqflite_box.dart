@@ -55,16 +55,20 @@ class BoxCollection with ZoneTransactionMixin {
     Future<void> Function() action, {
     List<String>? boxNames,
   }) => zoneTransaction(() async {
+    if (_activeBatch != null) return action(); // nested, join the outer one
     final batch = _db.batch();
     _activeBatch = batch;
-    await action();
-    _activeBatch = null;
+    try {
+      await action();
+    } finally {
+      _activeBatch = null;
+    }
     await batch.commit(noResult: true);
   });
 
   Future<void> clear() => transaction(() async {
     for (final name in boxNames) {
-      await _db.delete(name);
+      _activeBatch!.delete(name);
     }
   });
 
@@ -154,10 +158,14 @@ class Box<V> {
     final executor = txn ?? boxCollection._db;
 
     final result = await executor.query(name, columns: ['k']);
-    final keys = result.map((row) => row['k'] as String).toList();
+    final keys = result.map((row) => row['k'] as String).toSet();
+    // Writes that are still queued in a batch are only in the cache.
+    _quickAccessCache.forEach(
+      (key, value) => value == null ? keys.remove(key) : keys.add(key),
+    );
 
-    _quickAccessCachedKeys = keys.toSet();
-    return keys;
+    _quickAccessCachedKeys = keys;
+    return keys.toList();
   }
 
   Future<Map<String, V>> getAllValues([Transaction? txn]) async {
@@ -184,8 +192,7 @@ class Box<V> {
     );
 
     final value = result.isEmpty ? null : _fromString(result.single['v']);
-    _quickAccessCache[key] = value;
-    return value;
+    return _quickAccessCache.putIfAbsent(key, () => value);
   }
 
   Future<List<V?>> getAll(List<String> keys, [Transaction? txn]) async {
@@ -216,6 +223,13 @@ class Box<V> {
     final resultMap = Map<String, V?>.fromEntries(
       result.map((row) => MapEntry(row['k'] as String, _fromString(row['v']))),
     );
+
+    // Writes that are still queued in a batch are only in the cache.
+    for (final key in keys) {
+      if (_quickAccessCache.containsKey(key)) {
+        resultMap[key] = _quickAccessCache[key];
+      }
+    }
 
     // We want to make sure that they values are returnd in the exact same
     // order than the given keys. That's why we do this instead of just return

@@ -77,12 +77,16 @@ class BoxCollection with ZoneTransactionMixin {
     Future<void> Function() action, {
     List<String>? boxNames,
   }) => zoneTransaction(() async {
+    if (_txnCache != null) return action(); // nested, join the outer one
     final txnCache = _txnCache = [];
-    await action();
+    try {
+      await action();
+    } finally {
+      _txnCache = null;
+    }
     final cache = List<Future<void> Function(IDBTransaction txn)>.from(
       txnCache,
     );
-    _txnCache = null;
     if (cache.isEmpty) return;
 
     final transactionCompleter = Completer<void>();
@@ -99,7 +103,8 @@ class BoxCollection with ZoneTransactionMixin {
       unawaited(fun(txn));
     }
 
-    txn.onerror = (Event event) {
+    // Not onerror: a failed commit, e.g. when the storage is full, only aborts.
+    txn.onabort = (Event event) {
       Logs().e('[IndexedDBBox] [transaction] Error - ${txn.error}');
       transactionCompleter.completeError(
         'Transaction not completed due to an error - ${txn.error}'.toJS,
@@ -112,38 +117,11 @@ class BoxCollection with ZoneTransactionMixin {
     return transactionCompleter.future;
   });
 
-  Future<void> clear() async {
-    final transactionCompleter = Completer();
-    final txn = _db.transaction(boxNames.toList().jsify()!, 'readwrite');
+  Future<void> clear() => transaction(() async {
     for (final name in boxNames) {
-      final objStoreClearCompleter = Completer();
-      final request = txn.objectStore(name).clear();
-      request.onerror = (Event event) {
-        Logs().e(
-          '[IndexedDBBox] [clear] Object store clear error - ${request.error}',
-        );
-        objStoreClearCompleter.completeError(
-          'Object store clear not completed due to an error - ${request.error}'
-              .toJS,
-        );
-      }.toJS;
-      request.onsuccess = (Event event) {
-        objStoreClearCompleter.complete();
-      }.toJS;
-      unawaited(objStoreClearCompleter.future);
+      _txnCache!.add((txn) async => txn.objectStore(name).clear());
     }
-    txn.onerror = (Event event) {
-      Logs().e('[IndexedDBBox] [clear] Error - ${txn.error}');
-      transactionCompleter.completeError(
-        'DB clear transaction not completed due to an error - ${txn.error}'
-            .toJS,
-      );
-    }.toJS;
-    txn.oncomplete = (Event event) {
-      transactionCompleter.complete();
-    }.toJS;
-    return transactionCompleter.future;
-  }
+  });
 
   Future<void> close() async {
     assert(_txnCache == null, 'Database closed while in transaction!');
@@ -367,28 +345,10 @@ class Box<V> {
       return;
     }
 
-    txn ??= boxCollection._db.transaction(name.toJS, 'readwrite');
-    final store = txn.objectStore(name);
-    for (final key in keys) {
-      final deleteRequest = store.delete(key.toJS);
-      final deleteCompleter = Completer();
-      deleteRequest.onerror = (Event event) {
-        Logs().e(
-          '[IndexedDBBox] [deleteAll] Error at key $key - ${deleteRequest.error}',
-        );
-        deleteCompleter.completeError(
-          '[IndexedDBBox] [deleteAll] Error at key $key - ${deleteRequest.error}'
-              .toJS,
-        );
-      }.toJS;
-      deleteRequest.onsuccess = (Event event) {
-        deleteCompleter.complete();
-      }.toJS;
-      await deleteCompleter.future;
-      _quickAccessCache[key] = null;
-      _quickAccessCachedKeys?.remove(key);
-    }
-    return;
+    final transaction =
+        txn ?? boxCollection._db.transaction(name.toJS, 'readwrite');
+    // Request all at once, so that no later write gets in between.
+    await Future.wait(keys.map((key) => delete(key, transaction)));
   }
 
   void clearQuickAccessCache() {
