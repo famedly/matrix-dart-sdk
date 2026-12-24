@@ -2196,16 +2196,16 @@ void main() async {
         'event_id': '\$edit2',
         'sender': '@alice:example.org',
       }, room);
-      var buffer = await event.downloadAndDecryptAttachment(
+      var buffer = await event.attachment!.downloadAndDecrypt(
         downloadCallback: downloadCallback,
       );
       expect(buffer.bytes, FILE_BUFF);
       expect(
-        event.attachmentOrThumbnailMxcUrl().toString(),
+        event.attachment!.getMxcUrl().toString(),
         'mxc://example.org/file',
       );
       expect(
-        event.attachmentOrThumbnailMxcUrl(getThumbnail: true).toString(),
+        event.attachment!.getMxcUrl(getThumbnail: true).toString(),
         'mxc://example.org/file',
       );
 
@@ -2225,55 +2225,58 @@ void main() async {
         'event_id': '\$edit2',
         'sender': '@alice:example.org',
       }, room);
-      expect(event.hasAttachment, true);
-      expect(event.hasThumbnail, true);
-      expect(event.isAttachmentEncrypted, false);
-      expect(event.isThumbnailEncrypted, false);
-      expect(event.attachmentMimetype, 'application/octet-stream');
-      expect(event.thumbnailMimetype, 'thumbnail/mimetype');
-      expect(event.attachmentMxcUrl.toString(), 'mxc://example.org/file');
-      expect(event.thumbnailMxcUrl.toString(), 'mxc://example.org/thumb');
+      expect(event.attachment != null, true);
+      expect(event.attachment!.hasThumbnail, true);
+      expect(event.attachment!.isEncrypted, false);
+      expect(event.attachment!.isThumbnailEncrypted, false);
+      expect(event.attachment!.mimetype, 'application/octet-stream');
+      expect(event.attachment!.thumbnailMimetype, 'thumbnail/mimetype');
+      expect(event.attachment!.mxcUrl.toString(), 'mxc://example.org/file');
       expect(
-        event.attachmentOrThumbnailMxcUrl().toString(),
-        'mxc://example.org/file',
-      );
-      expect(
-        event.attachmentOrThumbnailMxcUrl(getThumbnail: true).toString(),
+        event.attachment!.thumbnailMxcUrl.toString(),
         'mxc://example.org/thumb',
       );
       expect(
-        (await event.getAttachmentUri()).toString(),
+        event.attachment!.getMxcUrl().toString(),
+        'mxc://example.org/file',
+      );
+      expect(
+        event.attachment!.getMxcUrl(getThumbnail: true).toString(),
+        'mxc://example.org/thumb',
+      );
+      expect(
+        (await event.attachment!.getUri()).toString(),
         'https://fakeserver.notexisting/_matrix/client/v1/media/download/example.org/file',
       );
       expect(
-        (await event.getAttachmentUri(getThumbnail: true)).toString(),
+        (await event.attachment!.getUri(getThumbnail: true)).toString(),
         'https://fakeserver.notexisting/_matrix/client/v1/media/thumbnail/example.org/file?width=800&height=800&method=scale&animated=false',
       );
       expect(
-        (await event.getAttachmentUri(useThumbnailMxcUrl: true)).toString(),
+        (await event.attachment!.getUri(useThumbnailMxcUrl: true)).toString(),
         'https://fakeserver.notexisting/_matrix/client/v1/media/download/example.org/thumb',
       );
       expect(
-        (await event.getAttachmentUri(
+        (await event.attachment!.getUri(
           getThumbnail: true,
           useThumbnailMxcUrl: true,
         )).toString(),
         'https://fakeserver.notexisting/_matrix/client/v1/media/thumbnail/example.org/thumb?width=800&height=800&method=scale&animated=false',
       );
       expect(
-        (await event.getAttachmentUri(
+        (await event.attachment!.getUri(
           getThumbnail: true,
           minNoThumbSize: 9000000,
         )).toString(),
         'https://fakeserver.notexisting/_matrix/client/v1/media/download/example.org/file',
       );
 
-      buffer = await event.downloadAndDecryptAttachment(
+      buffer = await event.attachment!.downloadAndDecrypt(
         downloadCallback: downloadCallback,
       );
       expect(buffer.bytes, FILE_BUFF);
 
-      buffer = await event.downloadAndDecryptAttachment(
+      buffer = await event.attachment!.downloadAndDecrypt(
         getThumbnail: true,
         downloadCallback: downloadCallback,
       );
@@ -2298,7 +2301,7 @@ void main() async {
         'event_id': '\$edit2',
         'sender': '@alice:example.org',
       }, room);
-      buffer = await event.downloadAndDecryptAttachment(
+      buffer = await event.attachment!.downloadAndDecrypt(
         getThumbnail: true,
         downloadCallback: downloadCallback,
       );
@@ -2334,11 +2337,11 @@ void main() async {
           'sender': '@alice:example.org',
         }, room);
 
-        expect(event.hasThumbnail, false);
-        expect(event.attachmentMimetype, 'video/quicktime');
-        expect(event.canProvideThumbnail, false);
+        expect(event.attachment!.hasThumbnail, false);
+        expect(event.attachment!.mimetype, 'video/quicktime');
+        expect(event.attachment!.canProvideThumbnail, false);
 
-        final withoutGenerator = await event.downloadAndDecryptAttachment(
+        final withoutGenerator = await event.attachment!.downloadAndDecrypt(
           getThumbnail: true,
           downloadCallback: downloadCallback,
         );
@@ -2358,10 +2361,10 @@ void main() async {
             mimeType: 'image/jpeg',
           );
         };
-        expect(event.canProvideThumbnail, true);
+        expect(event.attachment!.canProvideThumbnail, true);
 
         try {
-          var thumbnail = await event.downloadAndDecryptAttachment(
+          var thumbnail = await event.attachment!.downloadAndDecrypt(
             getThumbnail: true,
             downloadCallback: downloadCallback,
           );
@@ -2370,10 +2373,10 @@ void main() async {
           expect(thumbnail.mimeType, 'image/jpeg');
           expect(thumbnail.name, 'clip.mov.thumbnail.jpg');
           expect(generatorCalls, 1);
-          expect(event.hasThumbnail, false);
-          expect(event.attachmentMimetype, 'video/quicktime');
+          expect(event.attachment!.hasThumbnail, false);
+          expect(event.attachment!.mimetype, 'video/quicktime');
 
-          thumbnail = await event.downloadAndDecryptAttachment(
+          thumbnail = await event.attachment!.downloadAndDecrypt(
             getThumbnail: true,
             downloadCallback: downloadCallback,
           );
@@ -2426,7 +2429,7 @@ void main() async {
       };
 
       try {
-        var thumbnail = await event.downloadAndDecryptAttachment(
+        var thumbnail = await event.attachment!.downloadAndDecrypt(
           getThumbnail: true,
           downloadCallback: downloadCallback,
         );
@@ -2445,7 +2448,7 @@ void main() async {
 
         // The cache write must have succeeded despite the ':' in the event
         // id, so a second fetch hits the cache instead of regenerating.
-        thumbnail = await event.downloadAndDecryptAttachment(
+        thumbnail = await event.attachment!.downloadAndDecrypt(
           getThumbnail: true,
           downloadCallback: downloadCallback,
         );
@@ -2496,7 +2499,7 @@ void main() async {
       };
 
       try {
-        final thumbnail = await event.downloadAndDecryptAttachment(
+        final thumbnail = await event.attachment!.downloadAndDecrypt(
           getThumbnail: true,
           downloadCallback: downloadCallback,
         );
@@ -2542,9 +2545,9 @@ void main() async {
         };
 
         try {
-          expect(event.canProvideThumbnail, true);
+          expect(event.attachment!.canProvideThumbnail, true);
           await expectLater(
-            event.downloadAndDecryptAttachment(
+            event.attachment!.downloadAndDecrypt(
               getThumbnail: true,
               downloadCallback: downloadCallback,
             ),
@@ -2552,10 +2555,10 @@ void main() async {
           );
           expect(generatorCalls, 1);
           expect(downloads, 1);
-          expect(event.canProvideThumbnail, false);
+          expect(event.attachment!.canProvideThumbnail, false);
 
           await expectLater(
-            event.downloadAndDecryptAttachment(
+            event.attachment!.downloadAndDecrypt(
               getThumbnail: true,
               downloadCallback: downloadCallback,
             ),
@@ -2564,7 +2567,7 @@ void main() async {
           expect(generatorCalls, 1);
           expect(downloads, 1);
 
-          final video = await event.downloadAndDecryptAttachment(
+          final video = await event.attachment!.downloadAndDecrypt(
             downloadCallback: downloadCallback,
           );
           expect(video.bytes, FILE_BUFF);
@@ -2617,9 +2620,9 @@ void main() async {
             }),
             videoEvent('\$unknown-size-video', {'mimetype': 'video/mp4'}),
           ]) {
-            expect(event.canProvideThumbnail, false);
+            expect(event.attachment!.canProvideThumbnail, false);
             await expectLater(
-              event.downloadAndDecryptAttachment(
+              event.attachment!.downloadAndDecrypt(
                 getThumbnail: true,
                 downloadCallback: downloadCallback,
               ),
@@ -2633,7 +2636,7 @@ void main() async {
             'mimetype': 'video/mp4',
             'size': 10,
           });
-          expect(atCap.canProvideThumbnail, true);
+          expect(atCap.attachment!.canProvideThumbnail, true);
 
           final maxFileSize = client.database.maxFileSize;
           client.maxVideoSizeForThumbnailGeneration = maxFileSize * 10;
@@ -2641,9 +2644,9 @@ void main() async {
             'mimetype': 'video/mp4',
             'size': maxFileSize + 1,
           });
-          expect(notCacheable.canProvideThumbnail, false);
+          expect(notCacheable.attachment!.canProvideThumbnail, false);
           await expectLater(
-            notCacheable.downloadAndDecryptAttachment(
+            notCacheable.attachment!.downloadAndDecrypt(
               getThumbnail: true,
               downloadCallback: downloadCallback,
             ),
@@ -2656,7 +2659,7 @@ void main() async {
             'mimetype': 'video/mp4',
             'size': maxFileSize,
           });
-          expect(cacheable.canProvideThumbnail, true);
+          expect(cacheable.attachment!.canProvideThumbnail, true);
         } finally {
           client.customVideoThumbnailGenerator = null;
           client.maxVideoSizeForThumbnailGeneration = previousCap;
@@ -2683,11 +2686,11 @@ void main() async {
         'sender': '@alice:example.org',
       }, room);
 
-      await event.downloadAndDecryptAttachment(
+      await event.attachment!.downloadAndDecrypt(
         downloadCallback: (_) async => Uint8List(maxFileSize),
       );
       expect(
-        await event.isAttachmentInLocalStore(),
+        await event.attachment!.isInLocalStore(),
         client.database.supportsFileStoring,
       );
     });
@@ -2723,7 +2726,7 @@ void main() async {
       };
       try {
         await expectLater(
-          event.downloadAndDecryptAttachment(
+          event.attachment!.downloadAndDecrypt(
             getThumbnail: true,
             downloadCallback: downloadCallback,
           ),
@@ -2731,7 +2734,7 @@ void main() async {
         );
         // The failure is remembered, so the video is not downloaded again.
         await expectLater(
-          event.downloadAndDecryptAttachment(
+          event.attachment!.downloadAndDecrypt(
             getThumbnail: true,
             downloadCallback: downloadCallback,
           ),
@@ -2767,19 +2770,19 @@ void main() async {
         type: EventTypes.Message,
       );
       await expectLater(
-        event.downloadAndDecryptAttachment(getThumbnail: true),
+        event.attachment!.downloadAndDecrypt(getThumbnail: true),
         throwsA(isA<FileTooBigMatrixException>()),
       );
       // The failure is remembered, so the preview is not downloaded again.
       await expectLater(
-        event.downloadAndDecryptAttachment(
+        event.attachment!.downloadAndDecrypt(
           getThumbnail: true,
           downloadCallback: (_) => fail('preview downloaded again'),
         ),
         throwsA(isA<FileTooBigMatrixException>()),
       );
       // Downloading the file itself is not a preview and is not limited.
-      final file = await event.downloadAndDecryptAttachment();
+      final file = await event.attachment!.downloadAndDecrypt();
       expect(file.bytes, hasLength(201));
       await client.dispose();
     });
@@ -2806,7 +2809,7 @@ void main() async {
         type: EventTypes.Message,
       );
       await expectLater(
-        event.downloadAndDecryptAttachment(getThumbnail: true),
+        event.attachment!.downloadAndDecrypt(getThumbnail: true),
         throwsA(isA<FileTooBigMatrixException>()),
       );
       await client.dispose();
@@ -2878,7 +2881,7 @@ void main() async {
         };
 
         try {
-          var thumbnail = await event.downloadAndDecryptAttachment(
+          var thumbnail = await event.attachment!.downloadAndDecrypt(
             getThumbnail: true,
             downloadCallback: downloadCallback,
           );
@@ -2894,7 +2897,7 @@ void main() async {
             isNull,
           );
 
-          thumbnail = await event.downloadAndDecryptAttachment(
+          thumbnail = await event.attachment!.downloadAndDecrypt(
             getThumbnail: true,
             downloadCallback: downloadCallback,
           );
@@ -2959,7 +2962,7 @@ void main() async {
         'event_id': '\$edit2',
         'sender': '@alice:example.org',
       }, room);
-      var buffer = await event.downloadAndDecryptAttachment(
+      var buffer = await event.attachment!.downloadAndDecrypt(
         downloadCallback: downloadCallback,
       );
       expect(buffer.bytes, FILE_BUFF_DEC);
@@ -3005,26 +3008,101 @@ void main() async {
         'event_id': '\$edit2',
         'sender': '@alice:example.org',
       }, room);
-      expect(event.hasAttachment, true);
-      expect(event.hasThumbnail, true);
-      expect(event.isAttachmentEncrypted, true);
-      expect(event.isThumbnailEncrypted, true);
-      expect(event.attachmentMimetype, 'text/plain');
-      expect(event.thumbnailMimetype, 'text/plain');
-      expect(event.attachmentMxcUrl.toString(), 'mxc://example.com/file');
-      expect(event.thumbnailMxcUrl.toString(), 'mxc://example.com/thumb');
-      buffer = await event.downloadAndDecryptAttachment(
+      expect(event.attachment != null, true);
+      expect(event.attachment!.hasThumbnail, true);
+      expect(event.attachment!.isEncrypted, true);
+      expect(event.attachment!.isThumbnailEncrypted, true);
+      expect(event.attachment!.mimetype, 'text/plain');
+      expect(event.attachment!.thumbnailMimetype, 'text/plain');
+      expect(event.attachment!.mxcUrl.toString(), 'mxc://example.com/file');
+      expect(
+        event.attachment!.thumbnailMxcUrl.toString(),
+        'mxc://example.com/thumb',
+      );
+      buffer = await event.attachment!.downloadAndDecrypt(
         downloadCallback: downloadCallback,
       );
       expect(buffer.bytes, FILE_BUFF_DEC);
 
-      buffer = await event.downloadAndDecryptAttachment(
+      buffer = await event.attachment!.downloadAndDecrypt(
         getThumbnail: true,
         downloadCallback: downloadCallback,
       );
       expect(buffer.bytes, THUMB_BUFF_DEC);
 
       await room.client.dispose(closeDatabase: true);
+    });
+
+    test(
+      'attachment is null without file event type, msgtype or url',
+      () async {
+        final client = await getClient();
+        Event build(String type, Map<String, Object?> content) => Event(
+          room: client.rooms.first,
+          eventId: EventId('test'),
+          originServerTs: DateTime.now(),
+          senderId: client.userID!,
+          type: type,
+          content: content,
+        );
+        const url = 'mxc://example.org/file';
+        expect(
+          build(EventTypes.Message, {
+            'msgtype': 'm.file',
+            'url': url,
+          }).attachment,
+          isNotNull,
+        );
+        expect(build(EventTypes.Sticker, {'url': url}).attachment, isNotNull);
+        expect(
+          build(EventTypes.Message, {
+            'msgtype': 'm.text',
+            'url': url,
+          }).attachment,
+          null,
+        );
+        expect(
+          build(EventTypes.RoomAvatar, {
+            'msgtype': 'm.image',
+            'url': url,
+          }).attachment,
+          null,
+        );
+        expect(
+          build(EventTypes.Message, {'msgtype': 'm.file'}).attachment,
+          null,
+        );
+        await client.dispose(closeDatabase: true);
+      },
+    );
+
+    test('AttachmentInfo and EncryptedAttachmentFile toJson', () {
+      final info = {
+        'mimetype': 'image/png',
+        'size': 1,
+        'w': 2,
+        'h': 3,
+        'duration': 4,
+        'xyz.amorgan.blurhash': 'hash',
+      };
+      expect(AttachmentInfo.fromJson(info).toJson(), info);
+      expect(AttachmentInfo.fromJson({}).toJson(), <String, Object?>{});
+
+      final file = {
+        'url': 'mxc://example.com/file',
+        'v': 'v2',
+        'iv': 'iv',
+        'hashes': {'sha256': 'hash'},
+        'key': {
+          'k': 'k',
+          'kty': 'oct',
+          'alg': 'A256CTR',
+          'ext': true,
+          'key_ops': ['encrypt', 'decrypt'],
+        },
+      };
+      expect(EncryptedAttachmentFile.tryFromJson(file)!.toJson(), file);
+      expect(EncryptedAttachmentFile.tryFromJson({'iv': 'iv'}), null);
     });
 
     test('downloadAndDecryptAttachment from server', () async {
@@ -3044,7 +3122,7 @@ void main() async {
         type: EventTypes.Message,
       );
       final progressList = <int>[];
-      await event.downloadAndDecryptAttachment(
+      await event.attachment!.downloadAndDecrypt(
         onDownloadProgress: progressList.add,
       );
       await client.dispose();
@@ -3079,17 +3157,17 @@ void main() async {
         'event_id': '\$edit2',
         'sender': '@alice:example.org',
       }, room);
-      expect(await event.isAttachmentInLocalStore(), false);
-      var buffer = await event.downloadAndDecryptAttachment(
+      expect(await event.attachment!.isInLocalStore(), false);
+      var buffer = await event.attachment!.downloadAndDecrypt(
         downloadCallback: downloadCallback,
       );
       expect(
-        await event.isAttachmentInLocalStore(),
+        await event.attachment!.isInLocalStore(),
         event.room.client.database.supportsFileStoring,
       );
       expect(buffer.bytes, FILE_BUFF);
       expect(serverHits, 1);
-      buffer = await event.downloadAndDecryptAttachment(
+      buffer = await event.attachment!.downloadAndDecrypt(
         downloadCallback: downloadCallback,
       );
       expect(buffer.bytes, FILE_BUFF);
@@ -3131,25 +3209,25 @@ void main() async {
         'sender': '@alice:example.org',
       }, room);
 
-      var buffer = await event.downloadAndDecryptAttachment(
+      var buffer = await event.attachment!.downloadAndDecrypt(
         downloadCallback: downloadCallback,
       );
       expect(
-        await event.isAttachmentInLocalStore(),
+        await event.attachment!.isInLocalStore(),
         event.room.client.database.supportsFileStoring,
       );
       expect(buffer.bytes, FILE_BUFF);
       expect(serverHits, 1);
 
       if (event.room.client.database.supportsFileStoring == true) {
-        buffer = await event.downloadAndDecryptAttachment(
+        buffer = await event.attachment!.downloadAndDecrypt(
           downloadCallback: downloadCallback,
           fromLocalStoreOnly: true,
         );
         expect(buffer.bytes, FILE_BUFF);
       } else {
         expect(
-          () async => await event.downloadAndDecryptAttachment(
+          () async => await event.attachment!.downloadAndDecrypt(
             downloadCallback: downloadCallback,
             fromLocalStoreOnly: true,
           ),
@@ -3195,7 +3273,7 @@ void main() async {
         }, room);
 
         expect(
-          () async => await event.downloadAndDecryptAttachment(
+          () async => await event.attachment!.downloadAndDecrypt(
             downloadCallback: downloadCallback,
             fromLocalStoreOnly: true,
           ),

@@ -8,31 +8,12 @@ import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
 import 'package:html/parser.dart';
-import 'package:http/http.dart' as http;
 import 'package:meta/meta.dart';
-import 'package:mime/mime.dart';
 
 import '../matrix.dart';
 import 'utils/file_send_request_credentials.dart';
 import 'utils/html_to_text.dart';
 import 'utils/markdown.dart';
-import 'utils/multipart_request_progress.dart';
-
-/// Generated video thumbnails per client and event id; `null` means failed.
-/// Encrypted videos' thumbnails live only here, never on disk.
-final _generatedVideoThumbnails = Expando<Map<String, MatrixImageFile?>>();
-
-/// Previews that went past their claimed size, per client and event id, so
-/// they are not downloaded again.
-final _oversizedPreviews = Expando<Map<String, FileTooBigMatrixException>>();
-const _maxPreviewsInMemory = 100;
-
-/// Puts [value] last in [memory], dropping the oldest entry once it is full.
-void _rememberPreview<T>(Map<String, T> memory, String eventId, T value) {
-  memory.remove(eventId);
-  if (memory.length >= _maxPreviewsInMemory) memory.remove(memory.keys.first);
-  memory[eventId] = value;
-}
 
 abstract class RelationshipTypes {
   static const String edit = 'm.replace';
@@ -433,77 +414,6 @@ class Event extends MatrixEvent {
     room.client.onCancelSendEvent.add(eventId);
   }
 
-  /// The name a thumbnail of the file [filename] is stored under. Only gets a
-  /// file extension if the mimetype of the thumbnail is actually known,
-  /// instead of guessing one.
-  String _thumbnailFileName(String filename) {
-    final extension = extensionFromMime(thumbnailMimetype);
-    return '$filename.thumbnail${extension == null ? '' : '.$extension'}';
-  }
-
-  Future<MatrixFile?> _getCachedFile({bool getThumbnail = false}) async {
-    if (transactionId == null) return null;
-
-    final filename = content.tryGet<String>('filename')!;
-
-    if (getThumbnail) {
-      final thumbnailBytes = await room.client.database.getFile(
-        Uri(scheme: 'cache', host: 'thumbnail', path: transactionId),
-      );
-      if (thumbnailBytes != null) {
-        return MatrixImageFile(
-          bytes: thumbnailBytes,
-          name: _thumbnailFileName(filename),
-          mimeType: thumbnailMimetype,
-          width: thumbnailInfoMap.tryGet<int>('w'),
-          height: thumbnailInfoMap.tryGet<int>('h'),
-          blurhash: thumbnailInfoMap.tryGet<String>('xyz.amorgan.blurhash'),
-        );
-      }
-
-      // If a thumbnail does not exist, we should return null.
-      // Otherwise it sends the original file as a thumbnail back.
-      return null;
-    }
-
-    final fileBytes = await room.client.database.getFile(
-      Uri(scheme: 'cache', host: 'file', path: transactionId),
-    );
-    if (fileBytes == null) {
-      await cancelSend();
-      throw Exception('Can not try to send again. File is no longer cached.');
-    }
-    return switch (messageType) {
-      MessageTypes.Video => MatrixVideoFile(
-        bytes: fileBytes,
-        name: filename,
-        mimeType: attachmentMimetype,
-        duration: infoMap.tryGet<int>('duration'),
-        width: infoMap.tryGet<int>('w'),
-        height: infoMap.tryGet<int>('h'),
-      ),
-      MessageTypes.Audio => MatrixAudioFile(
-        bytes: fileBytes,
-        name: filename,
-        mimeType: attachmentMimetype,
-        duration: infoMap.tryGet<int>('duration'),
-      ),
-      MessageTypes.Image => MatrixImageFile(
-        bytes: fileBytes,
-        name: filename,
-        mimeType: attachmentMimetype,
-        width: infoMap.tryGet<int>('w'),
-        height: infoMap.tryGet<int>('h'),
-        blurhash: infoMap.tryGet<String>('xyz.amorgan.blurhash'),
-      ),
-      MessageTypes.File || _ => MatrixFile(
-        bytes: fileBytes,
-        name: filename,
-        mimeType: attachmentMimetype,
-      ),
-    };
-  }
-
   /// Try to send this event again. Only works with events of status -1.
   /// If this is a file event and the file was not uploaded yet and the file is
   /// not found in the cache locally, this throws a
@@ -518,8 +428,8 @@ class Event extends MatrixEvent {
       MessageTypes.Audio,
       MessageTypes.File,
     }.contains(messageType)) {
-      final file = await _getCachedFile();
-      final thumbnail = await _getCachedFile(getThumbnail: true);
+      final file = await attachment?.getCachedFile();
+      final thumbnail = await attachment?.getCachedFile(getThumbnail: true);
       if (file == null) throw FileNoLongerInCacheException();
 
       final credentials = FileSendRequestCredentials.fromJson(unsigned ?? {});
@@ -600,169 +510,76 @@ class Event extends MatrixEvent {
     return;
   }
 
-  /// Gets the info map of file events, or a blank map if none present
+  /// The attachment of this event, or null if this is not an `m.room.message`
+  /// file event (image, video, audio, file) or `m.sticker` with a file.
+  EventAttachment? get attachment => EventAttachment.fromEvent(this);
+
+  @Deprecated('Use attachment.info instead')
   Map<String, Object?> get infoMap =>
-      content.tryGetMap<String, Object?>('info') ?? <String, Object?>{};
+      content.tryGetMap<String, Object?>('info') ?? {};
 
-  /// Gets the thumbnail info map of file events, or a blank map if nonepresent
+  @Deprecated('Use attachment.thumbnailInfo instead')
   Map<String, Object?> get thumbnailInfoMap =>
-      infoMap.tryGetMap<String, Object?>('thumbnail_info') ??
-      <String, Object?>{};
+      infoMap.tryGetMap<String, Object?>('thumbnail_info') ?? {};
 
-  /// Returns if a file event has an attachment
-  bool get hasAttachment => content['url'] is String || content['file'] is Map;
+  @Deprecated('Use attachment != null instead')
+  bool get hasAttachment => attachment != null;
 
-  /// Returns if a file event has a thumbnail
-  bool get hasThumbnail =>
-      infoMap['thumbnail_url'] is String || infoMap['thumbnail_file'] is Map;
+  @Deprecated('Use attachment.hasThumbnail instead')
+  bool get hasThumbnail => attachment?.hasThumbnail ?? false;
 
-  /// Whether `downloadAndDecryptAttachment(getThumbnail: true)` returns an
-  /// image, either the event's thumbnail or a generated one.
-  bool get canProvideThumbnail => hasThumbnail || _canGenerateVideoThumbnail;
+  @Deprecated('Use attachment.canProvideThumbnail instead')
+  bool get canProvideThumbnail => attachment?.canProvideThumbnail ?? false;
 
-  /// Returns if a file events attachment is encrypted
-  bool get isAttachmentEncrypted => content['file'] is Map;
+  @Deprecated('Use attachment.isEncrypted instead')
+  bool get isAttachmentEncrypted => attachment?.isEncrypted ?? false;
 
-  /// Returns if a file events thumbnail is encrypted
-  bool get isThumbnailEncrypted => infoMap['thumbnail_file'] is Map;
+  @Deprecated('Use attachment.isThumbnailEncrypted instead')
+  bool get isThumbnailEncrypted => attachment?.isThumbnailEncrypted ?? false;
 
-  /// Gets the mimetype of the attachment of a file event, or a blank string if not present
-  String get attachmentMimetype =>
-      infoMap.tryGet<String>('mimetype')?.toLowerCase() ??
-      content
-          .tryGetMap<String, Object?>('file')
-          ?.tryGet<String>('mimetype')
-          ?.toLowerCase() ??
-      '';
+  @Deprecated('Use attachment.mimetype instead')
+  String get attachmentMimetype => attachment?.mimetype ?? '';
 
-  /// Gets the mimetype of the thumbnail of a file event, or a blank string if not present
-  String get thumbnailMimetype =>
-      thumbnailInfoMap.tryGet<String>('mimetype')?.toLowerCase() ??
-      infoMap
-          .tryGetMap<String, Object?>('thumbnail_file')
-          ?.tryGet<String>('mimetype')
-          ?.toLowerCase() ??
-      '';
+  @Deprecated('Use attachment.thumbnailMimetype instead')
+  String get thumbnailMimetype => attachment?.thumbnailMimetype ?? '';
 
-  /// Gets the underlying mxc url of an attachment of a file event, or null if not present
-  Uri? get attachmentMxcUrl {
-    final url = isAttachmentEncrypted
-        ? (content.tryGetMap<String, Object?>('file')?['url'])
-        : content['url'];
-    return url is String ? Uri.tryParse(url) : null;
-  }
+  @Deprecated('Use attachment.mxcUrl instead')
+  Uri? get attachmentMxcUrl => attachment?.mxcUrl;
 
-  /// Gets the underlying mxc url of a thumbnail of a file event, or null if not present
-  Uri? get thumbnailMxcUrl => Uri.tryParse(
-    isThumbnailEncrypted
-        ? (infoMap
-                  .tryGetMap<String, Object?>('thumbnail_file')
-                  ?.tryGet<String>('url') ??
-              '')
-        : (infoMap.tryGet<String>('thumbnail_url') ?? ''),
-  );
+  @Deprecated('Use attachment.thumbnailMxcUrl instead')
+  Uri? get thumbnailMxcUrl => attachment?.thumbnailMxcUrl;
 
-  /// Gets the mxc url of an attachment/thumbnail of a file event, taking sizes into account, or null if not present
-  Uri? attachmentOrThumbnailMxcUrl({bool getThumbnail = false}) {
-    final fileSize = infoMap.tryGet<int>('size');
-    final thumbnailFileSize = thumbnailInfoMap.tryGet<int>('size');
-    // Only images can fall back to their original bytes as a preview, so the
-    // size-based discard must not apply to other types like m.video.
-    if (getThumbnail &&
-        messageType == MessageTypes.Image &&
-        fileSize != null &&
-        thumbnailFileSize != null &&
-        fileSize <= thumbnailFileSize) {
-      getThumbnail = false;
-    }
-    if (getThumbnail && !hasThumbnail) {
-      getThumbnail = false;
-    }
-    return getThumbnail ? thumbnailMxcUrl : attachmentMxcUrl;
-  }
+  @Deprecated('Use attachment.getMxcUrl() instead')
+  Uri? attachmentOrThumbnailMxcUrl({bool getThumbnail = false}) =>
+      attachment?.getMxcUrl(getThumbnail: getThumbnail);
 
-  // size determined from an approximate 800x800 jpeg thumbnail with method=scale
-  static const _minNoThumbSize = 80 * 1024;
-
-  /// Gets the attachment https URL to display in the timeline, taking into account if the original image is tiny.
-  /// Returns null for encrypted rooms, if the image can't be fetched via http url or if the event does not contain an attachment.
-  /// Set [getThumbnail] to true to fetch the thumbnail, set [width], [height] and [method]
-  /// for the respective thumbnailing properties.
-  /// [minNoThumbSize] is the minimum size that an original image may be to not fetch its thumbnail, defaults to 80k
-  /// [useThumbnailMxcUrl] says weather to use the mxc url of the thumbnail, rather than the original attachment.
-  ///  [animated] says weather the thumbnail is animated
-  ///
-  /// Throws an exception if the scheme is not `mxc` or the homeserver is not
-  /// set.
-  ///
-  /// Scanner and authenticated media URLs may need an authorization header:
-  /// `headers: {"authorization": "Bearer ${client.accessToken}"}`
+  @Deprecated('Use attachment.getUri() instead')
   Future<Uri?> getAttachmentUri({
     bool getThumbnail = false,
     bool useThumbnailMxcUrl = false,
     double width = 800.0,
     double height = 800.0,
     ThumbnailMethod method = ThumbnailMethod.scale,
-    int minNoThumbSize = _minNoThumbSize,
+    int minNoThumbSize = EventAttachment.minNoThumbSize,
     bool animated = false,
     bool skipScanner = false,
-  }) async {
-    if (![EventTypes.Message, EventTypes.Sticker].contains(type) ||
-        !hasAttachment ||
-        isAttachmentEncrypted) {
-      return null; // can't url-thumbnail in encrypted rooms
-    }
-    if (useThumbnailMxcUrl && !hasThumbnail) {
-      return null; // can't fetch from thumbnail
-    }
-    final thisInfoMap = useThumbnailMxcUrl ? thumbnailInfoMap : infoMap;
-    final thisMxcUrl = useThumbnailMxcUrl
-        ? infoMap.tryGet<String>('thumbnail_url')
-        : content.tryGet<String>('url');
-    if (thisMxcUrl == null) return null;
+  }) async => await attachment?.getUri(
+    getThumbnail: getThumbnail,
+    useThumbnailMxcUrl: useThumbnailMxcUrl,
+    width: width,
+    height: height,
+    method: method,
+    minNoThumbSize: minNoThumbSize,
+    animated: animated,
+    skipScanner: skipScanner,
+  );
 
-    // if we have as method scale, we can return safely the original image, should it be small enough
-    final thisInfoMapSize = thisInfoMap.tryGet<int>('size');
-    if (getThumbnail &&
-        method == ThumbnailMethod.scale &&
-        thisInfoMapSize != null &&
-        thisInfoMapSize < minNoThumbSize) {
-      getThumbnail = false;
-    }
-    // now generate the actual URLs
-    if (getThumbnail) {
-      return await Uri.parse(thisMxcUrl).getThumbnailUri(
-        room.client,
-        width: width,
-        height: height,
-        method: method,
-        animated: animated,
-        skipScanner: skipScanner,
-      );
-    } else {
-      return await Uri.parse(
-        thisMxcUrl,
-      ).getDownloadUri(room.client, skipScanner: skipScanner);
-    }
-  }
-
-  /// Gets the attachment https URL to display in the timeline, taking into account if the original image is tiny.
-  /// Returns null for encrypted rooms, if the image can't be fetched via http url or if the event does not contain an attachment.
-  /// Set [getThumbnail] to true to fetch the thumbnail, set [width], [height] and [method]
-  /// for the respective thumbnailing properties.
-  /// [minNoThumbSize] is the minimum size that an original image may be to not fetch its thumbnail, defaults to 80k
-  /// [useThumbnailMxcUrl] says weather to use the mxc url of the thumbnail, rather than the original attachment.
-  ///  [animated] says weather the thumbnail is animated
-  ///
-  /// Throws an exception if the scheme is not `mxc` or the homeserver is not
-  /// set.
-  ///
-  /// Deprecated: scanner-unaware. Use [getAttachmentUri] instead.
+  /// Deprecated: scanner-unaware. Use [EventAttachment.getUri] instead.
   ///
   /// This URL may need an authorization header:
   /// `headers: {"authorization": "Bearer ${client.accessToken}"}`
   @Deprecated(
-    'Use getAttachmentUri() instead. This legacy helper is scanner-unaware.',
+    'Use attachment.getUri() instead. This legacy helper is scanner-unaware.',
   )
   Uri? getAttachmentUrl({
     bool getThumbnail = false,
@@ -770,401 +587,58 @@ class Event extends MatrixEvent {
     double width = 800.0,
     double height = 800.0,
     ThumbnailMethod method = ThumbnailMethod.scale,
-    int minNoThumbSize = _minNoThumbSize,
+    int minNoThumbSize = EventAttachment.minNoThumbSize,
     bool animated = false,
   }) {
-    if (![EventTypes.Message, EventTypes.Sticker].contains(type) ||
-        !hasAttachment ||
-        isAttachmentEncrypted) {
-      return null; // can't url-thumbnail in encrypted rooms
-    }
-    if (useThumbnailMxcUrl && !hasThumbnail) {
-      return null; // can't fetch from thumbnail
-    }
-    final thisInfoMap = useThumbnailMxcUrl ? thumbnailInfoMap : infoMap;
-    final thisMxcUrl = useThumbnailMxcUrl
-        ? infoMap.tryGet<String>('thumbnail_url')
-        : content.tryGet<String>('url');
-    if (thisMxcUrl == null) return null;
+    final attachment = this.attachment;
+    if (attachment == null || attachment.isEncrypted) return null;
+    final mxcUrl = useThumbnailMxcUrl
+        ? (attachment.isThumbnailEncrypted ? null : attachment.thumbnailMxcUrl)
+        : attachment.mxcUrl;
+    if (mxcUrl == null) return null;
     // if we have as method scale, we can return safely the original image, should it be small enough
-    final thisInfoMapSize = thisInfoMap.tryGet<int>('size');
+    final size =
+        (useThumbnailMxcUrl ? attachment.thumbnailInfo : attachment.info).size;
     if (getThumbnail &&
         method == ThumbnailMethod.scale &&
-        thisInfoMapSize != null &&
-        thisInfoMapSize < minNoThumbSize) {
+        size != null &&
+        size < minNoThumbSize) {
       getThumbnail = false;
     }
-    // now generate the actual URLs
     if (getThumbnail) {
-      return Uri.parse(thisMxcUrl).getThumbnail(
+      return mxcUrl.getThumbnail(
         room.client,
         width: width,
         height: height,
         method: method,
         animated: animated,
       );
-    } else {
-      return Uri.parse(thisMxcUrl).getDownloadLink(room.client);
     }
+    return mxcUrl.getDownloadLink(room.client);
   }
 
-  /// Returns if an attachment is in the local store
-  Future<bool> isAttachmentInLocalStore({bool getThumbnail = false}) async {
-    if (![EventTypes.Message, EventTypes.Sticker].contains(type)) {
-      throw ("This event has the type '$type' and so it can't contain an attachment.");
-    }
-    final mxcUrl = attachmentOrThumbnailMxcUrl(getThumbnail: getThumbnail);
-    if (mxcUrl == null) {
-      throw "This event hasn't any attachment or thumbnail.";
-    }
-    getThumbnail = mxcUrl != attachmentMxcUrl;
-    // Is this file storeable?
-    final thisInfoMap = getThumbnail ? thumbnailInfoMap : infoMap;
-    final database = room.client.database;
+  EventAttachment get _attachmentOrThrow =>
+      attachment ??
+      (throw "This event has the type '$type' and msgtype '$messageType' and so it can't contain an attachment.");
 
-    final thisInfoMapSize = thisInfoMap.tryGet<int>('size');
-    final storeable =
-        thisInfoMapSize != null && thisInfoMapSize <= database.maxFileSize;
+  @Deprecated('Use attachment.isInLocalStore() instead')
+  Future<bool> isAttachmentInLocalStore({bool getThumbnail = false}) =>
+      _attachmentOrThrow.isInLocalStore(getThumbnail: getThumbnail);
 
-    Uint8List? uint8list;
-    if (storeable) {
-      uint8list = await database.getFile(mxcUrl);
-    }
-    return uint8list != null;
-  }
-
-  /// Downloads (and decrypts if necessary) the attachment of this
-  /// event and returns it as a [MatrixFile]. If this event doesn't
-  /// contain an attachment, this throws an error. Set [getThumbnail] to
-  /// true to download the thumbnail instead. Set [fromLocalStoreOnly] to true
-  /// if you want to retrieve the attachment from the local store only without
-  /// making http request.
-  ///
-  /// For videos without a thumbnail, `getThumbnail: true` generates one via
-  /// [Client.customVideoThumbnailGenerator], or throws if it can't.
-  ///
-  /// With `getThumbnail: true`, at most the claimed size of the thumbnail, or
-  /// of the original when that is used instead, is downloaded; a bigger file
-  /// throws a [FileTooBigMatrixException], which is remembered so the preview
-  /// isn't downloaded again. Without a claimed size there is no limit.
-  ///
-  /// With `Client.contentScannerConfig`, network downloads use the scanner.
-  /// Scanner errors throw [ContentScannerException]. For encrypted scanner
-  /// downloads, [downloadCallback] is ignored.
+  @Deprecated('Use attachment.downloadAndDecrypt() instead')
   Future<MatrixFile> downloadAndDecryptAttachment({
     bool getThumbnail = false,
     Future<Uint8List> Function(Uri)? downloadCallback,
     bool fromLocalStoreOnly = false,
     bool skipScanner = false,
-
-    /// Callback which gets triggered on progress containing the amount of
-    /// downloaded bytes.
     void Function(int)? onDownloadProgress,
-  }) async {
-    if (![EventTypes.Message, EventTypes.Sticker].contains(type)) {
-      throw ("This event has the type '$type' and so it can't contain an attachment.");
-    }
-    if (!status.isSent) {
-      final localFile = await _getCachedFile(getThumbnail: getThumbnail);
-      if (localFile != null) return localFile;
-    }
-    final generateVideoThumbnail = getThumbnail && _usesVideoThumbnailGenerator;
-    if (generateVideoThumbnail) {
-      final cachedThumbnail = await _cachedGeneratedVideoThumbnail();
-      if (cachedThumbnail != null) return cachedThumbnail;
-      if (!_canGenerateVideoThumbnail) throw _videoThumbnailGenerationError;
-    }
-    final database = room.client.database;
-    final mxcUrl = attachmentOrThumbnailMxcUrl(getThumbnail: getThumbnail);
-    if (mxcUrl == null) {
-      throw "This event hasn't any attachment or thumbnail.";
-    }
-    final isPreview = getThumbnail;
-    getThumbnail = mxcUrl != attachmentMxcUrl;
-    final isEncrypted = getThumbnail
-        ? isThumbnailEncrypted
-        : isAttachmentEncrypted;
-    if (isEncrypted && !room.client.encryptionEnabled) {
-      throw ('Encryption is not enabled in your Client.');
-    }
-
-    // Is this file storeable?
-    final thisInfoMap = getThumbnail ? thumbnailInfoMap : infoMap;
-    final thisInfoMapSize = thisInfoMap.tryGet<int>('size');
-    var storeable =
-        thisInfoMapSize != null && thisInfoMapSize <= database.maxFileSize;
-    Uint8List? uint8list;
-    if (storeable) {
-      uint8list = await room.client.database.getFile(mxcUrl);
-    }
-    // Previews are picked by the size the sender claims (image fallback, video
-    // limits, or the app), so never download more than that.
-    final maxBytes = isPreview ? thisInfoMapSize : null;
-
-    // Download the file
-    final scanner = skipScanner ? null : room.client.contentScannerConfig;
-    final useScannerForEncrypted = scanner != null && isEncrypted;
-    final canDownloadFileFromServer = uint8list == null && !fromLocalStoreOnly;
-    if (canDownloadFileFromServer) {
-      final oversized = maxBytes == null
-          ? null
-          : _oversizedPreviewMemory[eventId];
-      if (oversized != null) throw oversized;
-      if (useScannerForEncrypted) {
-        final fileMap = getThumbnail
-            ? infoMap.tryGetMap<String, Object?>('thumbnail_file')
-            : content.tryGetMap<String, Object?>('file');
-        if (fileMap == null) throw ('No encrypted file info found');
-
-        uint8list = await _downloadEncryptedAttachmentViaScanner(
-          scanner: scanner,
-          fileMap: fileMap,
-          maxBytes: maxBytes,
-        );
-      } else {
-        final downloadUri = await mxcUrl.getDownloadUri(
-          room.client,
-          skipScanner: skipScanner,
-        );
-        if (downloadCallback != null) {
-          uint8list = await downloadCallback(downloadUri);
-        } else {
-          uint8list = await _downloadAttachmentBytes(
-            downloadUri,
-            scanner: scanner,
-            onDownloadProgress: onDownloadProgress,
-            maxBytes: maxBytes,
-          );
-        }
-      }
-      // Downloads stop just past [maxBytes]; [downloadCallback] can only be
-      // checked here.
-      if (maxBytes != null && uint8list.lengthInBytes > maxBytes) {
-        final e = FileTooBigMatrixException(uint8list.lengthInBytes, maxBytes);
-        _rememberPreview(_oversizedPreviewMemory, eventId, e);
-        throw e;
-      }
-      storeable = storeable && uint8list.lengthInBytes <= database.maxFileSize;
-      if (storeable) {
-        await database.storeFile(
-          mxcUrl,
-          uint8list,
-          DateTime.now().millisecondsSinceEpoch,
-        );
-      }
-    } else if (uint8list == null) {
-      throw ('Unable to download file from local store.');
-    }
-
-    // Scanner downloads still return encrypted media bytes.
-    if (isEncrypted) {
-      final fileMap = getThumbnail
-          ? infoMap.tryGetMap<String, Object?>('thumbnail_file')
-          : content.tryGetMap<String, Object?>('file');
-      if (fileMap == null) throw ('No encrypted file info found');
-      if (fileMap
-              .tryGetMap<String, Object?>('key')
-              ?.tryGetList<String>('key_ops')
-              ?.contains('decrypt') !=
-          true) {
-        throw ("Missing 'decrypt' in 'key_ops'.");
-      }
-      final encryptedFile = EncryptedFile(
-        data: uint8list,
-        iv: fileMap.tryGet<String>('iv')!,
-        k: fileMap.tryGetMap<String, Object?>('key')!.tryGet<String>('k')!,
-        sha256: fileMap
-            .tryGetMap<String, Object?>('hashes')!
-            .tryGet<String>('sha256')!,
-      );
-      uint8list = await room.client.nativeImplementations.decryptFile(
-        encryptedFile,
-      );
-      if (uint8list == null) {
-        throw ('Unable to decrypt file');
-      }
-    }
-
-    if (generateVideoThumbnail) {
-      return await _generateVideoThumbnailFromBytes(uint8list) ??
-          (throw _videoThumbnailGenerationError);
-    }
-
-    final useThumbnail = getThumbnail && hasThumbnail;
-    final filename = content.tryGet<String>('filename') ?? body;
-
-    return MatrixFile(
-      bytes: uint8list,
-      name: useThumbnail ? _thumbnailFileName(filename) : filename,
-      mimeType: useThumbnail ? thumbnailMimetype : attachmentMimetype,
-    );
-  }
-
-  Uri get _generatedVideoThumbnailCacheUri => Uri(
-    scheme: 'cache',
-    host: 'generated-video-thumbnail',
-    // Legacy event IDs contain ':', which is illegal in Windows file names.
-    path: eventId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_'),
+  }) => _attachmentOrThrow.downloadAndDecrypt(
+    getThumbnail: getThumbnail,
+    downloadCallback: downloadCallback,
+    fromLocalStoreOnly: fromLocalStoreOnly,
+    skipScanner: skipScanner,
+    onDownloadProgress: onDownloadProgress,
   );
-
-  MatrixImageFile _videoThumbnailImageFile(
-    Uint8List bytes, {
-    String? mimeType,
-    int? width,
-    int? height,
-    String? blurhash,
-  }) {
-    final filename = content.tryGet<String>('filename') ?? body;
-    // No extension for unknown mimetypes, like [_thumbnailFileName].
-    final knownMime = mimeType ?? lookupMimeType('', headerBytes: bytes);
-    final extension = knownMime == null ? null : extensionFromMime(knownMime);
-    return MatrixImageFile(
-      bytes: bytes,
-      name: '$filename.thumbnail${extension == null ? '' : '.$extension'}',
-      mimeType: knownMime ?? 'image/jpeg',
-      width: width,
-      height: height,
-      blurhash: blurhash,
-    );
-  }
-
-  static const _videoThumbnailGenerationError =
-      'Unable to generate a thumbnail for this video.';
-
-  Map<String, MatrixImageFile?> get _generatedVideoThumbnailMemory =>
-      _generatedVideoThumbnails[room.client] ??= {};
-
-  Map<String, FileTooBigMatrixException> get _oversizedPreviewMemory =>
-      _oversizedPreviews[room.client] ??= {};
-
-  /// Video without a thumbnail, and the client can generate one.
-  bool get _usesVideoThumbnailGenerator =>
-      !hasThumbnail &&
-      messageType == MessageTypes.Video &&
-      room.client.customVideoThumbnailGenerator != null;
-
-  /// Not failed before, and small enough to download and keep in the file
-  /// store, so a restart never downloads it again.
-  bool get _canGenerateVideoThumbnail {
-    final size = infoMap.tryGet<int>('size');
-    return _usesVideoThumbnailGenerator &&
-        size != null &&
-        size <= room.client.maxVideoSizeForThumbnailGeneration &&
-        size <= room.client.database.maxFileSize &&
-        !_videoThumbnailGenerationFailed;
-  }
-
-  bool get _videoThumbnailGenerationFailed =>
-      _generatedVideoThumbnailMemory.containsKey(eventId) &&
-      _generatedVideoThumbnailMemory[eventId] == null;
-
-  void _rememberGeneratedVideoThumbnail(MatrixImageFile? thumbnail) =>
-      _rememberPreview(_generatedVideoThumbnailMemory, eventId, thumbnail);
-
-  Future<MatrixImageFile?> _cachedGeneratedVideoThumbnail() async {
-    final inMemory = _generatedVideoThumbnailMemory[eventId];
-    if (inMemory != null) return inMemory;
-    if (isAttachmentEncrypted) return null;
-    final bytes = await room.client.database.getFile(
-      _generatedVideoThumbnailCacheUri,
-    );
-    if (bytes == null) return null;
-    return _videoThumbnailImageFile(bytes);
-  }
-
-  Future<MatrixImageFile?> _generateVideoThumbnailFromBytes(
-    Uint8List videoBytes,
-  ) async {
-    final generator = room.client.customVideoThumbnailGenerator;
-    if (generator == null) return null;
-    MatrixVideoThumbnailResponse? result;
-    try {
-      result = await generator(
-        MatrixVideoThumbnailArguments(
-          bytes: videoBytes,
-          fileName: content.tryGet<String>('filename') ?? body,
-          mimeType: attachmentMimetype,
-        ),
-      );
-    } catch (e, s) {
-      Logs().e(
-        'Unable to generate video thumbnail from already-sent attachment',
-        e,
-        s,
-      );
-    }
-    if (result == null || result.bytes.isEmpty) {
-      _rememberGeneratedVideoThumbnail(null);
-      return null;
-    }
-    final thumbnail = _videoThumbnailImageFile(
-      result.bytes,
-      mimeType: result.mimeType,
-      width: result.width,
-      height: result.height,
-      blurhash: result.blurhash,
-    );
-    _rememberGeneratedVideoThumbnail(thumbnail);
-    if (!isAttachmentEncrypted &&
-        result.bytes.lengthInBytes <= room.client.database.maxFileSize) {
-      try {
-        await room.client.database.storeFile(
-          _generatedVideoThumbnailCacheUri,
-          result.bytes,
-          DateTime.now().millisecondsSinceEpoch,
-        );
-      } catch (e, s) {
-        Logs().w('Unable to cache generated video thumbnail', e, s);
-      }
-    }
-    return thumbnail;
-  }
-
-  Future<Uint8List> _downloadEncryptedAttachmentViaScanner({
-    required MatrixContentScannerConfig scanner,
-    required Map<String, Object?> fileMap,
-    int? maxBytes,
-  }) async {
-    final request = http.Request('POST', scanner.downloadEncryptedUri);
-    request.headers['content-type'] = 'application/json';
-    if (scanner.withAuthHeader) {
-      request.headers['authorization'] = 'Bearer ${room.client.accessToken}';
-    }
-    request.body = jsonEncode({'file': fileMap});
-
-    final response = await room.client.httpClient.send(request);
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw parseContentScannerError(await http.Response.fromStream(response));
-    }
-
-    return response.stream.toBytesWithProgress(null, maxBytes: maxBytes);
-  }
-
-  Future<Uint8List> _downloadAttachmentBytes(
-    Uri url, {
-    required MatrixContentScannerConfig? scanner,
-    void Function(int)? onDownloadProgress,
-    int? maxBytes,
-  }) async {
-    final request = http.Request('GET', url);
-    if (scanner == null || scanner.withAuthHeader) {
-      request.headers['authorization'] = 'Bearer ${room.client.accessToken}';
-    }
-
-    final response = await room.client.httpClient.send(request);
-    if (scanner != null &&
-        (response.statusCode < 200 || response.statusCode >= 300)) {
-      throw parseContentScannerError(await http.Response.fromStream(response));
-    }
-    if (scanner == null && response.statusCode >= 400) {
-      room.client.unexpectedResponse(response, await response.stream.toBytes());
-    }
-
-    return response.stream.toBytesWithProgress(
-      onDownloadProgress,
-      maxBytes: maxBytes,
-    );
-  }
 
   /// Returns if this is a known event type.
   bool get isEventTypeKnown =>

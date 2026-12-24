@@ -286,7 +286,7 @@ void main() {
       final event = buildEncryptedEvent(room);
 
       await expectLater(
-        event.downloadAndDecryptAttachment(),
+        event.attachment!.downloadAndDecrypt(),
         throwsA(isA<ContentScannerException>()),
       );
 
@@ -328,7 +328,7 @@ void main() {
       final room = Room(id: RoomId('!room:example.org'), client: client);
       final event = buildEncryptedEvent(room);
 
-      final file = await event.downloadAndDecryptAttachment();
+      final file = await event.attachment!.downloadAndDecrypt();
 
       expect(file.bytes, decryptedBytes);
       expect(seenRequest!.method, 'POST');
@@ -370,7 +370,7 @@ void main() {
       final event = buildEncryptedEvent(room);
 
       await expectLater(
-        event.downloadAndDecryptAttachment(),
+        event.attachment!.downloadAndDecrypt(),
         throwsA(isA<ContentScannerException>()),
       );
       expect(seenRequest!.headers.containsKey('authorization'), false);
@@ -404,7 +404,7 @@ void main() {
         },
       }, room);
 
-      final file = await event.downloadAndDecryptAttachment();
+      final file = await event.attachment!.downloadAndDecrypt();
       expect(file.bytes, payload);
       expect(seenRequest!.method, 'GET');
       expect(
@@ -444,7 +444,7 @@ void main() {
           },
         }, room);
 
-        final file = await event.downloadAndDecryptAttachment();
+        final file = await event.attachment!.downloadAndDecrypt();
         expect(file.bytes, payload);
         expect(seenRequest!.method, 'GET');
         expect(seenRequest!.headers.containsKey('authorization'), false);
@@ -485,7 +485,7 @@ void main() {
         }, room);
 
         await expectLater(
-          event.downloadAndDecryptAttachment(),
+          event.attachment!.downloadAndDecrypt(),
           throwsA(
             isA<ContentScannerException>()
                 .having((e) => e.reason, 'reason', 'MCS_MEDIA_NOT_CLEAN')
@@ -522,7 +522,7 @@ void main() {
       final event = buildEncryptedEvent(room);
 
       await expectLater(
-        event.downloadAndDecryptAttachment(),
+        event.attachment!.downloadAndDecrypt(),
         throwsA(
           isA<ContentScannerException>()
               .having((e) => e.reason, 'reason', 'MCS_MEDIA_NOT_CLEAN')
