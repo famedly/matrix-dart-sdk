@@ -140,6 +140,16 @@ class Encryption {
       // maybe we need to re-try SSSS secrets
       runInRoot(() => ssss.periodicallyRequestMissingCache());
     }
+    // MSC4268: left user may hold our session via another member's
+    // key bundle, so rotate on every leave.
+    if (event.type == EventTypes.RoomMember &&
+        event.stateKey != null &&
+        event.asUser.membership != .join) {
+      await keyManager.clearOrUseOutboundGroupSession(
+        event.room.id,
+        wipe: true,
+      );
+    }
   }
 
   Future<ToDeviceEvent> decryptToDeviceEvent(ToDeviceEvent event) async {

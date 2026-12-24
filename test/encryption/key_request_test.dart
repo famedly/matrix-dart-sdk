@@ -334,6 +334,44 @@ void main() {
         true,
       );
 
+      // `shared_history` must not be trusted in forwarded keys
+      final shared = vod.GroupSession();
+      await matrix.encryption!.keyManager.request(
+        requestRoom,
+        shared.sessionId,
+        validSenderKey,
+        tryOnlineBackup: false,
+      );
+      await matrix.encryption!.keyManager.handleToDeviceEvent(
+        ToDeviceEvent(
+          sender: UserId('@alice:example.com'),
+          type: 'm.forwarded_room_key',
+          content: {
+            'algorithm': AlgorithmTypes.megolmV1AesSha2,
+            'room_id': '!726s6s6q:example.com',
+            'session_id': shared.sessionId,
+            'session_key': vod.InboundGroupSession(
+              shared.sessionKey,
+            ).exportAtFirstKnownIndex(),
+            'sender_key': validSenderKey,
+            'forwarding_curve25519_key_chain': [],
+            'sender_claimed_ed25519_key':
+                'L+4+JCl8MD63dgo8z5Ta+9QAHXiANyOVSfgbHA5d3H8',
+            'shared_history': true,
+            'm.shared_history': true,
+          },
+          encryptedContent: {
+            'sender_key': 'L+4+JCl8MD63dgo8z5Ta+9QAHXiANyOVSfgbHA5d3H8',
+          },
+        ),
+      );
+      expect(
+        matrix.encryption!.keyManager
+            .getInboundGroupSession(requestRoom.id, shared.sessionId)
+            ?.sharedHistory,
+        false,
+      );
+
       // test ToDeviceEvent without sender_key in content
       event = ToDeviceEvent(
         sender: UserId('@alice:example.com'),

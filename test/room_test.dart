@@ -2188,7 +2188,8 @@ void main() {
 
     test('historyVisibility', () async {
       expect(room.canChangeHistoryVisibility, false);
-      expect(room.historyVisibility, null);
+      // spec default without a history visibility event
+      expect(room.historyVisibility, HistoryVisibility.shared);
       room.setState(
         Event.fromJson({
           'content': {'history_visibility': 'shared'},

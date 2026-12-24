@@ -228,6 +228,7 @@ void main() {
         'session_key': inbound.exportAt(1),
         'sender_key': senderKey,
         'sender_claimed_ed25519_key': client.fingerprintKey,
+        'shared_history': true,
       };
       FakeMatrixApi.calledEndpoints.clear();
       await client.encryption!.keyManager.setInboundGroupSession(
@@ -261,7 +262,7 @@ void main() {
         roomId,
         sessionId,
       );
-      expect(ret != null, true);
+      expect(ret?.sharedHistory, true);
     });
 
     test(

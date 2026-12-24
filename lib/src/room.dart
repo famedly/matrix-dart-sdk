@@ -2765,9 +2765,28 @@ class Room {
     final historyVisibilityString = getState(
       EventTypes.HistoryVisibility,
     )?.content.tryGet<String>('history_visibility');
+    if (historyVisibilityString == null &&
+        (!partial ||
+            client.importantStateEvents.contains(
+              EventTypes.HistoryVisibility,
+            ))) {
+      return HistoryVisibility.shared; // Default is shared if absent
+    }
     return HistoryVisibility.values.singleWhereOrNull(
       (element) => element.text == historyVisibilityString,
     );
+  }
+
+  /// Whether the history of room keys can be shared. Must only be called
+  /// after postLoad()!
+  bool get sharedHistoryForRoomKeys {
+    assert(!partial);
+    final create = getState(EventTypes.RoomCreate);
+    if (create != null && create is! Event) return false; // join not synced yet
+    return {
+      HistoryVisibility.shared,
+      HistoryVisibility.worldReadable,
+    }.contains(historyVisibility);
   }
 
   /// Changes the history visibility. You should check first if the user is able to change it.

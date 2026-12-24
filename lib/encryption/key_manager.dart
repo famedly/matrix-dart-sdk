@@ -354,6 +354,8 @@ class KeyManager {
     final room = client.getRoomById(roomId);
     final sess = getOutboundGroupSession(roomId);
     if (room == null || sess == null || sess.outboundGroupSession == null) {
+      // The session may not be loaded from the database yet (e.g. after a restart)
+      if (wipe) await client.database.removeOutboundGroupSession(roomId);
       return true;
     }
 
@@ -385,6 +387,16 @@ class KeyManager {
 
     if (!wipe) {
       assert(inboundSess != null);
+
+      // Check if `shared_history` is still correct:
+      await room.postLoad();
+      if (inboundSess?.sharedHistory != room.sharedHistoryForRoomKeys) {
+        Logs().d(
+          'History visibility has changed. Rotate session and set `shared_history` to `${room.sharedHistoryForRoomKeys}`',
+        );
+        wipe = true;
+      }
+
       // next check if the devices in the room changed
       final devicesToReceive = <DeviceKeys>[];
       final newDeviceKeys = await room.getUserDeviceKeys();
@@ -469,13 +481,14 @@ class KeyManager {
           'room_id': room.id,
           'session_id': sess.outboundGroupSession!.sessionId,
           'session_key': sess.outboundGroupSession!.sessionKey,
+          'shared_history': inboundSess!.sharedHistory,
         };
         try {
           devicesToReceive.removeWhere((k) => !k.encryptToDevice);
           if (devicesToReceive.isNotEmpty) {
             // update allowedAtIndex
             for (final device in devicesToReceive) {
-              inboundSess!.allowedAtIndex[device.userId] ??= <String, int>{};
+              inboundSess.allowedAtIndex[device.userId] ??= <String, int>{};
               if (!inboundSess.allowedAtIndex[device.userId]!.containsKey(
                     device.curve25519Key,
                   ) ||
@@ -488,7 +501,7 @@ class KeyManager {
               }
             }
             await client.database.updateInboundGroupSessionAllowedAtIndex(
-              json.encode(inboundSess!.allowedAtIndex),
+              json.encode(inboundSess.allowedAtIndex),
               room.id,
               sess.outboundGroupSession!.sessionId,
             );
@@ -587,11 +600,13 @@ class KeyManager {
     deviceKeys.removeWhere((k) => !k.encryptToDevice);
     final outboundGroupSession = vod.GroupSession();
 
+    await room.postLoad();
     final rawSession = <String, dynamic>{
       'algorithm': AlgorithmTypes.megolmV1AesSha2,
       'room_id': room.id,
       'session_id': outboundGroupSession.sessionId,
       'session_key': outboundGroupSession.sessionKey,
+      'shared_history': room.sharedHistoryForRoomKeys,
     };
     final allowedAtIndex = <String, Map<String, int>>{};
     for (final device in deviceKeys) {
@@ -1138,6 +1153,12 @@ class KeyManager {
         Logs().w('sender_claimed_ed255519_key has wrong type');
         return; // wrong type
       }
+      // We can not trust this field in forwarded keys:
+      event.content
+        ..remove('shared_history')
+        ..remove('m.shared_history')
+        ..remove('org.matrix.msc3061.shared_history');
+
       // TODO: verify that the keys work to decrypt a message
       // alright, all checks out, let's go ahead and store this session
       await setInboundGroupSession(
@@ -1267,6 +1288,11 @@ class RoomKeyRequest extends ToDeviceEvent {
     }
 
     final message = session!.content.copy();
+    // Not trustworthy in forwarded keys, see MSC4268
+    message
+      ..remove('shared_history')
+      ..remove('m.shared_history')
+      ..remove('org.matrix.msc3061.shared_history');
     message['forwarding_curve25519_key_chain'] = List<String>.from(
       session.forwardingCurve25519KeyChain,
     );
@@ -1317,6 +1343,7 @@ RoomKeys generateUploadKeysImplementation(GenerateUploadKeysArgs args) {
         'sender_key': sess.senderKey,
         'sender_claimed_keys': sess.senderClaimedKeys,
         'session_key': sess.inboundGroupSession!.exportAtFirstKnownIndex(),
+        'shared_history': sess.sharedHistory,
       };
       // encrypt the content
       final encrypted = enc.encrypt(json.encode(payload));

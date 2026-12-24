@@ -49,6 +49,32 @@ void main() {
         true,
       );
 
+      // `shared_history` is stored
+      final shared = vod.GroupSession();
+      await client.encryption!.keyManager.handleToDeviceEvent(
+        ToDeviceEvent(
+          sender: UserId('@alice:example.com'),
+          type: 'm.room_key',
+          content: {
+            'algorithm': AlgorithmTypes.megolmV1AesSha2,
+            'room_id': '!726s6s6q:example.com',
+            'session_id': shared.sessionId,
+            'session_key': shared.sessionKey,
+            'shared_history': true,
+          },
+          encryptedContent: {'sender_key': validSenderKey},
+        ),
+      );
+      expect(
+        client.encryption!.keyManager
+            .getInboundGroupSession(
+              RoomId('!726s6s6q:example.com'),
+              shared.sessionId,
+            )
+            ?.sharedHistory,
+        true,
+      );
+
       // now test a few invalid scenarios
 
       // not encrypted
@@ -288,6 +314,52 @@ void main() {
         false,
       );
 
+      // rotate if history visibility changes and set `shared_history`
+      void setHistoryVisibility(HistoryVisibility visibility) => room.setState(
+        Event(
+          type: EventTypes.HistoryVisibility,
+          content: {'history_visibility': visibility.text},
+          stateKey: '',
+          eventId: EventId('\$history_visibility'),
+          senderId: client.userID!,
+          originServerTs: DateTime.now(),
+          room: room,
+        ),
+      );
+      sess = await client.encryption!.keyManager.createOutboundGroupSession(
+        roomId,
+      );
+      expect(
+        client.encryption!.keyManager
+            .getInboundGroupSession(
+              roomId,
+              sess.outboundGroupSession!.sessionId,
+            )
+            ?.sharedHistory,
+        true,
+      );
+      setHistoryVisibility(HistoryVisibility.joined);
+      await client.encryption!.keyManager.clearOrUseOutboundGroupSession(
+        roomId,
+      );
+      expect(
+        client.encryption!.keyManager.getOutboundGroupSession(roomId),
+        null,
+      );
+      sess = await client.encryption!.keyManager.createOutboundGroupSession(
+        roomId,
+      );
+      expect(
+        client.encryption!.keyManager
+            .getInboundGroupSession(
+              roomId,
+              sess.outboundGroupSession!.sessionId,
+            )
+            ?.sharedHistory,
+        false,
+      );
+      setHistoryVisibility(HistoryVisibility.shared);
+
       // load from database
       sess = await client.encryption!.keyManager.createOutboundGroupSession(
         roomId,
@@ -301,6 +373,39 @@ void main() {
       expect(
         client.encryption!.keyManager.getOutboundGroupSession(roomId) != null,
         true,
+      );
+    });
+
+    test('wipe outbound group session on leave in sync state', () async {
+      const roomId = RoomId('!726s6s6q:example.com');
+      final keyManager = client.encryption!.keyManager;
+      await keyManager.createOutboundGroupSession(roomId);
+      // Only in the database, like after a restart
+      keyManager.clearOutboundGroupSessions();
+      await client.handleSync(
+        SyncUpdate(
+          nextBatch: '',
+          rooms: RoomsUpdate(
+            join: {
+              roomId: JoinedRoomUpdate(
+                state: [
+                  MatrixEvent(
+                    senderId: UserId('@stranger:example.com'),
+                    stateKey: '@stranger:example.com',
+                    type: EventTypes.RoomMember,
+                    eventId: EventId('\$leave'),
+                    originServerTs: DateTime.now(),
+                    content: {'membership': 'leave'},
+                  ),
+                ],
+              ),
+            },
+          ),
+        ),
+      );
+      expect(
+        await client.database.getOutboundGroupSession(roomId, client.userID!),
+        null,
       );
     });
 

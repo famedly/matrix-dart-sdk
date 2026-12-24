@@ -49,6 +49,13 @@ class SessionKey {
   /// Id of this session
   String sessionId;
 
+  bool get sharedHistory =>
+      (content.tryGet<bool>('shared_history') ??
+          // For legacy support
+          content.tryGet<bool>('m.shared_history') ??
+          content.tryGet<bool>('org.matrix.msc3061.shared_history')) ==
+      true;
+
   SessionKey({
     required this.content,
     required this.inboundGroupSession,
