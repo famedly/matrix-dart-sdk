@@ -280,62 +280,75 @@ extension FamedlyCallMemberEventsExtension on Room {
           };
         }
 
-        final leaveDelayId = await client.setRoomStateWithKeyWithDelay(
-          id,
-          EventTypes.GroupCallMember,
-          stateKey,
-          voip.timeouts!.delayedEventApplyLeave.inMilliseconds,
-          newContent,
-        );
+        String? leaveDelayId;
+        try {
+          leaveDelayId = await client.setRoomStateWithKeyWithDelay(
+            id,
+            EventTypes.GroupCallMember,
+            stateKey,
+            voip.timeouts!.delayedEventApplyLeave.inMilliseconds,
+            newContent,
+          );
+        } on MatrixException catch (e, s) {
+          // Other scheduled events count towards the same limit, which must not
+          // prevent joining. The next membership update tries it again.
+          if (e.error != MatrixError.M_LIMIT_EXCEEDED) rethrow;
+          Logs().w('Unable to schedule a delayed leave', e, s);
+        }
 
-        final restartDelayedLeaveEventTimer = Timer.periodic(
-          voip.timeouts!.delayedEventRestart,
-          ((timer) async {
-            Logs().v(
-              '[_restartDelayedLeaveEventTimer] heartbeat delayed event',
-            );
-            try {
-              await client.manageDelayedEvent(
-                leaveDelayId,
-                DelayedEventAction.restart,
+        if (leaveDelayId != null) {
+          final delayId = leaveDelayId;
+          final restartDelayedLeaveEventTimer = Timer.periodic(
+            voip.timeouts!.delayedEventRestart,
+            ((timer) async {
+              Logs().v(
+                '[_restartDelayedLeaveEventTimer] heartbeat delayed event',
               );
-            } on MatrixException catch (e, s) {
-              if (_isDelayedEventGone(e)) {
-                // The delayed event no longer exists on the server (already
-                // sent or cancelled elsewhere), restarting it is futile.
-                Logs().w(
-                  '[_restartDelayedLeaveEventTimer] delayed event $leaveDelayId gone, stopping heartbeat',
-                  e,
+              try {
+                await client.manageDelayedEvent(
+                  delayId,
+                  DelayedEventAction.restart,
                 );
-                timer.cancel();
-                final canceller =
-                    voip.delayedEventCancellers['$id|$groupCallId|$scope'];
-                if (canceller?.delayId == leaveDelayId) {
-                  voip.delayedEventCancellers.remove('$id|$groupCallId|$scope');
+              } on MatrixException catch (e, s) {
+                if (_isDelayedEventGone(e)) {
+                  // The delayed event no longer exists on the server (already
+                  // sent or cancelled elsewhere), restarting it is futile.
+                  Logs().w(
+                    '[_restartDelayedLeaveEventTimer] delayed event $delayId gone, stopping heartbeat',
+                    e,
+                  );
+                  timer.cancel();
+                  final canceller =
+                      voip.delayedEventCancellers['$id|$groupCallId|$scope'];
+                  if (canceller?.delayId == delayId) {
+                    voip.delayedEventCancellers.remove(
+                      '$id|$groupCallId|$scope',
+                    );
+                  }
+                } else {
+                  Logs().w(
+                    '[_restartDelayedLeaveEventTimer] failed to restart delayed event',
+                    e,
+                    s,
+                  );
                 }
-              } else {
+              } catch (e, s) {
+                // keep the heartbeat alive on transient errors (e.g. network)
                 Logs().w(
                   '[_restartDelayedLeaveEventTimer] failed to restart delayed event',
                   e,
                   s,
                 );
               }
-            } catch (e, s) {
-              // keep the heartbeat alive on transient errors (e.g. network)
-              Logs().w(
-                '[_restartDelayedLeaveEventTimer] failed to restart delayed event',
-                e,
-                s,
-              );
-            }
-          }),
-        );
+            }),
+          );
 
-        voip.delayedEventCancellers['$id|$groupCallId|$scope'] =
-            DelayedEventCanceller(
-              delayId: leaveDelayId,
-              restartTimer: restartDelayedLeaveEventTimer,
-            );
+          voip.delayedEventCancellers['$id|$groupCallId|$scope'] =
+              DelayedEventCanceller(
+                delayId: delayId,
+                restartTimer: restartDelayedLeaveEventTimer,
+              );
+        }
       }
 
       return await client.setRoomStateWithKey(
