@@ -276,6 +276,7 @@ class Encryption {
       stateKey: event.stateKey,
       status: event.status,
       originalSource: event,
+      transactionId: event.transactionId,
     );
   }
 

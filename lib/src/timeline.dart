@@ -524,8 +524,7 @@ class Timeline {
     eventSet.removeWhere(
       (e) =>
           e.matchesEventOrTransactionId(event.eventId) ||
-          event.unsigned != null &&
-              e.matchesEventOrTransactionId(event.transactionId),
+          e.matchesEventOrTransactionId(event.transactionId),
     );
   }
 

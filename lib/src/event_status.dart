@@ -15,9 +15,11 @@ enum EventStatus { error, sending, sent, synced }
 /// - -2 == error;
 /// - -1 == sending;
 /// -  0 == sent;
-/// -  1 == synced;
-EventStatus eventStatusFromInt(int intValue) =>
-    EventStatus.values[intValue + 2];
+/// -  1 == synced, also used for unknown values;
+EventStatus eventStatusFromInt(int intValue) => EventStatus.values.firstWhere(
+  (status) => status.intValue == intValue,
+  orElse: () => EventStatus.synced,
+);
 
 /// Takes two [EventStatus] values and returns the one with higher
 /// (better in terms of message sending) status.

@@ -255,11 +255,16 @@ void main() {
         );
       });
       test('storeEventUpdate', () async {
+        final client = Client(
+          'testclient',
+          database: await getMatrixSdkDatabase(),
+        );
         await database.storeEventUpdate(
           RoomId('!testroom:example.com'),
-          MatrixEvent.fromJson({
-            'type': EventTypes.Message,
-            'content': {
+          Event(
+            room: Room(id: RoomId('!testroom:example.com'), client: client),
+            type: EventTypes.Message,
+            content: {
               'body': '* edit 3',
               'msgtype': 'm.text',
               'm.new_content': {'body': 'edit 3', 'msgtype': 'm.text'},
@@ -268,14 +273,14 @@ void main() {
                 'rel_type': RelationshipTypes.edit,
               },
             },
-            'origin_server_ts': DateTime.now().millisecondsSinceEpoch,
-            'event_id': '\$event:example.com',
-            'sender': '@bob:example.org',
+            originServerTs: DateTime.now(),
+            eventId: EventId('\$event:example.com'),
+            senderId: UserId('@bob:example.org'),
             // Synced later in getEventList.
-            'unsigned': {messageSendingStatusKey: EventStatus.sent.intValue},
-          }),
+            status: EventStatus.sent,
+          ),
           EventUpdateType.timeline,
-          Client('testclient', database: await getMatrixSdkDatabase()),
+          client,
         );
       });
       test('storeEventUpdate (state)', () async {

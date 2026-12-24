@@ -4,6 +4,7 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:matrix/matrix.dart';
 import 'package:path/path.dart';
@@ -32,6 +33,111 @@ void main() {
     tearDown(() async {
       await client.logout();
       await client.dispose(closeDatabase: true);
+    });
+
+    test('a timed out event keeps its transaction ID', () async {
+      Event event(EventStatus status, DateTime originServerTs) => Event(
+        room: room,
+        status: status,
+        eventId: EventId('timedout'),
+        transactionId: 'timedout',
+        senderId: client.userID!,
+        originServerTs: originServerTs,
+        type: EventTypes.Message,
+        content: {'msgtype': 'm.text', 'body': 'test'},
+      );
+      // The timeout is only checked once the room has a last event.
+      room.lastEvent = event(EventStatus.synced, DateTime.now());
+
+      event(
+        EventStatus.sending,
+        DateTime.now().subtract(const Duration(minutes: 1)),
+      );
+      await Future.delayed(const Duration(seconds: 1));
+
+      final stored = await client.database.getEventById(
+        EventId('timedout'),
+        room,
+      );
+      expect(stored?.status, EventStatus.error);
+      expect(stored?.transactionId, 'timedout');
+      expect(stored?.unsigned, anyOf(isNull, isEmpty));
+    });
+
+    test(
+      'a queued event stored by an older version does not time out',
+      () async {
+        room.lastEvent = Event(
+          room: room,
+          eventId: EventId('last'),
+          senderId: client.userID!,
+          originServerTs: DateTime.now(),
+          type: EventTypes.Message,
+          content: {},
+        );
+        room.sendingQueueEventsByTxId.add('queued');
+
+        Event.fromJson({
+          'event_id': 'queued',
+          'sender': client.userID,
+          'origin_server_ts': 0,
+          'type': EventTypes.Message,
+          'content': {'msgtype': 'm.text', 'body': 'test'},
+          'unsigned': {
+            'transaction_id': 'queued',
+            messageSendingStatusKey: EventStatus.sending.intValue,
+          },
+        }, room);
+        await Future.delayed(const Duration(seconds: 1));
+
+        // Timing out would have stored the event as failed.
+        expect(
+          await client.database.getEventById(EventId('queued'), room),
+          isNull,
+        );
+        room.sendingQueueEventsByTxId.remove('queued');
+      },
+    );
+
+    test('a slow file send never shows as failed', () async {
+      room.lastEvent = Event(
+        room: room,
+        eventId: EventId('last'),
+        senderId: client.userID!,
+        originServerTs: DateTime.now(),
+        type: EventTypes.Message,
+        content: {},
+      );
+      client.customVideoThumbnailGenerator = (arguments) async {
+        await Future.delayed(
+          client.sendTimelineEventTimeout + const Duration(seconds: 1),
+        );
+        return null;
+      };
+      FakeMatrixApi
+          .currentApi!
+          .api['POST']!['/media/v3/upload?filename=slow.mp4'] = (req) => {
+        'content_uri': 'mxc://example.com/slow',
+      };
+      FakeMatrixApi
+              .currentApi!
+              .api['PUT']!['/client/v3/rooms/!1234%3Aexample.com/send/m.room.message/slowfile'] =
+          (req) => {'event_id': '\$slowfile'};
+      final statuses = <EventStatus>[];
+      final sub = client.onTimelineEvent.stream.listen(
+        (event) => statuses.add(event.status),
+      );
+
+      await room.sendFileEvent(
+        MatrixVideoFile(bytes: Uint8List(10), name: 'slow.mp4'),
+        txid: 'slowfile',
+      );
+      await Future.delayed(const Duration(seconds: 1));
+      await sub.cancel();
+
+      expect(statuses, isNot(contains(EventStatus.error)));
+      expect(statuses.last, EventStatus.sent);
+      expect(room.sendingQueueEventsByTxId, isEmpty);
     });
 
     test('Event constructor correctly checks timeout from originServerTs', () async {

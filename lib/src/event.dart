@@ -13,6 +13,7 @@ import 'package:meta/meta.dart';
 import 'package:mime/mime.dart';
 
 import '../matrix.dart';
+import 'utils/copy_map.dart';
 import 'utils/file_send_request_credentials.dart';
 import 'utils/html_to_text.dart';
 import 'utils/markdown.dart';
@@ -85,7 +86,15 @@ class Event extends MatrixEvent {
 
   MatrixEvent? get originalSource => _originalSource;
 
-  String? get transactionId => unsigned?.tryGet<String>('transaction_id');
+  /// Falls back to unsigned, where the server (remote echo) and older stored
+  /// events have it.
+  final String? transactionId;
+
+  FileSendingStatus? _fileSendingStatus;
+
+  /// If this event is in Status SENDING and it aims to send a file, then this
+  /// shows the status of the file sending.
+  FileSendingStatus? get fileSendingStatus => _fileSendingStatus;
 
   Map<String, Object?>? get prevContent =>
       unsigned?.tryGetMap<String, Object?>('prev_content');
@@ -102,7 +111,12 @@ class Event extends MatrixEvent {
     super.redacts,
     required this.room,
     MatrixEvent? originalSource,
+    String? transactionId,
+    FileSendingStatus? fileSendingStatus,
   }) : _status = status,
+       transactionId =
+           transactionId ?? unsigned?.tryGet<String>('transaction_id'),
+       _fileSendingStatus = fileSendingStatus,
        _originalSource = originalSource,
        super(
          eventId: eventId,
@@ -114,8 +128,7 @@ class Event extends MatrixEvent {
     this.stateKey = stateKey;
 
     // Mark event as failed to send if status is `sending` and event is older
-    // than the timeout. This should not happen with the deprecated Moor
-    // database!
+    // than the timeout.
     if (status.isSending) {
       // Age of this event in milliseconds
       final age =
@@ -125,19 +138,16 @@ class Event extends MatrixEvent {
       final room = this.room;
 
       if (
-      // We don't want to mark the event as failed if it's the lastEvent in the room
-      // since that would be a race condition (with the same event from timeline)
-      // The `room.lastEvent` is null at the time this constructor is called for it,
-      // there's no other way to check this.
+      // `room.lastEvent` is null while it is being constructed itself. Skipping it
+      // then avoids a race with the same event from the timeline.
       room.lastEvent?.eventId != null &&
           // If the event is in the sending queue, then we don't mess with it.
-          !room.sendingQueueEventsByTxId.contains(transactionId) &&
+          !room.sendingQueueEventsByTxId.contains(this.transactionId) &&
           // Else, if the event is older than the timeout, then we mark it as failed.
           age > room.client.sendTimelineEventTimeout.inMilliseconds) {
         // Update this event in database and open timelines
         final json = toJson();
-        json['unsigned'] ??= <String, dynamic>{};
-        json['unsigned'][messageSendingStatusKey] = EventStatus.error.intValue;
+        json['status'] = EventStatus.error.intValue;
         // ignore: discarded_futures
         room.client.handleSync(
           SyncUpdate(
@@ -146,7 +156,7 @@ class Event extends MatrixEvent {
               join: {
                 room.id: JoinedRoomUpdate(
                   timeline: TimelineUpdate(
-                    events: [MatrixEvent.fromJson(json)],
+                    events: [Event.fromJson(copyMap(json), room)],
                   ),
                 ),
               },
@@ -176,12 +186,7 @@ class Event extends MatrixEvent {
   }) => matrixEvent is Event
       ? matrixEvent
       : Event(
-          status:
-              status ??
-              eventStatusFromInt(
-                matrixEvent.unsigned?.tryGet<int>(messageSendingStatusKey) ??
-                    defaultStatus.intValue,
-              ),
+          status: status ?? defaultStatus,
           content: matrixEvent.content,
           type: matrixEvent.type,
           eventId: matrixEvent.eventId,
@@ -209,11 +214,20 @@ class Event extends MatrixEvent {
       unsigned['prev_content'] ??= topLevelPrevContent;
     }
 
+    // Events stored by older versions keep our values in unsigned.
+    final fileSendingStatus =
+        jsonPayload.tryGet<String>('file_sending_status') ??
+        unsigned.tryGet<String>(fileSendingStatusKey);
+
     return Event(
       status: eventStatusFromInt(
-        jsonPayload['status'] ??
-            unsigned[messageSendingStatusKey] ??
+        jsonPayload.tryGet<int>('status') ??
+            unsigned.tryGet<int>(messageSendingStatusKey) ??
             defaultStatus.intValue,
+      ),
+      transactionId: jsonPayload.tryGet<String>('transaction_id'),
+      fileSendingStatus: FileSendingStatus.values.singleWhereOrNull(
+        (value) => value.name == fileSendingStatus,
       ),
       stateKey: jsonPayload['state_key'],
       content: content,
@@ -255,6 +269,10 @@ class Event extends MatrixEvent {
       data['redacts'] = redacts;
     }
     data['status'] = status.intValue;
+    if (transactionId != null) data['transaction_id'] = transactionId;
+    if (fileSendingStatus != null) {
+      data['file_sending_status'] = fileSendingStatus!.name;
+    }
     return data;
   }
 
@@ -278,6 +296,7 @@ class Event extends MatrixEvent {
   void setRedactionEvent(Event redactedBecause) {
     unsigned = {'redacted_because': redactedBecause.toJson()};
     _originalSource = null;
+    _fileSendingStatus = null;
     final contentKeyWhiteList = <String>[];
     switch (type) {
       case EventTypes.RoomMember:
@@ -1479,16 +1498,6 @@ class Event extends MatrixEvent {
     } else {
       return _countEmojiRegex.allMatches(plaintextBody).length;
     }
-  }
-
-  /// If this event is in Status SENDING and it aims to send a file, then this
-  /// shows the status of the file sending.
-  FileSendingStatus? get fileSendingStatus {
-    final status = unsigned?.tryGet<String>(fileSendingStatusKey);
-    if (status == null) return null;
-    return FileSendingStatus.values.singleWhereOrNull(
-      (fileSendingStatus) => fileSendingStatus.name == status,
-    );
   }
 
   /// Returns the mentioned userIds and whether the event includes an @room
