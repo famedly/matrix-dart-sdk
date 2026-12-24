@@ -103,7 +103,8 @@ class BoxCollection with ZoneTransactionMixin {
       unawaited(fun(txn));
     }
 
-    txn.onerror = (Event event) {
+    // Not onerror: a failed commit, e.g. when the storage is full, only aborts.
+    txn.onabort = (Event event) {
       Logs().e('[IndexedDBBox] [transaction] Error - ${txn.error}');
       transactionCompleter.completeError(
         'Transaction not completed due to an error - ${txn.error}'.toJS,
