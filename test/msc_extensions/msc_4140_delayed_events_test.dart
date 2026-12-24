@@ -151,6 +151,33 @@ void main() {
       expect(requests.map((r) => r.$1), [send]);
     });
 
+    for (final (delay, since) in [
+      ('delay_ms', 'delayed_since_ts'),
+      ('delay', 'running_since'),
+    ]) {
+      test('reads a scheduled event with $delay and $since', () async {
+        final client = await clientFor({
+          list: {
+            'delayed_events': [
+              {
+                'delay_id': 'id1',
+                'room_id': '!r:x',
+                'type': 'm.type',
+                'state_key': 'key',
+                delay: 400,
+                since: 1000,
+                'content': {'a': 1},
+              },
+            ],
+          },
+        });
+
+        final response = await client.getScheduledDelayedEvents();
+        expect(response.scheduledEvents.single.delay, 400);
+        expect(response.scheduledEvents.single.runningSince, 1000);
+      });
+    }
+
     test('a server without the list has nothing scheduled', () async {
       final client = await clientFor({});
       final response = await client.getScheduledDelayedEvents();

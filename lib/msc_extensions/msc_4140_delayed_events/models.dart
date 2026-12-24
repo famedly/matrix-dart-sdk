@@ -49,8 +49,9 @@ class ScheduledDelayedEvent {
       roomId: json['room_id'] as String,
       type: json['type'] as String,
       stateKey: json['state_key'] as String?,
-      delay: json['delay'] as int,
-      runningSince: json['running_since'] as int,
+      // Synapse plans to drop the old names `delay` and `running_since`.
+      delay: (json['delay_ms'] ?? json['delay']) as int,
+      runningSince: (json['delayed_since_ts'] ?? json['running_since']) as int,
       content: json['content'] as Map<String, Object?>,
     );
   }
