@@ -193,6 +193,11 @@ extension FamedlyCallMemberEventsExtension on Room {
     voip.delayedEventCancellers.remove('$id|$groupCallId|$scope');
   }
 
+  /// Whether the delayed event was already sent or cancelled. Homeservers
+  /// respond with a conflict as long as they remember it.
+  bool _isDelayedEventGone(MatrixException e) =>
+      e.error == MatrixError.M_NOT_FOUND || e.response?.statusCode == 409;
+
   Future<EventId?> setFamedlyCallMemberEvent(
     Map<String, List> newContent,
     VoIP voip,
@@ -247,7 +252,7 @@ extension FamedlyCallMemberEventsExtension on Room {
             );
           } on MatrixException catch (e) {
             // already sent or cancelled elsewhere, nothing left to cancel
-            if (e.error != MatrixError.M_NOT_FOUND) rethrow;
+            if (!_isDelayedEventGone(e)) rethrow;
           }
         }
 
@@ -295,7 +300,7 @@ extension FamedlyCallMemberEventsExtension on Room {
                 DelayedEventAction.restart,
               );
             } on MatrixException catch (e, s) {
-              if (e.error == MatrixError.M_NOT_FOUND) {
+              if (_isDelayedEventGone(e)) {
                 // The delayed event no longer exists on the server (already
                 // sent or cancelled elsewhere), restarting it is futile.
                 Logs().w(
