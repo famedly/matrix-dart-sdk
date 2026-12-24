@@ -27,6 +27,7 @@ export 'src/database/database_api.dart';
 export 'src/database/matrix_sdk_database.dart';
 export 'src/database/sqflite_encryption_helper.dart';
 export 'src/event.dart';
+export 'src/event_attachment.dart';
 export 'src/event_status.dart';
 export 'src/models/login_type.dart';
 export 'src/models/power_level.dart';

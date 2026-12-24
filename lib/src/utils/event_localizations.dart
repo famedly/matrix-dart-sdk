@@ -29,9 +29,7 @@ abstract class EventLocalizations {
         );
       case MessageTypes.Audio:
         if (event.content.tryGetMap('org.matrix.msc3245.voice') != null) {
-          final durationInt = event.content
-              .tryGetMap<String, Object?>('info')
-              ?.tryGet<int>('duration');
+          final durationInt = event.attachment?.info.duration;
           return i18n.voiceMessage(
             event.senderFromMemoryOrFallback.calcDisplayname(i18n: i18n),
             durationInt == null ? null : Duration(milliseconds: durationInt),
