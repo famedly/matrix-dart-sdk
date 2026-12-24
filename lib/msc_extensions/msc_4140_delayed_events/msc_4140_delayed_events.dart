@@ -2,37 +2,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
 import '../../matrix.dart';
 
 enum DelayedEventAction { send, cancel, restart }
 
 extension DelayedEventsHandler on Client {
-  static const _unstablePrefix = 'unstable/org.matrix.msc4140';
-
-  /// Unlike [request], also throws a [MatrixException] for a 5xx answer.
-  ///
-  /// Can be removed once we only support the stable endpoints: the generated
-  /// methods, such as [scheduleDelayedEvent], then replace it.
-  Future<Map<String, Object?>> _send(
-    String method,
-    String path, {
-    Map<String, Object?>? query,
-    Map<String, Object?>? body,
-  }) async {
-    final uri = Uri(path: '_matrix/client/$path', queryParameters: query);
-    final request = http.Request(method, baseUri!.resolveUri(uri));
-    request.headers['authorization'] = 'Bearer ${bearerToken!}';
-    request.headers['content-type'] = 'application/json';
-    if (body != null) request.bodyBytes = utf8.encode(jsonEncode(body));
-    final response = await httpClient.send(request);
-    final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
-    return jsonDecode(utf8.decode(responseBody)) as Map<String, Object?>;
-  }
+  static const _unstablePrefix = '/client/unstable/org.matrix.msc4140';
 
   /// State events can be sent using this endpoint.  These events will be
   /// overwritten if `<room id>`, `<event type>` and `<state key>` all
@@ -78,10 +53,10 @@ extension DelayedEventsHandler on Client {
   ) async {
     if (delayInMs != null) {
       try {
-        final json = await _send(
-          'PUT',
+        final json = await request(
+          RequestType.PUT,
           '$_unstablePrefix/rooms/${Uri.encodeComponent(roomId)}/delayed_event/${Uri.encodeComponent(eventType)}/${Uri.encodeComponent(generateUniqueTransactionId())}',
-          body: {'delay_ms': delayInMs, 'state_key': stateKey, 'content': body},
+          data: {'delay_ms': delayInMs, 'state_key': stateKey, 'content': body},
         );
         return json['delay_id'] as String;
       } on MatrixException catch (e) {
@@ -90,13 +65,13 @@ extension DelayedEventsHandler on Client {
       }
     }
 
-    final json = await _send(
-      'PUT',
-      'v3/rooms/${Uri.encodeComponent(roomId)}/state/${Uri.encodeComponent(eventType)}/${Uri.encodeComponent(stateKey)}',
+    final json = await request(
+      RequestType.PUT,
+      '/client/v3/rooms/${Uri.encodeComponent(roomId)}/state/${Uri.encodeComponent(eventType)}/${Uri.encodeComponent(stateKey)}',
       query: {
         if (delayInMs != null) 'org.matrix.msc4140.delay': delayInMs.toString(),
       },
-      body: body,
+      data: body,
     );
     return (json['event_id'] ?? json['delay_id']) as String;
   }
@@ -107,11 +82,19 @@ extension DelayedEventsHandler on Client {
   ) async {
     final path = '$_unstablePrefix/delayed_events/$delayedId';
     try {
-      await _send('POST', '$path/${delayedEventAction.name}', body: {});
+      await request(
+        RequestType.POST,
+        '$path/${delayedEventAction.name}',
+        data: {},
+      );
     } on MatrixException catch (e) {
       if (e.error != MatrixError.M_UNRECOGNIZED) rethrow;
       // Synapse before 1.143.0 only takes the action in the body.
-      await _send('POST', path, body: {'action': delayedEventAction.name});
+      await request(
+        RequestType.POST,
+        path,
+        data: {'action': delayedEventAction.name},
+      );
     }
   }
 
@@ -121,8 +104,8 @@ extension DelayedEventsHandler on Client {
     String? from,
   }) async {
     try {
-      final json = await _send(
-        'GET',
+      final json = await request(
+        RequestType.GET,
         '$_unstablePrefix/delayed_events',
         query: {'from': ?from},
       );

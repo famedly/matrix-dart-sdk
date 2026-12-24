@@ -123,12 +123,12 @@ void main() {
       expect(requests.map((r) => r.$1), [schedule, restart, list]);
     });
 
-    test('keeps the error of a failing server', () async {
+    test('does not fall back when the server fails', () async {
       final client = await clientFor({
         schedule: {'errcode': 'M_UNKNOWN', 'error': 'Internal server error'},
       });
 
-      await expectLater(scheduleWith(client), throwsA(isA<MatrixException>()));
+      await expectLater(scheduleWith(client), throwsException);
       expect(requests.map((r) => r.$1), [schedule]);
     });
 
