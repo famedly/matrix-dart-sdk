@@ -345,28 +345,10 @@ class Box<V> {
       return;
     }
 
-    txn ??= boxCollection._db.transaction(name.toJS, 'readwrite');
-    final store = txn.objectStore(name);
-    for (final key in keys) {
-      final deleteRequest = store.delete(key.toJS);
-      final deleteCompleter = Completer();
-      deleteRequest.onerror = (Event event) {
-        Logs().e(
-          '[IndexedDBBox] [deleteAll] Error at key $key - ${deleteRequest.error}',
-        );
-        deleteCompleter.completeError(
-          '[IndexedDBBox] [deleteAll] Error at key $key - ${deleteRequest.error}'
-              .toJS,
-        );
-      }.toJS;
-      deleteRequest.onsuccess = (Event event) {
-        deleteCompleter.complete();
-      }.toJS;
-      await deleteCompleter.future;
-      _quickAccessCache[key] = null;
-      _quickAccessCachedKeys?.remove(key);
-    }
-    return;
+    final transaction =
+        txn ?? boxCollection._db.transaction(name.toJS, 'readwrite');
+    // Request all at once, so that no later write gets in between.
+    await Future.wait(keys.map((key) => delete(key, transaction)));
   }
 
   void clearQuickAccessCache() {

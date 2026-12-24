@@ -160,6 +160,19 @@ void main() {
       await box.clear();
     });
 
+    test('Box.deleteAll keeps its order in a transaction', () async {
+      final box = collection.openBox<String>('cats');
+      await box.put('a', 'old');
+      await box.put('b', 'old');
+      await collection.transaction(() async {
+        await collection.transaction(() => box.deleteAll(['a', 'b']));
+        await box.put('b', 'new');
+      });
+      box.clearQuickAccessCache();
+      expect(await box.getAllValues(), {'b': 'new'});
+      await box.clear();
+    });
+
     test('Box.clear', () async {
       final box = collection.openBox<Map>('cats');
       await box.put('fluffy', data);
