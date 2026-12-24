@@ -1300,6 +1300,9 @@ class _KeyVerificationMethodSas extends _KeyVerificationMethod {
             await request.cancel('m.unknown_method');
             return;
           }
+          // Matrix SAS spec orders the HKDF info string by who sent
+          // m.key.verification.start (not m.key.verification.request).
+          request.startedVerification = false;
           await _sendAccept();
           break;
         case EventTypes.KeyVerificationAccept:
@@ -1367,6 +1370,7 @@ class _KeyVerificationMethodSas extends _KeyVerificationMethod {
 
   @override
   Future<void> sendStart() async {
+    request.startedVerification = true;
     final payload = <String, dynamic>{
       'method': type,
       'key_agreement_protocols': knownKeyAgreementProtocols,
