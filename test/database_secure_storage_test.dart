@@ -98,6 +98,55 @@ void main() {
       expect(writtenKeys, ['olm_account_$name']);
     });
 
+    test('a token update keeps the rest of the client data', () async {
+      await database.storeClient(
+        homeserverUrl: 'https://example.org',
+        token: 'token',
+        tokenExpiresAt: DateTime.now(),
+        refreshToken: 'refresh',
+        userId: '@alice:example.org',
+        deviceId: 'DEVICE',
+        olmAccount: 'olm',
+      );
+      writtenKeys.clear();
+      await database.updateClientTokens(
+        token: 'token2',
+        refreshToken: 'r2',
+        oidcClientId: 'oidc',
+      );
+
+      expect(writtenKeys, ['client_data_$name']);
+      final stored =
+          jsonDecode(secureStore['client_data_$name']!) as Map<String, Object?>;
+      expect(stored['token'], 'token2');
+      expect(stored['refresh_token'], 'r2');
+      expect(stored['oidc_client_id'], 'oidc');
+      expect(stored.containsKey('token_expires_at'), isFalse);
+      expect(stored['device_id'], 'DEVICE');
+      expect((await database.getClient(name))?['olm_account'], 'olm');
+    });
+
+    test('a token update rebuilds missing client data', () async {
+      await database.storeClient(
+        homeserverUrl: 'https://example.org',
+        token: 'token',
+        userId: '@alice:example.org',
+        deviceId: 'DEVICE',
+        prevBatch: 'prev',
+        olmAccount: 'olm',
+      );
+      secureStore.remove('client_data_$name');
+      await database.updateClientTokens(token: 'token2', refreshToken: 'r2');
+
+      expect(jsonDecode(secureStore['client_data_$name']!), {
+        'homeserver_url': 'https://example.org',
+        'token': 'token2',
+        'user_id': '@alice:example.org',
+        'refresh_token': 'r2',
+        'device_id': 'DEVICE',
+      });
+    });
+
     test('an olm account in the client data is still read', () async {
       secureStore['client_data_$name'] = jsonEncode({
         'homeserver_url': 'https://example.org',

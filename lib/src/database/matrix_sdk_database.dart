@@ -173,6 +173,16 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   secureStorage;
 
   String get _secureStorageClientDataKey => 'client_data_$name';
+  static const _secureStorageClientDataFields = {
+    'homeserver_url',
+    'token',
+    'token_expires_at',
+    'user_id',
+    'refresh_token',
+    'oidc_client_id',
+    'device_id',
+    'device_name',
+  };
 
   /// Kept apart, so updating it never writes back client data read earlier.
   String get _secureStorageOlmAccountKey => 'olm_account_$name';
@@ -1409,6 +1419,53 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
     await secureStorage?.write(_secureStorageOlmAccountKey, olmAccount);
     await _clientBox.put('olm_account', olmAccount);
     return;
+  }
+
+  @override
+  Future<void> updateClientTokens({
+    required String token,
+    DateTime? tokenExpiresAt,
+    required String refreshToken,
+    String? oidcClientId,
+  }) async {
+    final secureStorage = this.secureStorage;
+    if (secureStorage != null) {
+      // A missing entry is rebuilt from the database, so the copy exists again.
+      final clientData =
+          await _readSecureStorageClientData() ??
+          {
+            for (final MapEntry(:key, :value)
+                in (await _clientBox.getAllValues()).entries)
+              if (_secureStorageClientDataFields.contains(key)) key: value,
+          };
+      clientData.remove('token_expires_at');
+      await secureStorage.write(
+        _secureStorageClientDataKey,
+        jsonEncode({
+          ...clientData,
+          'token': token,
+          'token_expires_at': ?tokenExpiresAt?.millisecondsSinceEpoch
+              .toString(),
+          'refresh_token': refreshToken,
+          'oidc_client_id': ?oidcClientId,
+        }),
+      );
+    }
+    await transaction(() async {
+      await _clientBox.put('token', token);
+      if (tokenExpiresAt == null) {
+        await _clientBox.delete('token_expires_at');
+      } else {
+        await _clientBox.put(
+          'token_expires_at',
+          tokenExpiresAt.millisecondsSinceEpoch.toString(),
+        );
+      }
+      await _clientBox.put('refresh_token', refreshToken);
+      if (oidcClientId != null) {
+        await _clientBox.put('oidc_client_id', oidcClientId);
+      }
+    });
   }
 
   @override
