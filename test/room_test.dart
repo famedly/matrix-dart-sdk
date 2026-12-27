@@ -6,7 +6,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:matrix/matrix.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart'
+    show Database, OpenDatabaseOptions, databaseFactoryFfi;
 import 'package:test/test.dart';
 
 import 'fake_client.dart';
@@ -2632,4 +2636,70 @@ void main() {
       await matrix.logout();
     });
   });
+
+  for (final status in [200, 403]) {
+    test(
+      'sendEvent releases the queue when storing HTTP $status fails',
+      () async {
+        final database = _SendDatabase(
+          await databaseFactoryFfi.openDatabase(
+            ':memory:',
+            options: OpenDatabaseOptions(singleInstance: false),
+          ),
+        );
+        await database.open();
+        final client = await getClient(database: database);
+        addTearDown(client.dispose);
+        final room = Room(
+          id: RoomId('!send:example.com'),
+          client: client,
+          membership: Membership.join,
+        );
+        client.httpClient = MockClient((request) async {
+          if (request.url.pathSegments.last == 'first') {
+            database.failNextTransaction = true;
+            if (status == 403) {
+              return http.Response(
+                '{"errcode":"M_FORBIDDEN","error":"Denied"}',
+                403,
+              );
+            }
+          }
+          return http.Response(r'{"event_id":"$sent"}', 200);
+        });
+
+        await expectLater(
+          room.sendTextEvent('one', txid: 'first'),
+          throwsA(same(database.failure)),
+        );
+        final second = await room
+            .sendTextEvent('two', txid: 'second')
+            .timeout(const Duration(seconds: 3));
+        expect(second, r'$sent');
+        expect(room.sendingQueue, isEmpty);
+        expect(room.sendingQueueEventsByTxId, isEmpty);
+      },
+    );
+  }
+}
+
+class _SendDatabase extends MatrixSdkDatabase {
+  _SendDatabase(Database database)
+    : super.buildWithoutOpen(
+        'send',
+        database: database,
+        sqfliteFactory: databaseFactoryFfi,
+      );
+
+  var failNextTransaction = false;
+  final failure = Exception('Database unavailable');
+
+  @override
+  Future<void> transaction(Future<void> Function() action) async {
+    if (failNextTransaction) {
+      failNextTransaction = false;
+      throw failure;
+    }
+    await super.transaction(action);
+  }
 }
