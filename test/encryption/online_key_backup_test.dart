@@ -200,6 +200,55 @@ void main() {
       );
     });
 
+    test('share room key bundle', () async {
+      final keyManager = client.encryption!.keyManager;
+      final room = client.getRoomById(roomId)!;
+      void setHistoryVisibility(HistoryVisibility visibility) => room.setState(
+        Event(
+          type: EventTypes.HistoryVisibility,
+          content: {'history_visibility': visibility.text},
+          stateKey: '',
+          eventId: EventId('\$history_visibility'),
+          senderId: client.userID!,
+          originServerTs: DateTime.now(),
+          room: room,
+        ),
+      );
+      await keyManager.createOutboundGroupSession(roomId);
+
+      // Nothing is shared if new members may not see the history.
+      setHistoryVisibility(HistoryVisibility.invited);
+      FakeMatrixApi.calledEndpoints.clear();
+      await keyManager.shareRoomKeyBundle(room, client.userID!);
+      expect(FakeMatrixApi.calledEndpoints, isEmpty);
+      expect(keyManager.getOutboundGroupSession(roomId), isNotNull);
+
+      setHistoryVisibility(HistoryVisibility.shared);
+      await keyManager.shareRoomKeyBundle(
+        room,
+        // Only our own devices are cross-signed in the fixtures.
+        client.userID!,
+      );
+      final endpoints = FakeMatrixApi.calledEndpoints.keys;
+      expect(endpoints, contains('/media/v3/upload?filename=room_key_bundle'));
+      expect(
+        endpoints.any(
+          (k) => k.startsWith('/client/v3/sendToDevice/m.room.encrypted'),
+        ),
+        true,
+      );
+      // The keys are not stored locally.
+      expect(
+        keyManager.getInboundGroupSession(
+          roomId,
+          'ciM/JWTPrmiWPPZNkRLDPQYf9AW/I46bxyLSr+Bx5oU',
+        ),
+        null,
+      );
+      // The bundle contains the current session, so it must be rotated.
+      expect(keyManager.getOutboundGroupSession(roomId), null);
+    });
+
     test('Load all Keys', () async {
       final keyManager = client.encryption!.keyManager;
       const roomId = RoomId('!getallkeys726s6s6q:example.com');

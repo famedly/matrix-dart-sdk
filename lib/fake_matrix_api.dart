@@ -110,7 +110,7 @@ class FakeMatrixApi extends BaseClient {
     final method = request.method;
     final dynamic data = method == 'GET'
         ? request.url.queryParameters
-        : request.body;
+        : utf8.decode(request.bodyBytes, allowMalformed: true);
     dynamic res = {};
     var statusCode = 200;
 
@@ -2223,6 +2223,22 @@ class FakeMatrixApi extends BaseClient {
               },
             },
           },
+      '/client/v3/room_keys/keys/${Uri.encodeComponent('!726s6s6q:example.com')}?version=5':
+          (req) => {
+            'sessions': {
+              'ciM/JWTPrmiWPPZNkRLDPQYf9AW/I46bxyLSr+Bx5oU': {
+                'first_message_index': 0,
+                'forwarded_count': 0,
+                'is_verified': true,
+                'session_data': {
+                  'ephemeral': 'fwRxYh+seqLykz5mQCLypJ4/59URdcFJ2s69OU1dGRc',
+                  'ciphertext':
+                      '19jkQYlbgdP+VL9DH3qY/Dvpk6onJZgf+6frZFl1TinPCm9OMK9AZZLuM1haS9XLAUK1YsREgjBqfl6T+Tq8JlJ5ONZGg2Wttt24sGYc0iTMZJ8rXcNDeKMZhM96ETyjufJSeYoXLqifiVLDw9rrVBmNStF7PskYp040em+0OZ4pF85Cwsdf7l9V7MMynzh9BoXqVUCBiwT03PNYH9AEmNUxXX+6ZwCpe/saONv8MgGt5uGXMZIK29phA3D8jD6uV/WOHsB8NjHNq9FrfSEAsl+dAcS4uiYie4BKSSeQN+zGAQqu1MMW4OAdxGOuf8WpIINx7n+7cKQfxlmc/Cgg5+MmIm2H0oDwQ+Xu7aSxp1OCUzbxQRdjz6+tnbYmZBuH0Ov2RbEvC5tDb261LRqKXpub0llg5fqKHl01D0ahv4OAQgRs5oU+4mq+H2QGTwIFGFqP9tCRo0I+aICawpxYOfoLJpFW6KvEPnM2Lr3sl6Nq2fmkz6RL5F7nUtzxN8OKazLQpv8DOYzXbi7+ayEsqS0/EINetq7RfCqgjrEUgfNWYuFXWqvUT8lnxLdNu+8cyrJqh1UquFjXWTw1kWcJ0pkokVeBtK9YysCnF1UYh/Iv3rl2ZoYSSLNtuvMSYlYHggZ8xV8bz9S3X2/NwBycBiWIy5Ou/OuSX7trIKgkkmda0xjBWEM1a2acVuqu2OFbMn2zFxm2a3YwKP//OlIgMg',
+                  'mac': 'QzKV/fgAs4U',
+                },
+              },
+            },
+          },
       '/client/v3/room_keys/keys?version=5': (req) => {
         'rooms': {
           '!getallkeys726s6s6q:example.com': {
@@ -2669,6 +2685,9 @@ class FakeMatrixApi extends BaseClient {
           'm.homeserver': {'base_url': 'https://example.org'},
           'm.identity_server': {'base_url': 'https://id.example.org'},
         },
+      },
+      '/media/v3/upload?filename=room_key_bundle': (req) => {
+        'content_uri': 'mxc://example.com/room_key_bundle',
       },
       '/media/v3/upload?filename=file.jpeg': (req) => {
         'content_uri': 'mxc://example.com/AQwafuaFswefuhsfAFAgsw',

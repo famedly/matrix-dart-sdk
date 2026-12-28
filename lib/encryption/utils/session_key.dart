@@ -49,7 +49,9 @@ class SessionKey {
   /// Id of this session
   String sessionId;
 
-  bool get sharedHistory =>
+  bool get sharedHistory => isSharedHistory(content);
+
+  static bool isSharedHistory(Map<String, Object?> content) =>
       (content.tryGet<bool>('shared_history') ??
           // For legacy support
           content.tryGet<bool>('m.shared_history') ??

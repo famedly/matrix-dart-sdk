@@ -1560,6 +1560,13 @@ class Room {
                   event.stateKey == userID,
             );
           });
+    if (encrypted) {
+      try {
+        await client.encryption?.keyManager.shareRoomKeyBundle(this, userID);
+      } catch (e, s) {
+        Logs().w('Unable to share the room history with $userID', e, s);
+      }
+    }
     await client.inviteUser(id, userID, reason: reason);
     await roomStateUpdateFuture;
   }
