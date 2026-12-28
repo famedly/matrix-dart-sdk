@@ -10,11 +10,14 @@ class ToDeviceEvent extends BasicEventWithSender {
   UserId get sender => senderId;
   set sender(UserId sender) => senderId = sender;
 
+  final DeviceKeys? senderDeviceKeys;
+
   ToDeviceEvent({
     required UserId sender,
     required super.type,
     required Map<String, dynamic> super.content,
     this.encryptedContent,
+    this.senderDeviceKeys,
   }) : super(senderId: sender);
 
   factory ToDeviceEvent.fromJson(Map<String, dynamic> json) {

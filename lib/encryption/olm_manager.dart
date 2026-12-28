@@ -475,11 +475,44 @@ class OlmManager {
         plainContent['recipient_keys']['ed25519'] != fingerprintKey) {
       throw DecryptException(DecryptException.ownFingerprintDoesntMatch);
     }
+    final senderDeviceKeysJson = plainContent.tryGetMap<String, Object?>(
+      'sender_device_keys',
+    );
+    final senderDeviceKeys = senderDeviceKeysJson == null
+        ? null
+        : DeviceKeys.fromJson(senderDeviceKeysJson, client);
+    if (senderDeviceKeys != null) {
+      if (!senderDeviceKeys.isValid) {
+        throw DecryptException('Keys in `sender_device_keys` are invalid!');
+      }
+      if (senderDeviceKeys.curve25519Key != senderKey) {
+        throw DecryptException('Wrong curve25519 key in `sender_device_keys`!');
+      }
+      final deprecatedEd25519Key = plainContent
+          .tryGetMap<String, Object?>('keys')
+          ?.tryGet<String>('ed25519');
+      if (deprecatedEd25519Key != null &&
+          senderDeviceKeys.ed25519Key != deprecatedEd25519Key) {
+        throw DecryptException('Wrong ed25519 key in `sender_device_keys`!');
+      }
+      if (senderDeviceKeys.userId != event.senderId) {
+        throw DecryptException('Wrong user ID in `sender_device_keys`!');
+      }
+      if (device != null &&
+          (senderDeviceKeys.deviceId != device.deviceId ||
+              senderDeviceKeys.ed25519Key != device.ed25519Key)) {
+        throw DecryptException(
+          '`sender_device_keys` do not match the known device!',
+        );
+      }
+    }
+
     return ToDeviceEvent(
       content: plainContent['content'],
       encryptedContent: event.content,
       type: plainContent['type'],
       sender: event.sender,
+      senderDeviceKeys: senderDeviceKeys,
     );
   }
 
@@ -673,6 +706,27 @@ class OlmManager {
     if (sess.isEmpty) {
       throw NoOlmSessionFoundException(device);
     }
+
+    // Construct the sender device keys.
+    final ownDeviceKeys =
+        client.userDeviceKeys[client.userID]?.deviceKeys[client.deviceID];
+    final senderDeviceKeys =
+        ownDeviceKeys != null &&
+            ownDeviceKeys.curve25519Key == identityKey &&
+            ownDeviceKeys.ed25519Key == fingerprintKey &&
+            ownDeviceKeys.isValid
+        ? ownDeviceKeys.toJson().copy()
+        : null;
+    senderDeviceKeys
+      ?..remove('unsigned')
+      ..remove('verified')
+      ..remove('blocked');
+    if (senderDeviceKeys == null) {
+      Logs().wtf(
+        'We have no trustworthy own sender device keys! Sending olm message without `sender_device_keys` field.',
+      );
+    }
+
     final fullPayload = {
       'type': type,
       'content': payload,
@@ -680,6 +734,7 @@ class OlmManager {
       'keys': {'ed25519': fingerprintKey},
       'recipient': device.userId,
       'recipient_keys': {'ed25519': device.ed25519Key},
+      'sender_device_keys': ?senderDeviceKeys,
     };
     final encryptResult = sess.first.session!.encrypt(json.encode(fullPayload));
     await storeOlmSession(sess.first);
