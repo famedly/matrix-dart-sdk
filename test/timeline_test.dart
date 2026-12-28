@@ -4,6 +4,7 @@
 
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:matrix/matrix.dart';
 import 'package:matrix/src/models/timeline_chunk.dart';
@@ -693,6 +694,95 @@ void main() {
       expect(removeList, []);
       expect(timeline.events.length, 1);
       expect(timeline.events[0].status, EventStatus.sent);
+    });
+
+    test('a sent reaction shows once', () async {
+      const target = EventId('\$target');
+      await client.handleSync(
+        SyncUpdate(
+          nextBatch: '',
+          rooms: RoomsUpdate(
+            join: {
+              room.id: JoinedRoomUpdate(
+                timeline: TimelineUpdate(
+                  events: [
+                    MatrixEvent(
+                      type: EventTypes.Message,
+                      content: {'msgtype': 'm.text', 'body': 'Testcase'},
+                      senderId: client.userID!,
+                      eventId: target,
+                      originServerTs: DateTime.now(),
+                    ),
+                  ],
+                ),
+              ),
+            },
+          ),
+        ),
+      );
+      FakeMatrixApi
+              .currentApi!
+              .api['PUT']!['/client/v3/rooms/!1234%3Aexample.com/send/m.reaction/reactiontxid'] =
+          (req) => {'event_id': '\$reaction'};
+      Set<Event> reactions() =>
+          timeline.aggregatedEvents[target]![RelationshipTypes.reaction]!;
+
+      await room.sendReaction(target, '+', txid: 'reactiontxid');
+      await Future.delayed(Duration(milliseconds: 50));
+      expect(reactions().single.status, EventStatus.sent);
+
+      client.onTimelineEvent.add(
+        Event.fromJson({
+          'type': EventTypes.Reaction,
+          'content': reactions().single.content,
+          'sender': client.userID,
+          'event_id': '\$reaction',
+          'origin_server_ts': DateTime.now().millisecondsSinceEpoch,
+          'unsigned': {'transaction_id': 'reactiontxid'},
+        }, room),
+      );
+      await Future.delayed(Duration(milliseconds: 50));
+      expect(reactions().single.status, EventStatus.synced);
+    });
+
+    test('file upload progress reaches the timeline event', () async {
+      final statuses = <FileSendingStatus?>[];
+      client.customVideoThumbnailGenerator = (arguments) async {
+        statuses.add(timeline.events.single.fileSendingStatus);
+        return MatrixVideoThumbnailResponse(
+          bytes: Uint8List(1),
+          width: 6,
+          height: 4,
+          mimeType: 'image/jpeg',
+        );
+      };
+      var thumbnailWidth = 0;
+      FakeMatrixApi
+          .currentApi!
+          .api['POST']!['/media/v3/upload?filename=progress.mp4'] = (req) {
+        final event = timeline.events.single;
+        statuses.add(event.fileSendingStatus);
+        thumbnailWidth =
+            event.content
+                    .tryGetMap<String, Object?>('info')
+                    ?.tryGetMap<String, Object?>('thumbnail_info')?['w']
+                as int? ??
+            0;
+        return {'errcode': 'M_UNKNOWN', 'error': 'Boom!'};
+      };
+
+      await expectLater(
+        room.sendFileEvent(
+          MatrixVideoFile(bytes: Uint8List(10), name: 'progress.mp4'),
+        ),
+        throwsA(isA<MatrixException>()),
+      );
+
+      expect(statuses, [
+        FileSendingStatus.generatingThumbnail,
+        FileSendingStatus.uploading,
+      ]);
+      expect(thumbnailWidth, 6);
     });
 
     test('Request history', () async {

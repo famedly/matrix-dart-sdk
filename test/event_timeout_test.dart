@@ -34,6 +34,70 @@ void main() {
       await client.dispose(closeDatabase: true);
     });
 
+    test('a timed out event keeps its transaction ID', () async {
+      Event event(EventStatus status, DateTime originServerTs) => Event(
+        room: room,
+        status: status,
+        eventId: EventId('timedout'),
+        transactionId: 'timedout',
+        senderId: client.userID!,
+        originServerTs: originServerTs,
+        type: EventTypes.Message,
+        content: {'msgtype': 'm.text', 'body': 'test'},
+      );
+      // The timeout is only checked once the room has a last event.
+      room.lastEvent = event(EventStatus.synced, DateTime.now());
+
+      event(
+        EventStatus.sending,
+        DateTime.now().subtract(const Duration(minutes: 1)),
+      );
+      await Future.delayed(const Duration(seconds: 1));
+
+      final stored = await client.database.getEventById(
+        EventId('timedout'),
+        room,
+      );
+      expect(stored?.status, EventStatus.error);
+      expect(stored?.transactionId, 'timedout');
+      expect(stored?.unsigned, anyOf(isNull, isEmpty));
+    });
+
+    test(
+      'a queued event stored by an older version does not time out',
+      () async {
+        room.lastEvent = Event(
+          room: room,
+          eventId: EventId('last'),
+          senderId: client.userID!,
+          originServerTs: DateTime.now(),
+          type: EventTypes.Message,
+          content: {},
+        );
+        room.sendingQueueEventsByTxId.add('queued');
+
+        Event.fromJson({
+          'event_id': 'queued',
+          'sender': client.userID,
+          'origin_server_ts': 0,
+          'type': EventTypes.Message,
+          'content': {'msgtype': 'm.text', 'body': 'test'},
+          'unsigned': {
+            'transaction_id': 'queued',
+            messageSendingStatusKey: EventStatus.sending.intValue,
+          },
+        }, room);
+        await Future.delayed(const Duration(seconds: 1));
+
+        // Timing out would have stored the event as failed.
+        expect(
+          await client.database.getEventById(EventId('queued'), room),
+          isNull,
+        );
+        room.sendingQueueEventsByTxId.remove('queued');
+      },
+    );
+
     test('Event constructor correctly checks timeout from originServerTs', () async {
       final completer = Completer();
       room.sendingQueue.add(completer); // to block the events from being sent
