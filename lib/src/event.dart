@@ -101,6 +101,13 @@ class Event extends MatrixEvent {
   Map<String, Object?>? get prevContent =>
       unsigned?.tryGetMap<String, Object?>('prev_content');
 
+  static const String roomKeyForwarderField = 'com.famedly.msc4268.forwarder';
+
+  /// The user who shared the key to decrypt this event when inviting us
+  /// (MSC4268). Apps must show this, as the inviter could have forged the
+  /// history. Only known on the device which accepted the invite.
+  final ({UserId userId, String deviceId})? roomKeyForwarder;
+
   Event({
     EventStatus status = defaultStatus,
     required Map<String, dynamic> super.content,
@@ -115,6 +122,7 @@ class Event extends MatrixEvent {
     MatrixEvent? originalSource,
     String? transactionId,
     FileSendingStatus? fileSendingStatus,
+    this.roomKeyForwarder,
   }) : _status = status,
        transactionId =
            transactionId ?? unsigned?.tryGet<String>('transaction_id'),
@@ -245,6 +253,13 @@ class Event extends MatrixEvent {
       originalSource: originalSource.isEmpty
           ? null
           : MatrixEvent.fromJson(originalSource),
+      // Only set on decryption.
+      roomKeyForwarder: switch (jsonPayload[roomKeyForwarderField]) {
+        {'user_id': String userId, 'device_id': String deviceId}
+            when originalSource.isNotEmpty =>
+          (userId: UserId(userId), deviceId: deviceId),
+        _ => null,
+      },
     );
   }
 
@@ -274,6 +289,13 @@ class Event extends MatrixEvent {
     if (transactionId != null) data['transaction_id'] = transactionId;
     if (fileSendingStatus != null) {
       data['file_sending_status'] = fileSendingStatus!.name;
+    }
+    final roomKeyForwarder = this.roomKeyForwarder;
+    if (roomKeyForwarder != null) {
+      data[roomKeyForwarderField] = {
+        'user_id': roomKeyForwarder.userId,
+        'device_id': roomKeyForwarder.deviceId,
+      };
     }
     return data;
   }

@@ -305,6 +305,7 @@ class FakeMatrixApi extends BaseClient {
         _apiCallStream.add(action);
       }),
     );
+    if (res is Response) return res;
     return Response.bytes(utf8.encode(json.encode(res)), statusCode);
   }
 

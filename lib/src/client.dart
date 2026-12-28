@@ -211,6 +211,8 @@ class Client extends MatrixApi {
   /// implementations for a more advanced and faster image resizing experience
   /// and for generating video thumbnails, which the SDK can not do itself.
   /// Set [enableDehydratedDevices] to enable experimental support for enabling MSC3814 dehydrated devices.
+  /// Set [shareRoomKeyBundles] to share and receive the room history on
+  /// invites (MSC4268). See `doc/room-key-bundles.md`.
   Client(
     this.clientName, {
     required DatabaseApi database,
@@ -245,6 +247,7 @@ class Client extends MatrixApi {
     this.maxVideoSizeForThumbnailGeneration = 50 * 1000 * 1000,
     this.shareKeysWith = ShareKeysWith.crossVerifiedIfEnabled,
     this.enableDehydratedDevices = false,
+    this.shareRoomKeyBundles = false,
     this.receiptsPublicByDefault = true,
 
     /// Implement your https://spec.matrix.org/v1.9/client-server-api/#soft-logout
@@ -464,6 +467,8 @@ class Client extends MatrixApi {
   List<Room> _rooms = [];
 
   bool enableDehydratedDevices = false;
+
+  bool shareRoomKeyBundles;
 
   final String dehydratedDeviceDisplayName;
 
@@ -2880,7 +2885,15 @@ class Client extends MatrixApi {
             }
           }
         }
-        await encryption?.handleToDeviceEvent(toDeviceEvent);
+        try {
+          await encryption?.handleToDeviceEvent(toDeviceEvent);
+        } catch (e, s) {
+          Logs().wtf(
+            'Unable to process "${toDeviceEvent.type}" to device event!',
+            e,
+            s,
+          );
+        }
       }
       if (toDeviceEvent.type.startsWith(CallConstants.callEventsRegxp)) {
         callToDeviceEvents.add(toDeviceEvent);
@@ -3361,6 +3374,13 @@ class Client extends MatrixApi {
         : chatUpdate is InvitedRoomUpdate
         ? Membership.invite
         : Membership.join;
+
+    // Only Room.join() on this device imports key bundles of the inviter.
+    if (found &&
+        rooms[roomIndex].membership == Membership.invite &&
+        membership != Membership.invite) {
+      await encryption?.keyManager.clearRoomKeyBundles(roomId);
+    }
 
     final room = found
         ? rooms[roomIndex]

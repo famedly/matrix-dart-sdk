@@ -94,6 +94,10 @@ class Encryption {
       // events in /sync are handled
       await keyManager.handleToDeviceEvent(event);
     }
+    if (event.type == EventTypes.RoomKeyBundle) {
+      // Store it before the room updates of this sync are handled.
+      await keyManager.handleRoomKeyBundle(event);
+    }
     if ([
       EventTypes.RoomKeyRequest,
       EventTypes.ForwardedRoomKey,
@@ -178,6 +182,7 @@ class Encryption {
       return event;
     }
     Map<String, dynamic> decryptedPayload;
+    ({UserId userId, String deviceId})? roomKeyForwarder;
     var canRequestSession = false;
     try {
       if (content.algorithm != AlgorithmTypes.megolmV1AesSha2) {
@@ -235,6 +240,14 @@ class Encryption {
             .onError((e, _) => Logs().e('Ignoring error for updating indexes'));
       }
       decryptedPayload = json.decode(decryptResult.plaintext);
+      roomKeyForwarder =
+          switch (inboundGroupSession.content[Event.roomKeyForwarderField]) {
+            {'user_id': String userId, 'device_id': String deviceId} => (
+              userId: UserId(userId),
+              deviceId: deviceId,
+            ),
+            _ => null,
+          };
     } catch (exception) {
       Logs().d('Could not decrypt event', exception);
       // alright, if this was actually by our own outbound group session, we might as well clear it
@@ -286,6 +299,7 @@ class Encryption {
       stateKey: event.stateKey,
       status: event.status,
       originalSource: event,
+      roomKeyForwarder: roomKeyForwarder,
       transactionId: event.transactionId,
     );
   }
