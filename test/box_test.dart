@@ -205,6 +205,78 @@ void main() {
       expect(await box.get('loki'), null);
     });
 
+    test('Box<Map> preserves int and double types after cache clear', () async {
+      final box = collection.openBox<Map>('cats');
+      const payload = {
+        'notification_count': 0,
+        'highlight_count': 3,
+        'origin_server_ts': 1735380000000,
+        'negative': -42,
+        'ratio': 0.75,
+        'nested': {
+          'width': 1920,
+          'height': 1080,
+          'scale': -1.5,
+          'items': [
+            1,
+            2.5,
+            {'count': 7},
+          ],
+        },
+      };
+      await box.put('room', payload);
+      box.clearQuickAccessCache();
+
+      void assertTypes(Map? loaded) {
+        expect(loaded, isNotNull);
+        expect(loaded!['notification_count'], allOf(isA<int>(), 0));
+        expect(loaded['highlight_count'], allOf(isA<int>(), 3));
+        expect(loaded['origin_server_ts'], allOf(isA<int>(), 1735380000000));
+        expect(loaded['negative'], allOf(isA<int>(), -42));
+        expect(loaded['ratio'], allOf(isA<double>(), 0.75));
+        final nested = loaded['nested'] as Map;
+        expect(nested['width'], allOf(isA<int>(), 1920));
+        expect(nested['height'], allOf(isA<int>(), 1080));
+        expect(nested['scale'], allOf(isA<double>(), -1.5));
+        final items = nested['items'] as List;
+        expect(items[0], allOf(isA<int>(), 1));
+        expect(items[1], allOf(isA<double>(), 2.5));
+        expect((items[2] as Map)['count'], allOf(isA<int>(), 7));
+      }
+
+      assertTypes(await box.get('room'));
+
+      box.clearQuickAccessCache();
+      assertTypes((await box.getAll(['room'])).single);
+
+      box.clearQuickAccessCache();
+      assertTypes((await box.getAllValues())['room']);
+
+      await box.clear();
+    });
+
+    test(
+      'Box<List> preserves int and double types after cache clear',
+      () async {
+        final box = collection.openBox<List>('dogs');
+        const payload = [
+          1,
+          2.5,
+          {'ts': 1735380000000},
+        ];
+        await box.put('list', payload);
+        box.clearQuickAccessCache();
+
+        final loaded = await box.get('list');
+        expect(loaded, isNotNull);
+        expect(loaded![0], allOf(isA<int>(), 1));
+        expect(loaded[1], allOf(isA<double>(), 2.5));
+        expect((loaded[2] as Map)['ts'], allOf(isA<int>(), 1735380000000));
+
+        await box.clear();
+      },
+    );
+
     test('Box.close', () async {
       await collection.close();
     });

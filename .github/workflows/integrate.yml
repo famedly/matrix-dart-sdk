@@ -164,6 +164,7 @@ jobs:
         run: |
           dart pub get --no-example
           dart test test/box_test.dart --platform chrome
+          dart test test/box_test.dart --platform chrome --compiler dart2wasm
 
   pub-dev-dry-run:
     runs-on: ubuntu-latest

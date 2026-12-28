@@ -4,6 +4,7 @@
 
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:typed_data';
 
 import 'package:web/web.dart';
 
@@ -378,13 +379,20 @@ class Box<V> {
     clearQuickAccessCache();
   }
 
+  static const _isWasm = bool.fromEnvironment('dart.tool.dart2wasm');
+  static const _maxSafeJsInt = 9007199254740991.0;
+
   V? _fromValue(Object? value) {
     if (value == null) return null;
     switch (V) {
       case const (List<dynamic>):
-        return List.unmodifiable(value as List) as V;
+        final list = _isWasm
+            ? _normalizeWasmValue(value) as List
+            : value as List;
+        return List.unmodifiable(list) as V;
       case const (Map<dynamic, dynamic>):
-        return Map.unmodifiable(value as Map) as V;
+        final map = _isWasm ? _normalizeWasmValue(value) as Map : value as Map;
+        return Map.unmodifiable(map) as V;
       case const (int):
         // Workaround that [JSAny.dartify] on wasm could turn an int into double
         if (value is double) return value.round() as V;
@@ -395,5 +403,29 @@ class Box<V> {
       default:
         return value as V;
     }
+  }
+
+  /// Recursively converts integral [double] values back to [int].
+  ///
+  /// On dart2wasm, [JSAny.dartify] converts every JS `Number` into a [double],
+  /// breaking typed `int` reads inside cached `Box<Map>` and `Box<List>`
+  /// records (such as `origin_server_ts` or `notification_count`).
+  Object? _normalizeWasmValue(Object? value) {
+    if (value is double &&
+        value.isFinite &&
+        value.abs() <= _maxSafeJsInt &&
+        value == value.truncateToDouble()) {
+      return value.toInt();
+    }
+    if (value is Map) {
+      return <dynamic, dynamic>{
+        for (final entry in value.entries)
+          entry.key: _normalizeWasmValue(entry.value),
+      };
+    }
+    if (value is List && value is! TypedData) {
+      return <dynamic>[for (final item in value) _normalizeWasmValue(item)];
+    }
+    return value;
   }
 }
