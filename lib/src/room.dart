@@ -926,39 +926,33 @@ class Room {
     }
 
     // Create a fake Event object as a placeholder for the uploading file:
+    final event = Event(
+      room: this,
+      status: EventStatus.sending,
+      content: {
+        'msgtype': file.msgType,
+        'body': file.name,
+        'filename': file.name,
+        'info': file.info,
+        ...?extraContent,
+      },
+      type: EventTypes.Message,
+      eventId: EventId(txid),
+      senderId: client.userID!,
+      originServerTs: DateTime.now(),
+      transactionId: txid,
+      unsigned: FileSendRequestCredentials(
+        inReplyTo: inReplyTo?.eventId,
+        editEventId: editEventId,
+        shrinkImageMaxDimension: shrinkImageMaxDimension,
+        extraContent: extraContent,
+      ).toJson(),
+    );
     final syncUpdate = SyncUpdate(
       nextBatch: '',
       rooms: RoomsUpdate(
         join: {
-          id: JoinedRoomUpdate(
-            timeline: TimelineUpdate(
-              events: [
-                MatrixEvent(
-                  content: {
-                    'msgtype': file.msgType,
-                    'body': file.name,
-                    'filename': file.name,
-                    'info': file.info,
-                    ...?extraContent,
-                  },
-                  type: EventTypes.Message,
-                  eventId: EventId(txid),
-                  senderId: client.userID!,
-                  originServerTs: DateTime.now(),
-                  unsigned: {
-                    messageSendingStatusKey: EventStatus.sending.intValue,
-                    'transaction_id': txid,
-                    ...FileSendRequestCredentials(
-                      inReplyTo: inReplyTo?.eventId,
-                      editEventId: editEventId,
-                      shrinkImageMaxDimension: shrinkImageMaxDimension,
-                      extraContent: extraContent,
-                    ).toJson(),
-                  },
-                ),
-              ],
-            ),
-          ),
+          id: JoinedRoomUpdate(timeline: TimelineUpdate(events: [event])),
         },
       ),
     );
@@ -968,16 +962,7 @@ class Room {
     // computing the thumbnail in case we can
     if (file is MatrixImageFile &&
         (thumbnail == null || shrinkImageMaxDimension != null)) {
-      syncUpdate
-              .rooms!
-              .join!
-              .values
-              .first
-              .timeline!
-              .events!
-              .first
-              .unsigned![fileSendingStatusKey] =
-          FileSendingStatus.generatingThumbnail.name;
+      event.fileSendingStatus = FileSendingStatus.generatingThumbnail;
       try {
         thumbnail ??= await file.generateThumbnail(
           nativeImplementations: client.nativeImplementations,
@@ -1005,16 +990,7 @@ class Room {
     if (file is MatrixVideoFile &&
         thumbnail == null &&
         customVideoThumbnailGenerator != null) {
-      syncUpdate
-              .rooms!
-              .join!
-              .values
-              .first
-              .timeline!
-              .events!
-              .first
-              .unsigned![fileSendingStatusKey] =
-          FileSendingStatus.generatingThumbnail.name;
+      event.fileSendingStatus = FileSendingStatus.generatingThumbnail;
       try {
         final videoThumbnail = await customVideoThumbnailGenerator(
           MatrixVideoThumbnailArguments(
@@ -1052,15 +1028,7 @@ class Room {
             height: file.height ?? videoThumbnail.originalHeight,
             duration: file.duration ?? videoThumbnail.duration,
           );
-          syncUpdate
-              .rooms!
-              .join!
-              .values
-              .first
-              .timeline!
-              .events!
-              .first
-              .content['info'] = {
+          event.content['info'] = {
             ...file.info,
             'thumbnail_info': thumbnail.info,
           };
@@ -1080,16 +1048,7 @@ class Room {
       }
     } catch (e) {
       Logs().d('Config error while sending file', e);
-      syncUpdate
-              .rooms!
-              .join!
-              .values
-              .first
-              .timeline!
-              .events!
-              .first
-              .unsigned![messageSendingStatusKey] =
-          EventStatus.error.intValue;
+      event.status = EventStatus.error;
       await _handleFakeSync(syncUpdate);
       rethrow;
     }
@@ -1099,16 +1058,7 @@ class Room {
     EncryptedFile? encryptedFile;
     EncryptedFile? encryptedThumbnail;
     if (encrypted && client.fileEncryptionEnabled) {
-      syncUpdate
-              .rooms!
-              .join!
-              .values
-              .first
-              .timeline!
-              .events!
-              .first
-              .unsigned![fileSendingStatusKey] =
-          FileSendingStatus.encrypting.name;
+      event.fileSendingStatus = FileSendingStatus.encrypting;
       await _handleFakeSync(syncUpdate);
       encryptedFile = await file.encrypt();
       uploadFile = encryptedFile.toMatrixFile();
@@ -1122,16 +1072,7 @@ class Room {
 
     final timeoutDate = DateTime.now().add(client.sendTimelineEventTimeout);
 
-    syncUpdate
-            .rooms!
-            .join!
-            .values
-            .first
-            .timeline!
-            .events!
-            .first
-            .unsigned![fileSendingStatusKey] =
-        FileSendingStatus.uploading.name;
+    event.fileSendingStatus = FileSendingStatus.uploading;
     while (uploadResp == null ||
         (uploadThumbnail != null && thumbnailUploadResp == null)) {
       try {
@@ -1148,30 +1089,12 @@ class Room {
               )
             : null;
       } on MatrixException catch (_) {
-        syncUpdate
-                .rooms!
-                .join!
-                .values
-                .first
-                .timeline!
-                .events!
-                .first
-                .unsigned![messageSendingStatusKey] =
-            EventStatus.error.intValue;
+        event.status = EventStatus.error;
         await _handleFakeSync(syncUpdate);
         rethrow;
       } catch (_) {
         if (DateTime.now().isAfter(timeoutDate)) {
-          syncUpdate
-                  .rooms!
-                  .join!
-                  .values
-                  .first
-                  .timeline!
-                  .events!
-                  .first
-                  .unsigned![messageSendingStatusKey] =
-              EventStatus.error.intValue;
+          event.status = EventStatus.error;
           await _handleFakeSync(syncUpdate);
           rethrow;
         }
@@ -1408,27 +1331,21 @@ class Room {
       }
     }
     final sentDate = DateTime.now();
+    final event = Event(
+      room: this,
+      status: EventStatus.sending,
+      content: content,
+      type: type,
+      eventId: EventId(messageID),
+      senderId: client.userID!,
+      originServerTs: sentDate,
+      transactionId: messageID,
+    );
     final syncUpdate = SyncUpdate(
       nextBatch: '',
       rooms: RoomsUpdate(
         join: {
-          id: JoinedRoomUpdate(
-            timeline: TimelineUpdate(
-              events: [
-                MatrixEvent(
-                  content: content,
-                  type: type,
-                  eventId: EventId(messageID),
-                  senderId: client.userID!,
-                  originServerTs: sentDate,
-                  unsigned: {
-                    messageSendingStatusKey: EventStatus.sending.intValue,
-                    'transaction_id': messageID,
-                  },
-                ),
-              ],
-            ),
-          ),
+          id: JoinedRoomUpdate(timeline: TimelineUpdate(events: [event])),
         },
       ),
     );
@@ -1463,16 +1380,7 @@ class Room {
             e is EventTooLarge ||
             DateTime.now().isAfter(timeoutDate)) {
           Logs().w('Problem while sending message', e, s);
-          syncUpdate
-                  .rooms!
-                  .join!
-                  .values
-                  .first
-                  .timeline!
-                  .events!
-                  .first
-                  .unsigned![messageSendingStatusKey] =
-              EventStatus.error.intValue;
+          event.status = EventStatus.error;
           if (displayPendingEvent) await _handleFakeSync(syncUpdate);
           completer.complete();
           sendingQueue.remove(completer);
@@ -1490,17 +1398,8 @@ class Room {
         }
       }
     }
-    syncUpdate
-            .rooms!
-            .join!
-            .values
-            .first
-            .timeline!
-            .events!
-            .first
-            .unsigned![messageSendingStatusKey] =
-        EventStatus.sent.intValue;
-    syncUpdate.rooms!.join!.values.first.timeline!.events!.first.eventId = res;
+    event.status = EventStatus.sent;
+    event.eventId = res;
     if (displayPendingEvent) await _handleFakeSync(syncUpdate);
     completer.complete();
     sendingQueue.remove(completer);
