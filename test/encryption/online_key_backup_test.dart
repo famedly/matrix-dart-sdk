@@ -4,6 +4,7 @@
 
 import 'dart:convert';
 
+import 'package:http/http.dart' show Response;
 import 'package:matrix/matrix.dart';
 import 'package:matrix/src/models/timeline_chunk.dart';
 import 'package:test/test.dart';
@@ -198,6 +199,189 @@ void main() {
         keyManager.getInboundGroupSession(roomId, sessionId)?.sessionId,
         sessionId,
       );
+    });
+
+    test('share room key bundle', () async {
+      final keyManager = client.encryption!.keyManager;
+      final room = client.getRoomById(roomId)!;
+      void setHistoryVisibility(HistoryVisibility visibility) => room.setState(
+        Event(
+          type: EventTypes.HistoryVisibility,
+          content: {'history_visibility': visibility.text},
+          stateKey: '',
+          eventId: EventId('\$history_visibility'),
+          senderId: client.userID!,
+          originServerTs: DateTime.now(),
+          room: room,
+        ),
+      );
+      await keyManager.createOutboundGroupSession(roomId);
+      client.shareRoomKeyBundles = true;
+
+      // Nothing is shared if new members may not see the history.
+      setHistoryVisibility(HistoryVisibility.invited);
+      FakeMatrixApi.calledEndpoints.clear();
+      await keyManager.shareRoomKeyBundle(room, client.userID!);
+      expect(FakeMatrixApi.calledEndpoints, isEmpty);
+      expect(keyManager.getOutboundGroupSession(roomId), isNotNull);
+
+      setHistoryVisibility(HistoryVisibility.shared);
+      await keyManager.shareRoomKeyBundle(
+        room,
+        // Only our own devices are cross-signed in the fixtures.
+        client.userID!,
+      );
+      final endpoints = FakeMatrixApi.calledEndpoints.keys;
+      expect(endpoints, contains('/media/v3/upload?filename=room_key_bundle'));
+      expect(
+        endpoints.any(
+          (k) => k.startsWith('/client/v3/sendToDevice/m.room.encrypted'),
+        ),
+        true,
+      );
+      // The keys are not stored locally.
+      expect(
+        keyManager.getInboundGroupSession(
+          roomId,
+          'ciM/JWTPrmiWPPZNkRLDPQYf9AW/I46bxyLSr+Bx5oU',
+        ),
+        null,
+      );
+      // The bundle contains the current session, so it must be rotated.
+      expect(keyManager.getOutboundGroupSession(roomId), null);
+    });
+
+    test('receive room key bundle', () async {
+      final keyManager = client.encryption!.keyManager;
+      // Only our own devices are cross-signed in the fixtures.
+      final sender = client.userDeviceKeys[client.userID]!.deviceKeys.values
+          .firstWhere(
+            (d) => d.hasValidSignatureChain(verifiedByTheirMasterKey: true),
+          );
+      const roomId = RoomId('!localpart:example.com');
+      final room = Room(
+        id: roomId,
+        membership: Membership.invite,
+        client: client,
+      );
+      client.rooms.add(room);
+      room.setState(
+        Event(
+          type: EventTypes.RoomMember,
+          content: {'membership': 'invite'},
+          stateKey: client.userID,
+          eventId: EventId('\$invite'),
+          senderId: sender.userId,
+          originServerTs: DateTime.now(),
+          room: room,
+        ),
+      );
+
+      final session = vod.GroupSession();
+      final file = await encryptFile(
+        utf8.encode(
+          json.encode({
+            'room_keys': [
+              {
+                'algorithm': AlgorithmTypes.megolmV1AesSha2,
+                'room_id': roomId,
+                'sender_key': sender.curve25519Key,
+                'session_id': session.sessionId,
+                'session_key': vod.InboundGroupSession(
+                  session.sessionKey,
+                ).exportAt(0),
+                'sender_claimed_keys': {'ed25519': sender.ed25519Key},
+              },
+            ],
+            'withheld': [],
+          }),
+        ),
+      );
+      FakeMatrixApi
+              .currentApi!
+              .api['GET']!['/client/v1/media/download/example.com/room_key_bundle'] =
+          (_) => Response.bytes(file.data, 200);
+      final bundle = ToDeviceEvent(
+        sender: sender.userId,
+        type: EventTypes.RoomKeyBundle,
+        content: {
+          'room_id': roomId,
+          'file': {
+            'url': 'mxc://example.com/room_key_bundle',
+            'key': {'k': file.k},
+            'iv': file.iv,
+            'hashes': {'sha256': file.sha256},
+          },
+        },
+        senderDeviceKeys: sender,
+      );
+
+      client.shareRoomKeyBundles = false;
+      await client.encryption!.handleToDeviceEvent(bundle);
+      client.shareRoomKeyBundles = true;
+      expect(await keyManager.loadRoomKeyBundle(room), null);
+      await client.encryption!.handleToDeviceEvent(
+        ToDeviceEvent(
+          sender: sender.userId,
+          type: EventTypes.RoomKeyBundle,
+          content: {'room_id': roomId},
+          senderDeviceKeys: sender,
+        ),
+      );
+      expect(await keyManager.loadRoomKeyBundle(room), null);
+
+      // Stored until we join.
+      await client.encryption!.handleToDeviceEvent(bundle);
+      expect(
+        keyManager.getInboundGroupSession(roomId, session.sessionId),
+        null,
+      );
+      await room.join();
+      expect(
+        keyManager
+            .getInboundGroupSession(roomId, session.sessionId)
+            ?.sharedHistory,
+        true,
+      );
+      final event = client.encryption!.decryptRoomEventSync(
+        Event(
+          type: EventTypes.Encrypted,
+          content: {
+            'algorithm': AlgorithmTypes.megolmV1AesSha2,
+            'sender_key': sender.curve25519Key,
+            'session_id': session.sessionId,
+            'ciphertext': session.encrypt(
+              json.encode({
+                'type': EventTypes.Message,
+                'content': {'msgtype': 'm.text', 'body': 'history'},
+                'room_id': roomId,
+              }),
+            ),
+          },
+          eventId: EventId('\$history'),
+          senderId: sender.userId,
+          originServerTs: DateTime.now(),
+          room: room,
+        ),
+      );
+      expect(event.body, 'history');
+      expect(event.roomKeyForwarder?.userId, sender.userId);
+      expect(event.roomKeyForwarder?.deviceId, sender.deviceId);
+      expect(
+        Event.fromJson(event.toJson(), room).roomKeyForwarder,
+        event.roomKeyForwarder,
+      );
+
+      // A join or leave in the sync deletes the stored bundles.
+      await client.encryption!.handleToDeviceEvent(bundle);
+      expect(await keyManager.loadRoomKeyBundle(room), isNotNull);
+      await client.handleSync(
+        SyncUpdate(
+          nextBatch: '',
+          rooms: RoomsUpdate(join: {roomId: JoinedRoomUpdate()}),
+        ),
+      );
+      expect(await keyManager.loadRoomKeyBundle(room), null);
     });
 
     test('Load all Keys', () async {

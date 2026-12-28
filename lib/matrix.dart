@@ -39,6 +39,7 @@ export 'src/utils/cached_profile_information.dart';
 export 'src/utils/commands_extension.dart';
 export 'src/utils/content_scanner_config.dart';
 export 'src/utils/crypto/encrypted_file.dart';
+export 'src/utils/crypto/encrypted_file_info.dart';
 export 'src/utils/device_keys_list.dart';
 export 'src/utils/event_localizations.dart';
 export 'src/utils/event_update.dart';

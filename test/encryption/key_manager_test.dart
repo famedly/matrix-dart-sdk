@@ -420,6 +420,27 @@ void main() {
       );
     });
 
+    test('buildRoomKeyBundle', () {
+      const roomId = RoomId('!726s6s6q:example.com');
+      final session = {
+        'algorithm': AlgorithmTypes.megolmV1AesSha2,
+        'sender_key': client.identityKey,
+        'sender_claimed_keys': <String, String>{},
+        'session_key': 'sessionKey',
+      };
+      final bundle = client.encryption!.keyManager.buildRoomKeyBundle(roomId, {
+        'shared': {...session, 'shared_history': true},
+        'notShared': session,
+      });
+      expect(bundle['room_keys']!.single['session_id'], 'shared');
+      // Our own sessions get our ed25519 key, even if it was not stored.
+      expect(bundle['room_keys']!.single['sender_claimed_keys'], {
+        'ed25519': client.fingerprintKey,
+      });
+      expect(bundle['withheld']!.single['session_id'], 'notShared');
+      expect(bundle['withheld']!.single['code'], 'm.history_not_shared');
+    });
+
     test('inbound group session', () async {
       const roomId = RoomId('!726s6s6q:example.com');
       const sessionId = 'ciM/JWTPrmiWPPZNkRLDPQYf9AW/I46bxyLSr+Bx5oU';

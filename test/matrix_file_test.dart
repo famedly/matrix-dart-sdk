@@ -27,6 +27,28 @@ void main() {
       final encryptedFile = await file.encrypt();
       expect(encryptedFile.data.isNotEmpty, true);
     });
+    test('EncryptedFileInfo', () {
+      final info = EncryptedFileInfo(
+        url: Uri.parse('mxc://example.com/file'),
+        k: 'k',
+        iv: 'iv',
+        sha256: 'sha256',
+      );
+      final parsed = EncryptedFileInfo.tryFromJson(info.toJson())!;
+      expect(parsed.url, info.url);
+      expect(parsed.k, info.k);
+      expect(parsed.iv, info.iv);
+      expect(parsed.sha256, info.sha256);
+
+      expect(EncryptedFileInfo.tryFromJson(info.toJson()..remove('iv')), null);
+      expect(
+        EncryptedFileInfo.tryFromJson({
+          ...info.toJson(),
+          'url': 'https://example.com/file',
+        }),
+        null,
+      );
+    });
 
     test('Shrink', () async {
       final resp = await http.get(

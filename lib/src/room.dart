@@ -1420,6 +1420,9 @@ class Room {
     bool waitForSync = false,
   }) async {
     final dmId = directChatMatrixID;
+    final roomKeyBundle = membership == Membership.invite
+        ? await client.encryption?.keyManager.loadRoomKeyBundle(this)
+        : null;
     try {
       // If this is a DM, mark it as a DM first, because otherwise the current member
       // event might be the join event already and there is also a race condition there for SDK users.
@@ -1433,6 +1436,16 @@ class Room {
           : null;
       // now join
       await client.joinRoomById(id);
+      if (roomKeyBundle != null) {
+        // TODO: Check if it is better to not await this for big rooms?
+        try {
+          await client.encryption?.keyManager.importRoomKeyBundle(
+            roomKeyBundle,
+          );
+        } catch (e, s) {
+          Logs().w('Unable to import the room key bundle', e, s);
+        }
+      }
       await joinedInSync;
     } on MatrixException catch (exception) {
       if (dmId != null) await removeFromDirectChat();
@@ -1560,6 +1573,13 @@ class Room {
                   event.stateKey == userID,
             );
           });
+    if (encrypted) {
+      try {
+        await client.encryption?.keyManager.shareRoomKeyBundle(this, userID);
+      } catch (e, s) {
+        Logs().w('Unable to share the room history with $userID', e, s);
+      }
+    }
     await client.inviteUser(id, userID, reason: reason);
     await roomStateUpdateFuture;
   }

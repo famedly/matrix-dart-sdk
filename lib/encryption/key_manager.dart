@@ -700,45 +700,55 @@ class KeyManager {
     return _roomKeysVersionCache!;
   }
 
-  Future<void> loadFromResponse(RoomKeys keys) async {
-    if (!(await isCached())) {
-      return;
-    }
+  /// The decryption of the current online key backup, if we have its key.
+  Future<vod.PkDecryption?> _getBackupDecryption() async {
+    if (!(await isCached())) return null;
     final privateKey = base64decodeUnpadded(
       (await encryption.ssss.getCached(megolmKey))!,
     );
     final info = await getRoomKeysBackupInfo();
-    String backupPubKey;
-
     final decryption = vod.PkDecryption.fromSecretKey(
       vod.Curve25519PublicKey.fromBytes(privateKey),
     );
-    backupPubKey = decryption.publicKey;
-
     if (info.algorithm != BackupAlgorithm.mMegolmBackupV1Curve25519AesSha2 ||
-        info.authData['public_key'] != backupPubKey) {
-      return;
+        info.authData['public_key'] != decryption.publicKey) {
+      return null;
     }
+    return decryption;
+  }
+
+  Map<String, Object?>? _decryptBackedUpSession(
+    vod.PkDecryption decryption,
+    KeyBackupData session,
+  ) {
+    final sessionData = session.sessionData;
+    try {
+      return json.decode(
+        decryption.decrypt(
+          vod.PkMessage.fromBase64(
+            ciphertext: sessionData['ciphertext'] as String,
+            mac: sessionData['mac'] as String,
+            ephemeralKey: sessionData['ephemeral'] as String,
+          ),
+        ),
+      );
+    } catch (e, s) {
+      Logs().e('[Vodozemac] Error decrypting room key', e, s);
+      return null;
+    }
+  }
+
+  Future<void> loadFromResponse(RoomKeys keys) async {
+    final decryption = await _getBackupDecryption();
+    if (decryption == null) return;
     for (final roomEntry in keys.rooms.entries) {
       final roomId = RoomId(roomEntry.key);
       for (final sessionEntry in roomEntry.value.sessions.entries) {
         final sessionId = sessionEntry.key;
-        final session = sessionEntry.value;
-        final sessionData = session.sessionData;
-        Map<String, Object?>? decrypted;
-        try {
-          decrypted = json.decode(
-            decryption.decrypt(
-              vod.PkMessage.fromBase64(
-                ciphertext: sessionData['ciphertext'] as String,
-                mac: sessionData['mac'] as String,
-                ephemeralKey: sessionData['ephemeral'] as String,
-              ),
-            ),
-          );
-        } catch (e, s) {
-          Logs().e('[Vodozemac] Error decrypting room key', e, s);
-        }
+        final decrypted = _decryptBackedUpSession(
+          decryption,
+          sessionEntry.value,
+        );
         final senderKey = decrypted?.tryGet<String>('sender_key');
         if (decrypted != null && senderKey != null) {
           decrypted['session_id'] = sessionId;
@@ -1231,6 +1241,265 @@ class KeyManager {
     }
   }
 
+  /// The key bundle (MSC4268) of the decrypted [backedUpSessions] (session
+  /// ID to `BackedUpSessionData`) of this room. Sessions which may not be
+  /// shared are only listed as withheld.
+  Map<String, List<Map<String, Object?>>> buildRoomKeyBundle(
+    RoomId roomId,
+    Map<String, Map<String, Object?>> backedUpSessions,
+  ) {
+    final roomKeys = <Map<String, Object?>>[];
+    final withheld = <Map<String, Object?>>[];
+    for (final MapEntry(key: sessionId, value: session)
+        in backedUpSessions.entries) {
+      final senderKey = session.tryGet<String>('sender_key');
+      final sessionKey = session.tryGet<String>('session_key');
+      if (senderKey == null || sessionKey == null) continue;
+      final info = {
+        'algorithm': AlgorithmTypes.megolmV1AesSha2,
+        'room_id': roomId,
+        'sender_key': senderKey,
+        'session_id': sessionId,
+      };
+      if (SessionKey.isSharedHistory(session)) {
+        roomKeys.add({
+          ...info,
+          'sender_claimed_keys': {
+            // Our own sessions may lack it if our device keys were not loaded.
+            if (senderKey == encryption.identityKey)
+              'ed25519': encryption.fingerprintKey,
+            ...?session.tryGetMap<String, String>('sender_claimed_keys'),
+          },
+          'session_key': sessionKey,
+        });
+      } else {
+        withheld.add({
+          ...info,
+          'code': 'm.history_not_shared',
+          'reason': 'History not shared',
+        });
+      }
+    }
+    return {'room_keys': roomKeys, 'withheld': withheld};
+  }
+
+  /// Shares the keys of this room's history with the cross-signed devices of
+  /// [userId] in a key bundle (MSC4268). Only call this for invites the user
+  /// explicitly asked for.
+  Future<void> shareRoomKeyBundle(Room room, UserId userId) async {
+    if (!client.shareRoomKeyBundles) return;
+    await room.postLoad();
+    if (!room.sharedHistoryForRoomKeys) return;
+
+    // Receivers ignore bundles without cross-signed `sender_device_keys`.
+    await client.userDeviceKeysLoading;
+    final ownDevice =
+        client.userDeviceKeys[client.userID]?.deviceKeys[client.deviceID];
+    if (ownDevice == null ||
+        ownDevice.curve25519Key != encryption.identityKey ||
+        ownDevice.ed25519Key != encryption.fingerprintKey ||
+        !ownDevice.hasValidSignatureChain(verifiedByTheirMasterKey: true)) {
+      Logs().w('[KeyManager] Not sharing history: device is not cross-signed');
+      return;
+    }
+
+    await client.updateUserDeviceKeys(additionalUsers: {userId});
+    final devices = [
+      ...?client.userDeviceKeys[userId]?.deviceKeys.values.where(
+        (device) =>
+            device.hasValidSignatureChain(verifiedByTheirMasterKey: true),
+      ),
+    ];
+    if (devices.isEmpty) return;
+
+    // The bundle is built from the online key backup only, without storing
+    // the keys locally.
+    final decryption = await _getBackupDecryption();
+    if (decryption == null) {
+      Logs().w('[KeyManager] Not sharing history: no online key backup');
+      return;
+    }
+    // shortcut: uploads at most 50 pending keys, so very new keys may miss.
+    await uploadInboundGroupSessions();
+    final info = await getRoomKeysBackupInfo();
+    final backup = await client.getRoomKeysByRoomId(room.id, info.version);
+    final bundle = buildRoomKeyBundle(room.id, {
+      for (final MapEntry(key: sessionId, value: session)
+          in backup.sessions.entries)
+        sessionId: ?_decryptBackedUpSession(decryption, session),
+    });
+    if (bundle.values.every((sessions) => sessions.isEmpty)) return;
+
+    final file = await encryptFile(utf8.encode(json.encode(bundle)));
+    final uri = await client.uploadContent(
+      file.data,
+      filename: 'room_key_bundle',
+      contentType: 'application/octet-stream',
+    );
+    // The bundle contains our current session.
+    await clearOrUseOutboundGroupSession(room.id, wipe: true);
+    Logs().i('[KeyManager] Sharing room key bundle with', userId);
+    await client.sendToDeviceEncrypted(devices, EventTypes.RoomKeyBundle, {
+      'room_id': room.id,
+      'file': EncryptedFileInfo(
+        url: uri,
+        k: file.k,
+        iv: file.iv,
+        sha256: file.sha256,
+      ).toJson(),
+    });
+  }
+
+  static String _roomKeyBundlesCacheKey(RoomId roomId) =>
+      'room_key_bundles_$roomId';
+
+  /// Handles an incoming key bundle (MSC4268). It is imported right away if
+  /// we accepted an invite of its sender less than a day ago, otherwise it is
+  /// stored for [Room.join].
+  Future<void> handleRoomKeyBundle(ToDeviceEvent event) async {
+    if (!client.shareRoomKeyBundles) return;
+    final roomId = event.content.tryGet<String>('room_id');
+    // Only set for olm encrypted events with valid `sender_device_keys`.
+    final senderDeviceKeys = event.senderDeviceKeys;
+    if (roomId == null ||
+        senderDeviceKeys == null ||
+        EncryptedFileInfo.tryFromJson(
+              event.content.tryGetMap<String, Object?>('file') ?? {},
+            ) ==
+            null) {
+      Logs().w('[KeyManager] Ignoring invalid room key bundle');
+      return;
+    }
+    final room = client.getRoomById(RoomId(roomId));
+    if (room?.membership == Membership.join) {
+      final ownMember = room!.getState(EventTypes.RoomMember, client.userID!);
+      if (ownMember is! Event ||
+          ownMember.prevContent?.tryGet<String>('membership') !=
+              Membership.invite.name ||
+          // TODO: We rely on unspecced `prev_sender` and information here.
+          ownMember.unsigned?.tryGet<String>('prev_sender') != event.sender ||
+          DateTime.now().difference(ownMember.originServerTs) >
+              const Duration(days: 1)) {
+        return;
+      }
+      runInRoot(() => importRoomKeyBundle(event));
+      return;
+    }
+    final cacheKey = _roomKeyBundlesCacheKey(RoomId(roomId));
+    final cached = await client.database.getCustomCacheObject(cacheKey);
+    Logs().i('Store room key bundle from ${event.senderId} for later...');
+    await client.database.cacheCustomObject(cacheKey, {
+      ...?cached?.content,
+      event.sender: {
+        'content': event.content,
+        'sender_device_keys': senderDeviceKeys.toJson(),
+      },
+    });
+  }
+
+  /// Loads the stored key bundle of the user who invited us to [room]. Call
+  /// this before joining, as the join in the sync deletes it.
+  Future<ToDeviceEvent?> loadRoomKeyBundle(Room room) async {
+    final inviter = room.getState(EventTypes.RoomMember, client.userID!);
+    if (!client.shareRoomKeyBundles || inviter == null) return null;
+    final cached = await client.database.getCustomCacheObject(
+      _roomKeyBundlesCacheKey(room.id),
+    );
+    final stored = cached?.content.tryGetMap<String, Object?>(inviter.senderId);
+    final deviceKeys = stored?.tryGetMap<String, Object?>('sender_device_keys');
+    final content = stored?.tryGetMap<String, Object?>('content');
+    if (deviceKeys == null || content == null) return null;
+    return ToDeviceEvent(
+      sender: inviter.senderId,
+      type: EventTypes.RoomKeyBundle,
+      content: content,
+      senderDeviceKeys: DeviceKeys.fromJson(deviceKeys, client),
+    );
+  }
+
+  Future<void> clearRoomKeyBundles(RoomId roomId) async {
+    final cacheKey = _roomKeyBundlesCacheKey(roomId);
+    if (await client.database.getCustomCacheObject(cacheKey) == null) return;
+    await client.database.cacheCustomObject(cacheKey, {});
+  }
+
+  /// Downloads and imports the keys of a key bundle (MSC4268) whose sender
+  /// was already checked to be the inviter.
+  Future<void> importRoomKeyBundle(ToDeviceEvent event) async {
+    final roomId = RoomId(event.content.tryGet<String>('room_id') ?? '');
+    final senderKeys = event.senderDeviceKeys;
+    if (senderKeys == null) return;
+
+    await client.updateUserDeviceKeys(additionalUsers: {event.sender});
+    final device =
+        client.userDeviceKeys[event.sender]?.deviceKeys[senderKeys.deviceId];
+    if (device == null ||
+        device.ed25519Key != senderKeys.ed25519Key ||
+        !device.hasValidSignatureChain(verifiedByTheirMasterKey: true)) {
+      Logs().w('[KeyManager] Ignoring room key bundle of unverified device');
+      return;
+    }
+
+    final file = EncryptedFileInfo.tryFromJson(
+      event.content.tryGetMap<String, Object?>('file') ?? {},
+    );
+    if (file == null) return;
+    final downloadUri = await file.url.getDownloadUri(
+      client,
+      skipScanner: true,
+    );
+    final response = await client.httpClient.get(
+      downloadUri,
+      headers: {'authorization': 'Bearer ${client.accessToken}'},
+    );
+    if (response.statusCode >= 400) {
+      client.unexpectedResponse(response, response.bodyBytes);
+    }
+    final decrypted = await client.nativeImplementations.decryptFile(
+      EncryptedFile(
+        data: response.bodyBytes,
+        k: file.k,
+        iv: file.iv,
+        sha256: file.sha256,
+      ),
+    );
+    if (decrypted == null) {
+      Logs().w('[KeyManager] Unable to decrypt room key bundle');
+      return;
+    }
+    final bundle = json.decode(utf8.decode(decrypted)) as Map<String, Object?>;
+
+    final roomKeys = bundle.tryGetList<Map<String, Object?>>('room_keys');
+    for (final key in roomKeys ?? <Map<String, Object?>>[]) {
+      final sessionId = key.tryGet<String>('session_id');
+      final senderKey = key.tryGet<String>('sender_key');
+      if (key['room_id'] != roomId ||
+          key['algorithm'] != AlgorithmTypes.megolmV1AesSha2 ||
+          sessionId == null ||
+          senderKey == null) {
+        continue;
+      }
+      await setInboundGroupSession(
+        roomId,
+        sessionId,
+        senderKey,
+        {
+          ...key,
+          'shared_history': true,
+          Event.roomKeyForwarderField: {
+            'user_id': event.sender,
+            'device_id': device.deviceId,
+          },
+        },
+        forwarded: true,
+        senderClaimedKeys:
+            key.tryGetMap<String, String>('sender_claimed_keys') ??
+            <String, String>{},
+      );
+    }
+    Logs().i('[KeyManager] Imported room key bundle of', event.sender);
+  }
+
   StreamSubscription<SyncUpdate>? _uploadKeysOnSync;
 
   void dispose() {
@@ -1291,6 +1560,7 @@ class RoomKeyRequest extends ToDeviceEvent {
     final message = session!.content.copy();
     // Not trustworthy in forwarded keys, see MSC4268
     message
+      ..remove(Event.roomKeyForwarderField)
       ..remove('shared_history')
       ..remove('m.shared_history')
       ..remove('org.matrix.msc3061.shared_history');
