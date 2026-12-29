@@ -1,26 +1,23 @@
-import '../model/auth/authentication_data.dart';
-import '../model/auth/authentication_types.dart';
-import '../model/auth/authentication_identifier.dart';
-import '../model/matrix_keys.dart';
-import '../model/sync_update.dart';
-import '../model/matrix_event.dart';
-import '../model/children_state.dart';
-import '../model/device_id.dart';
-import '../model/event_id.dart';
-import '../model/room_alias.dart';
-import '../model/room_id.dart';
-import '../model/user_id.dart';
-
-// ignore_for_file: provide_deprecation_message
-
-import 'model.dart';
-import 'fixed_model.dart';
-import 'internal.dart';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart';
 
-import 'dart:convert';
-import 'dart:typed_data';
+import '../model/auth/authentication_data.dart';
+import '../model/auth/authentication_identifier.dart';
+import '../model/device_id.dart';
+import '../model/event_id.dart';
+import '../model/matrix_event.dart';
+import '../model/matrix_keys.dart';
+import '../model/room_alias.dart';
+import '../model/room_id.dart';
+import '../model/sync_update.dart';
+import '../model/user_id.dart';
+import 'fixed_model.dart';
+import 'internal.dart';
+// ignore_for_file: provide_deprecation_message
+
+import 'model.dart';
 
 class Api {
   Client httpClient;
@@ -59,7 +56,9 @@ class Api {
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return DiscoveryInformation.fromJson(json as Map<String, Object?>);
@@ -85,7 +84,9 @@ class Api {
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return PublicKeys.fromJson(json['public_keys'] as Map<String, Object?>);
@@ -108,7 +109,9 @@ class Api {
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetWellknownSupportResponse.fromJson(json as Map<String, Object?>);
@@ -133,7 +136,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['locked'] as bool;
@@ -164,7 +169,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode({'locked': locked}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['locked'] as bool;
@@ -189,7 +196,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['suspended'] as bool;
@@ -220,7 +229,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode({'suspended': suspended}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['suspended'] as bool;
@@ -259,11 +270,13 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode({if (transactionId != null) 'transaction_id': transactionId}),
+      jsonEncode({'transaction_id': ?transactionId}),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['duration_ms'] as int;
@@ -293,7 +306,9 @@ class Api {
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetAuthMetadataResponse.fromJson(json as Map<String, Object?>);
@@ -311,7 +326,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetDelayedEventResponse.fromJson(json as Map<String, Object?>);
@@ -330,7 +347,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -350,7 +369,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -377,7 +398,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -421,12 +444,12 @@ class Api {
     final request = Request('POST', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(
-      jsonEncode({if (auth != null) 'auth': auth.toJson()}),
-    );
+    request.bodyBytes = utf8.encode(jsonEncode({'auth': ?auth?.toJson()}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GenerateLoginTokenResponse.fromJson(json as Map<String, Object?>);
@@ -450,7 +473,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return MediaConfig.fromJson(json as Map<String, Object?>);
@@ -486,15 +511,15 @@ class Api {
     final requestUri = Uri(
       path:
           '_matrix/client/v1/media/download/${Uri.encodeComponent(serverName)}/${Uri.encodeComponent(mediaId)}',
-      queryParameters: {
-        if (timeoutMs != null) 'timeout_ms': timeoutMs.toString(),
-      },
+      queryParameters: {'timeout_ms': ?timeoutMs?.toString()},
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     return FileResponse(
       contentType: response.headers['content-type'],
       data: responseBody,
@@ -538,15 +563,15 @@ class Api {
     final requestUri = Uri(
       path:
           '_matrix/client/v1/media/download/${Uri.encodeComponent(serverName)}/${Uri.encodeComponent(mediaId)}/${Uri.encodeComponent(fileName)}',
-      queryParameters: {
-        if (timeoutMs != null) 'timeout_ms': timeoutMs.toString(),
-      },
+      queryParameters: {'timeout_ms': ?timeoutMs?.toString()},
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     return FileResponse(
       contentType: response.headers['content-type'],
       data: responseBody,
@@ -575,16 +600,15 @@ class Api {
   Future<PreviewForUrl> getUrlPreviewAuthed(Uri url, {int? ts}) async {
     final requestUri = Uri(
       path: '_matrix/client/v1/media/preview_url',
-      queryParameters: {
-        'url': url.toString(),
-        if (ts != null) 'ts': ts.toString(),
-      },
+      queryParameters: {'url': url.toString(), 'ts': ?ts?.toString()},
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return PreviewForUrl.fromJson(json as Map<String, Object?>);
@@ -655,16 +679,18 @@ class Api {
       queryParameters: {
         'width': width.toString(),
         'height': height.toString(),
-        if (method != null) 'method': method.name,
-        if (timeoutMs != null) 'timeout_ms': timeoutMs.toString(),
-        if (animated != null) 'animated': animated.toString(),
+        'method': ?method?.name,
+        'timeout_ms': ?timeoutMs?.toString(),
+        'animated': ?animated?.toString(),
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     return FileResponse(
       contentType: response.headers['content-type'],
       data: responseBody,
@@ -686,13 +712,15 @@ class Api {
   }) async {
     final requestUri = Uri(
       path: '_matrix/client/v1/mutual_rooms',
-      queryParameters: {'user_id': userId, if (from != null) 'from': from},
+      queryParameters: {'user_id': userId, 'from': ?from},
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetMutualRoomsResponse.fromJson(json as Map<String, Object?>);
@@ -719,7 +747,9 @@ class Api {
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['valid'] as bool;
@@ -753,14 +783,17 @@ class Api {
     final requestUri = Uri(
       path:
           '_matrix/client/v1/room_summary/${Uri.encodeComponent(roomIdOrAlias)}',
-      queryParameters: {if (via != null) "via": via},
+      queryParameters: {'via': ?via},
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
-    if (bearerToken != null)
+    if (bearerToken != null) {
       request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    }
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetRoomSummaryResponse$3.fromJson(json as Map<String, Object?>);
@@ -803,17 +836,19 @@ class Api {
     final requestUri = Uri(
       path: '_matrix/client/v1/rooms/${Uri.encodeComponent(roomId)}/hierarchy',
       queryParameters: {
-        if (suggestedOnly != null) 'suggested_only': suggestedOnly.toString(),
-        if (limit != null) 'limit': limit.toString(),
-        if (maxDepth != null) 'max_depth': maxDepth.toString(),
-        if (from != null) 'from': from,
+        'suggested_only': ?suggestedOnly?.toString(),
+        'limit': ?limit?.toString(),
+        'max_depth': ?maxDepth?.toString(),
+        'from': ?from,
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetSpaceHierarchyResponse.fromJson(json as Map<String, Object?>);
@@ -882,18 +917,20 @@ class Api {
       path:
           '_matrix/client/v1/rooms/${Uri.encodeComponent(roomId)}/relations/${Uri.encodeComponent(eventId)}',
       queryParameters: {
-        if (from != null) 'from': from,
-        if (to != null) 'to': to,
-        if (limit != null) 'limit': limit.toString(),
-        if (dir != null) 'dir': dir.name,
-        if (recurse != null) 'recurse': recurse.toString(),
+        'from': ?from,
+        'to': ?to,
+        'limit': ?limit?.toString(),
+        'dir': ?dir?.name,
+        'recurse': ?recurse?.toString(),
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetRelatingEventsResponse.fromJson(json as Map<String, Object?>);
@@ -966,18 +1003,20 @@ class Api {
       path:
           '_matrix/client/v1/rooms/${Uri.encodeComponent(roomId)}/relations/${Uri.encodeComponent(eventId)}/${Uri.encodeComponent(relType)}',
       queryParameters: {
-        if (from != null) 'from': from,
-        if (to != null) 'to': to,
-        if (limit != null) 'limit': limit.toString(),
-        if (dir != null) 'dir': dir.name,
-        if (recurse != null) 'recurse': recurse.toString(),
+        'from': ?from,
+        'to': ?to,
+        'limit': ?limit?.toString(),
+        'dir': ?dir?.name,
+        'recurse': ?recurse?.toString(),
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetRelatingEventsWithRelTypeResponse.fromJson(
@@ -1059,18 +1098,20 @@ class Api {
       path:
           '_matrix/client/v1/rooms/${Uri.encodeComponent(roomId)}/relations/${Uri.encodeComponent(eventId)}/${Uri.encodeComponent(relType)}/${Uri.encodeComponent(eventType)}',
       queryParameters: {
-        if (from != null) 'from': from,
-        if (to != null) 'to': to,
-        if (limit != null) 'limit': limit.toString(),
-        if (dir != null) 'dir': dir.name,
-        if (recurse != null) 'recurse': recurse.toString(),
+        'from': ?from,
+        'to': ?to,
+        'limit': ?limit?.toString(),
+        'dir': ?dir?.name,
+        'recurse': ?recurse?.toString(),
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetRelatingEventsWithRelTypeAndEventTypeResponse.fromJson(
@@ -1106,16 +1147,18 @@ class Api {
     final requestUri = Uri(
       path: '_matrix/client/v1/rooms/${Uri.encodeComponent(roomId)}/threads',
       queryParameters: {
-        if (include != null) 'include': include.name,
-        if (limit != null) 'limit': limit.toString(),
-        if (from != null) 'from': from,
+        'include': ?include?.name,
+        'limit': ?limit?.toString(),
+        'from': ?from,
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetThreadRootsResponse.fromJson(json as Map<String, Object?>);
@@ -1165,7 +1208,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetEventByTimestampResponse.fromJson(json as Map<String, Object?>);
@@ -1183,7 +1228,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return (json['transports'] as List)
@@ -1208,7 +1255,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ((v) => v != null
@@ -1261,7 +1310,9 @@ class Api {
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ((v) =>
@@ -1302,14 +1353,16 @@ class Api {
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (auth != null) 'auth': auth.toJson(),
+        'auth': ?auth?.toJson(),
         'client_secret': clientSecret,
         'sid': sid,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -1350,7 +1403,9 @@ class Api {
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -1395,13 +1450,15 @@ class Api {
     request.bodyBytes = utf8.encode(
       jsonEncode({
         'address': address,
-        if (idServer != null) 'id_server': idServer,
+        'id_server': ?idServer,
         'medium': medium.name,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return IdServerUnbindResult.values.fromString(
@@ -1468,15 +1525,17 @@ class Api {
       jsonEncode({
         'client_secret': clientSecret,
         'email': email,
-        if (nextLink != null) 'next_link': nextLink.toString(),
+        'next_link': ?nextLink?.toString(),
         'send_attempt': sendAttempt,
-        if (idAccessToken != null) 'id_access_token': idAccessToken,
-        if (idServer != null) 'id_server': idServer,
+        'id_access_token': ?idAccessToken,
+        'id_server': ?idServer,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RequestTokenResponse.fromJson(json as Map<String, Object?>);
@@ -1544,16 +1603,18 @@ class Api {
       jsonEncode({
         'client_secret': clientSecret,
         'country': country,
-        if (nextLink != null) 'next_link': nextLink.toString(),
+        'next_link': ?nextLink?.toString(),
         'phone_number': phoneNumber,
         'send_attempt': sendAttempt,
-        if (idAccessToken != null) 'id_access_token': idAccessToken,
-        if (idServer != null) 'id_server': idServer,
+        'id_access_token': ?idAccessToken,
+        'id_server': ?idServer,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RequestTokenResponse.fromJson(json as Map<String, Object?>);
@@ -1593,13 +1654,15 @@ class Api {
     request.bodyBytes = utf8.encode(
       jsonEncode({
         'address': address,
-        if (idServer != null) 'id_server': idServer,
+        'id_server': ?idServer,
         'medium': medium.name,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return IdServerUnbindResult.values.fromString(
@@ -1676,19 +1739,22 @@ class Api {
   }) async {
     final requestUri = Uri(path: '_matrix/client/v3/account/deactivate');
     final request = Request('POST', baseUri!.resolveUri(requestUri));
-    if (bearerToken != null)
+    if (bearerToken != null) {
       request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    }
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (auth != null) 'auth': auth.toJson(),
-        if (erase != null) 'erase': erase,
-        if (idServer != null) 'id_server': idServer,
+        'auth': ?auth?.toJson(),
+        'erase': ?erase,
+        'id_server': ?idServer,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return IdServerUnbindResult.values.fromString(
@@ -1730,19 +1796,22 @@ class Api {
   }) async {
     final requestUri = Uri(path: '_matrix/client/v3/account/password');
     final request = Request('POST', baseUri!.resolveUri(requestUri));
-    if (bearerToken != null)
+    if (bearerToken != null) {
       request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    }
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (auth != null) 'auth': auth.toJson(),
-        if (logoutDevices != null) 'logout_devices': logoutDevices,
+        'auth': ?auth?.toJson(),
+        'logout_devices': ?logoutDevices,
         'new_password': newPassword,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -1814,15 +1883,17 @@ class Api {
       jsonEncode({
         'client_secret': clientSecret,
         'email': email,
-        if (nextLink != null) 'next_link': nextLink.toString(),
+        'next_link': ?nextLink?.toString(),
         'send_attempt': sendAttempt,
-        if (idAccessToken != null) 'id_access_token': idAccessToken,
-        if (idServer != null) 'id_server': idServer,
+        'id_access_token': ?idAccessToken,
+        'id_server': ?idServer,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RequestTokenResponse.fromJson(json as Map<String, Object?>);
@@ -1897,16 +1968,18 @@ class Api {
       jsonEncode({
         'client_secret': clientSecret,
         'country': country,
-        if (nextLink != null) 'next_link': nextLink.toString(),
+        'next_link': ?nextLink?.toString(),
         'phone_number': phoneNumber,
         'send_attempt': sendAttempt,
-        if (idAccessToken != null) 'id_access_token': idAccessToken,
-        if (idServer != null) 'id_server': idServer,
+        'id_access_token': ?idAccessToken,
+        'id_server': ?idServer,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RequestTokenResponse.fromJson(json as Map<String, Object?>);
@@ -1926,7 +1999,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return TokenOwnerInfo.fromJson(json as Map<String, Object?>);
@@ -1947,7 +2022,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return WhoIsInfo.fromJson(json as Map<String, Object?>);
@@ -1965,7 +2042,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return Capabilities.fromJson(json['capabilities'] as Map<String, Object?>);
@@ -2123,26 +2202,25 @@ class Api {
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (creationContent != null) 'creation_content': creationContent,
-        if (initialState != null)
-          'initial_state': initialState.map((v) => v.toJson()).toList(),
-        if (invite != null) 'invite': invite.map((v) => v).toList(),
-        if (invite3pid != null)
-          'invite_3pid': invite3pid.map((v) => v.toJson()).toList(),
-        if (isDirect != null) 'is_direct': isDirect,
-        if (name != null) 'name': name,
-        if (powerLevelContentOverride != null)
-          'power_level_content_override': powerLevelContentOverride,
-        if (preset != null) 'preset': preset.name,
-        if (roomAliasName != null) 'room_alias_name': roomAliasName,
-        if (roomVersion != null) 'room_version': roomVersion,
-        if (topic != null) 'topic': topic,
-        if (visibility != null) 'visibility': visibility.name,
+        'creation_content': ?creationContent,
+        'initial_state': ?initialState?.map((v) => v.toJson()).toList(),
+        'invite': ?invite,
+        'invite_3pid': ?invite3pid?.map((v) => v.toJson()).toList(),
+        'is_direct': ?isDirect,
+        'name': ?name,
+        'power_level_content_override': ?powerLevelContentOverride,
+        'preset': ?preset?.name,
+        'room_alias_name': ?roomAliasName,
+        'room_version': ?roomVersion,
+        'topic': ?topic,
+        'visibility': ?visibility?.name,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['room_id'] as RoomId;
@@ -2178,14 +2256,13 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode({
-        if (auth != null) 'auth': auth.toJson(),
-        'devices': devices.map((v) => v).toList(),
-      }),
+      jsonEncode({'auth': ?auth?.toJson(), 'devices': devices}),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -2201,7 +2278,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ((v) => v != null
@@ -2242,12 +2321,12 @@ class Api {
     final request = Request('DELETE', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(
-      jsonEncode({if (auth != null) 'auth': auth.toJson()}),
-    );
+    request.bodyBytes = utf8.encode(jsonEncode({'auth': ?auth?.toJson()}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -2264,7 +2343,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return Device.fromJson(json as Map<String, Object?>);
@@ -2293,12 +2374,12 @@ class Api {
     final request = Request('PUT', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(
-      jsonEncode({if (displayName != null) 'display_name': displayName}),
-    );
+    request.bodyBytes = utf8.encode(jsonEncode({'display_name': ?displayName}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -2340,7 +2421,9 @@ class Api {
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json as Map<String, Object?>;
@@ -2361,7 +2444,9 @@ class Api {
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ((v) => v != null
@@ -2391,11 +2476,13 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode({if (visibility != null) 'visibility': visibility.name}),
+      jsonEncode({'visibility': ?visibility?.name}),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -2425,7 +2512,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -2448,7 +2537,9 @@ class Api {
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetRoomIdByAliasResponse.fromJson(json as Map<String, Object?>);
@@ -2472,7 +2563,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode({'room_id': roomId}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -2494,16 +2587,15 @@ class Api {
   Future<GetEventsResponse> getEvents({String? from, int? timeout}) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/events',
-      queryParameters: {
-        if (from != null) 'from': from,
-        if (timeout != null) 'timeout': timeout.toString(),
-      },
+      queryParameters: {'from': ?from, 'timeout': ?timeout?.toString()},
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetEventsResponse.fromJson(json as Map<String, Object?>);
@@ -2534,8 +2626,8 @@ class Api {
     final requestUri = Uri(
       path: '_matrix/client/v3/events',
       queryParameters: {
-        if (from != null) 'from': from,
-        if (timeout != null) 'timeout': timeout.toString(),
+        'from': ?from,
+        'timeout': ?timeout?.toString(),
         'room_id': roomId,
       },
     );
@@ -2543,7 +2635,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return PeekEventsResponse.fromJson(json as Map<String, Object?>);
@@ -2567,7 +2661,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return MatrixEvent.fromJson(json as Map<String, Object?>);
@@ -2606,21 +2702,22 @@ class Api {
   }) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/join/${Uri.encodeComponent(roomIdOrAlias)}',
-      queryParameters: {if (via != null) "via": via},
+      queryParameters: {'via': ?via},
     );
     final request = Request('POST', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (reason != null) 'reason': reason,
-        if (thirdPartySigned != null)
-          'third_party_signed': thirdPartySigned.toJson(),
+        'reason': ?reason,
+        'third_party_signed': ?thirdPartySigned?.toJson(),
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['room_id'] as RoomId;
@@ -2636,7 +2733,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return (json['joined_rooms'] as List).map((v) => v as RoomId).toList();
@@ -2671,7 +2770,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetKeysChangesResponse.fromJson(json as Map<String, Object?>);
@@ -2707,16 +2808,13 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode({
-        'one_time_keys': oneTimeKeys.map(
-          (k, v) => MapEntry(k, v.map((k, v) => MapEntry(k, v))),
-        ),
-        if (timeout != null) 'timeout': timeout,
-      }),
+      jsonEncode({'one_time_keys': oneTimeKeys, 'timeout': ?timeout}),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ClaimKeysResponse.fromJson(json as Map<String, Object?>);
@@ -2775,15 +2873,17 @@ class Api {
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (auth != null) 'auth': auth.toJson(),
-        if (masterKey != null) 'master_key': masterKey.toJson(),
-        if (selfSigningKey != null) 'self_signing_key': selfSigningKey.toJson(),
-        if (userSigningKey != null) 'user_signing_key': userSigningKey.toJson(),
+        'auth': ?auth?.toJson(),
+        'master_key': ?masterKey?.toJson(),
+        'self_signing_key': ?selfSigningKey?.toJson(),
+        'user_signing_key': ?userSigningKey?.toJson(),
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -2806,16 +2906,13 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode({
-        'device_keys': deviceKeys.map(
-          (k, v) => MapEntry(k, v.map((v) => v).toList()),
-        ),
-        if (timeout != null) 'timeout': timeout,
-      }),
+      jsonEncode({'device_keys': deviceKeys, 'timeout': ?timeout}),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return QueryKeysResponse.fromJson(json as Map<String, Object?>);
@@ -2842,14 +2939,12 @@ class Api {
     final request = Request('POST', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(
-      jsonEncode(
-        body.map((k, v) => MapEntry(k, v.map((k, v) => MapEntry(k, v)))),
-      ),
-    );
+    request.bodyBytes = utf8.encode(jsonEncode(body));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ((v) => v != null
@@ -2906,14 +3001,16 @@ class Api {
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (deviceKeys != null) 'device_keys': deviceKeys.toJson(),
-        if (fallbackKeys != null) 'fallback_keys': fallbackKeys,
-        if (oneTimeKeys != null) 'one_time_keys': oneTimeKeys,
+        'device_keys': ?deviceKeys?.toJson(),
+        'fallback_keys': ?fallbackKeys,
+        'one_time_keys': ?oneTimeKeys,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return (json['one_time_key_counts'] as Map<String, Object?>).map(
@@ -2954,17 +3051,17 @@ class Api {
   }) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/knock/${Uri.encodeComponent(roomIdOrAlias)}',
-      queryParameters: {if (via != null) "via": via},
+      queryParameters: {'via': ?via},
     );
     final request = Request('POST', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(
-      jsonEncode({if (reason != null) 'reason': reason}),
-    );
+    request.bodyBytes = utf8.encode(jsonEncode({'reason': ?reason}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['room_id'] as RoomId;
@@ -2980,7 +3077,9 @@ class Api {
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ((v) => v != null
@@ -3048,22 +3147,23 @@ class Api {
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (address != null) 'address': address,
-        if (deviceId != null) 'device_id': deviceId,
-        if (identifier != null) 'identifier': identifier.toJson(),
-        if (initialDeviceDisplayName != null)
-          'initial_device_display_name': initialDeviceDisplayName,
-        if (medium != null) 'medium': medium,
-        if (password != null) 'password': password,
-        if (refreshToken != null) 'refresh_token': refreshToken,
-        if (token != null) 'token': token,
+        'address': ?address,
+        'device_id': ?deviceId,
+        'identifier': ?identifier?.toJson(),
+        'initial_device_display_name': ?initialDeviceDisplayName,
+        'medium': ?medium,
+        'password': ?password,
+        'refresh_token': ?refreshToken,
+        'token': ?token,
         'type': type,
-        if (user != null) 'user': user,
+        'user': ?user,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return LoginResponse.fromJson(json as Map<String, Object?>);
@@ -3078,7 +3178,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -3101,7 +3203,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -3126,16 +3230,18 @@ class Api {
     final requestUri = Uri(
       path: '_matrix/client/v3/notifications',
       queryParameters: {
-        if (from != null) 'from': from,
-        if (limit != null) 'limit': limit.toString(),
-        if (only != null) 'only': only,
+        'from': ?from,
+        'limit': ?limit?.toString(),
+        'only': ?only,
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetNotificationsResponse.fromJson(json as Map<String, Object?>);
@@ -3152,7 +3258,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetPresenceResponse.fromJson(json as Map<String, Object?>);
@@ -3180,14 +3288,13 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode({
-        'presence': presence.name,
-        if (statusMsg != null) 'status_msg': statusMsg,
-      }),
+      jsonEncode({'presence': presence.name, 'status_msg': ?statusMsg}),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -3201,11 +3308,14 @@ class Api {
       path: '_matrix/client/v3/profile/${Uri.encodeComponent(userId)}',
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
-    if (bearerToken != null)
+    if (bearerToken != null) {
       request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    }
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ProfileInformation.fromJson(json as Map<String, Object?>);
@@ -3228,7 +3338,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json as Map<String, Object?>;
@@ -3248,11 +3360,14 @@ class Api {
           '_matrix/client/v3/profile/${Uri.encodeComponent(userId)}/${Uri.encodeComponent(keyName)}',
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
-    if (bearerToken != null)
+    if (bearerToken != null) {
       request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    }
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json as Map<String, Object?>;
@@ -3291,7 +3406,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode(body));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json as Map<String, Object?>;
@@ -3323,15 +3440,17 @@ class Api {
     final requestUri = Uri(
       path: '_matrix/client/v3/publicRooms',
       queryParameters: {
-        if (limit != null) 'limit': limit.toString(),
-        if (since != null) 'since': since,
-        if (server != null) 'server': server,
+        'limit': ?limit?.toString(),
+        'since': ?since,
+        'server': ?server,
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetPublicRoomsResponse.fromJson(json as Map<String, Object?>);
@@ -3376,25 +3495,25 @@ class Api {
   }) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/publicRooms',
-      queryParameters: {if (server != null) 'server': server},
+      queryParameters: {'server': ?server},
     );
     final request = Request('POST', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (filter != null) 'filter': filter.toJson(),
-        if (includeAllNetworks != null)
-          'include_all_networks': includeAllNetworks,
-        if (limit != null) 'limit': limit,
-        if (since != null) 'since': since,
-        if (thirdPartyInstanceId != null)
-          'third_party_instance_id': thirdPartyInstanceId,
+        'filter': ?filter?.toJson(),
+        'include_all_networks': ?includeAllNetworks,
+        'limit': ?limit,
+        'since': ?since,
+        'third_party_instance_id': ?thirdPartyInstanceId,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return QueryPublicRoomsResponse.fromJson(json as Map<String, Object?>);
@@ -3410,7 +3529,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ((v) => v != null
@@ -3431,7 +3552,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return PushRuleSet.fromJson(json['global'] as Map<String, Object?>);
@@ -3444,7 +3567,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetPushRulesGlobalResponse.fromJson(json as Map<String, Object?>);
@@ -3466,7 +3591,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -3488,7 +3615,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return PushRule.fromJson(json as Map<String, Object?>);
@@ -3546,25 +3675,23 @@ class Api {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/pushrules/global/${Uri.encodeComponent(kind.name)}/${Uri.encodeComponent(ruleId)}',
-      queryParameters: {
-        if (before != null) 'before': before,
-        if (after != null) 'after': after,
-      },
+      queryParameters: {'before': ?before, 'after': ?after},
     );
     final request = Request('PUT', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        'actions': actions.map((v) => v).toList(),
-        if (conditions != null)
-          'conditions': conditions.map((v) => v.toJson()).toList(),
-        if (pattern != null) 'pattern': pattern,
+        'actions': actions,
+        'conditions': ?conditions?.map((v) => v.toJson()).toList(),
+        'pattern': ?pattern,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -3592,10 +3719,12 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
-    return (json['actions'] as List).map((v) => v as Object?).toList();
+    return json['actions'] as List<Object?>;
   }
 
   /// This endpoint allows clients to change the actions of a push rule.
@@ -3620,12 +3749,12 @@ class Api {
     final request = Request('PUT', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(
-      jsonEncode({'actions': actions.map((v) => v).toList()}),
-    );
+    request.bodyBytes = utf8.encode(jsonEncode({'actions': actions}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -3650,7 +3779,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['enabled'] as bool;
@@ -3680,7 +3811,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode({'enabled': enabled}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -3714,7 +3847,9 @@ class Api {
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RefreshResponse.fromJson(json as Map<String, Object?>);
@@ -3818,25 +3953,26 @@ class Api {
   }) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/register',
-      queryParameters: {if (kind != null) 'kind': kind.name},
+      queryParameters: {'kind': ?kind?.name},
     );
     final request = Request('POST', baseUri!.resolveUri(requestUri));
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (auth != null) 'auth': auth.toJson(),
-        if (deviceId != null) 'device_id': deviceId,
-        if (inhibitLogin != null) 'inhibit_login': inhibitLogin,
-        if (initialDeviceDisplayName != null)
-          'initial_device_display_name': initialDeviceDisplayName,
-        if (password != null) 'password': password,
-        if (refreshToken != null) 'refresh_token': refreshToken,
-        if (username != null) 'username': username,
+        'auth': ?auth?.toJson(),
+        'device_id': ?deviceId,
+        'inhibit_login': ?inhibitLogin,
+        'initial_device_display_name': ?initialDeviceDisplayName,
+        'password': ?password,
+        'refresh_token': ?refreshToken,
+        'username': ?username,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RegisterResponse.fromJson(json as Map<String, Object?>);
@@ -3868,7 +4004,9 @@ class Api {
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ((v) => v != null ? v as bool : null)(json['available']);
@@ -3929,15 +4067,17 @@ class Api {
       jsonEncode({
         'client_secret': clientSecret,
         'email': email,
-        if (nextLink != null) 'next_link': nextLink.toString(),
+        'next_link': ?nextLink?.toString(),
         'send_attempt': sendAttempt,
-        if (idAccessToken != null) 'id_access_token': idAccessToken,
-        if (idServer != null) 'id_server': idServer,
+        'id_access_token': ?idAccessToken,
+        'id_server': ?idServer,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RequestTokenResponse.fromJson(json as Map<String, Object?>);
@@ -4001,16 +4141,18 @@ class Api {
       jsonEncode({
         'client_secret': clientSecret,
         'country': country,
-        if (nextLink != null) 'next_link': nextLink.toString(),
+        'next_link': ?nextLink?.toString(),
         'phone_number': phoneNumber,
         'send_attempt': sendAttempt,
-        if (idAccessToken != null) 'id_access_token': idAccessToken,
-        if (idServer != null) 'id_server': idServer,
+        'id_access_token': ?idAccessToken,
+        'id_server': ?idServer,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RequestTokenResponse.fromJson(json as Map<String, Object?>);
@@ -4028,7 +4170,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RoomKeysUpdateResponse.fromJson(json as Map<String, Object?>);
@@ -4046,7 +4190,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RoomKeys.fromJson(json as Map<String, Object?>);
@@ -4071,7 +4217,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode(body.toJson()));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RoomKeysUpdateResponse.fromJson(json as Map<String, Object?>);
@@ -4094,7 +4242,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RoomKeysUpdateResponse.fromJson(json as Map<String, Object?>);
@@ -4117,7 +4267,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RoomKeyBackup.fromJson(json as Map<String, Object?>);
@@ -4145,7 +4297,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode(body.toJson()));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RoomKeysUpdateResponse.fromJson(json as Map<String, Object?>);
@@ -4172,7 +4326,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RoomKeysUpdateResponse.fromJson(json as Map<String, Object?>);
@@ -4199,7 +4355,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return KeyBackupData.fromJson(json as Map<String, Object?>);
@@ -4231,7 +4389,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode(body.toJson()));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return RoomKeysUpdateResponse.fromJson(json as Map<String, Object?>);
@@ -4244,7 +4404,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetRoomKeysVersionCurrentResponse.fromJson(
@@ -4275,7 +4437,9 @@ class Api {
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['version'] as String;
@@ -4297,7 +4461,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -4318,7 +4484,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetRoomKeysVersionResponse.fromJson(json as Map<String, Object?>);
@@ -4354,7 +4522,9 @@ class Api {
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json as Map<String, Object?>;
@@ -4389,7 +4559,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return (json['aliases'] as List).map((v) => v as RoomAlias).toList();
@@ -4417,11 +4589,13 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode({if (reason != null) 'reason': reason, 'user_id': userId}),
+      jsonEncode({'reason': ?reason, 'user_id': userId}),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -4459,16 +4633,15 @@ class Api {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/context/${Uri.encodeComponent(eventId)}',
-      queryParameters: {
-        if (limit != null) 'limit': limit.toString(),
-        if (filter != null) 'filter': filter,
-      },
+      queryParameters: {'limit': ?limit?.toString(), 'filter': ?filter},
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return EventContext.fromJson(json as Map<String, Object?>);
@@ -4546,13 +4719,15 @@ class Api {
       jsonEncode({
         'content': content,
         'delay_ms': delayMs,
-        if (stateKey != null) 'state_key': stateKey,
-        if (stickyDurationMs != null) 'sticky_duration_ms': stickyDurationMs,
+        'state_key': ?stateKey,
+        'sticky_duration_ms': ?stickyDurationMs,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['delay_id'] as String;
@@ -4573,7 +4748,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return MatrixEvent.fromJson(json as Map<String, Object?>);
@@ -4598,7 +4775,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -4655,7 +4834,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode(body.toJson()));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -4694,11 +4875,13 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode({if (reason != null) 'reason': reason, 'user_id': userId}),
+      jsonEncode({'reason': ?reason, 'user_id': userId}),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -4740,14 +4923,15 @@ class Api {
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (reason != null) 'reason': reason,
-        if (thirdPartySigned != null)
-          'third_party_signed': thirdPartySigned.toJson(),
+        'reason': ?reason,
+        'third_party_signed': ?thirdPartySigned?.toJson(),
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['room_id'] as RoomId;
@@ -4768,7 +4952,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ((v) => v != null
@@ -4802,11 +4988,13 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode({if (reason != null) 'reason': reason, 'user_id': userId}),
+      jsonEncode({'reason': ?reason, 'user_id': userId}),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -4842,12 +5030,12 @@ class Api {
     final request = Request('POST', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(
-      jsonEncode({if (reason != null) 'reason': reason}),
-    );
+    request.bodyBytes = utf8.encode(jsonEncode({'reason': ?reason}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -4881,16 +5069,18 @@ class Api {
     final requestUri = Uri(
       path: '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/members',
       queryParameters: {
-        if (at != null) 'at': at,
-        if (membership != null) 'membership': membership.name,
-        if (notMembership != null) 'not_membership': notMembership.name,
+        'at': ?at,
+        'membership': ?membership?.name,
+        'not_membership': ?notMembership?.name,
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ((v) => v != null
@@ -4943,18 +5133,20 @@ class Api {
     final requestUri = Uri(
       path: '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/messages',
       queryParameters: {
-        if (from != null) 'from': from,
-        if (to != null) 'to': to,
+        'from': ?from,
+        'to': ?to,
         'dir': dir.name,
-        if (limit != null) 'limit': limit.toString(),
-        if (filter != null) 'filter': filter,
+        'limit': ?limit?.toString(),
+        'filter': ?filter,
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetRoomEventsResponse.fromJson(json as Map<String, Object?>);
@@ -4990,14 +5182,16 @@ class Api {
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (mFullyRead != null) 'm.fully_read': mFullyRead,
-        if (mRead != null) 'm.read': mRead,
-        if (mReadPrivate != null) 'm.read.private': mReadPrivate,
+        'm.fully_read': ?mFullyRead,
+        'm.read': ?mRead,
+        'm.read.private': ?mReadPrivate,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -5035,12 +5229,12 @@ class Api {
     final request = Request('POST', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(
-      jsonEncode({if (threadId != null) 'thread_id': threadId}),
-    );
+    request.bodyBytes = utf8.encode(jsonEncode({'thread_id': ?threadId}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -5082,12 +5276,12 @@ class Api {
     final request = Request('PUT', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(
-      jsonEncode({if (reason != null) 'reason': reason}),
-    );
+    request.bodyBytes = utf8.encode(jsonEncode({'reason': ?reason}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ((v) => v != null ? v as EventId : null)(json['event_id']);
@@ -5120,7 +5314,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode({'reason': reason}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -5156,12 +5352,12 @@ class Api {
     final request = Request('POST', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(
-      jsonEncode({if (reason != null) 'reason': reason}),
-    );
+    request.bodyBytes = utf8.encode(jsonEncode({'reason': ?reason}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -5216,10 +5412,7 @@ class Api {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/send/${Uri.encodeComponent(eventType)}/${Uri.encodeComponent(txnId)}',
-      queryParameters: {
-        if (stickyDurationMs != null)
-          'sticky_duration_ms': stickyDurationMs.toString(),
-      },
+      queryParameters: {'sticky_duration_ms': ?stickyDurationMs?.toString()},
     );
     final request = Request('PUT', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
@@ -5231,7 +5424,9 @@ class Api {
     }
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['event_id'] as EventId;
@@ -5248,7 +5443,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return (json as List)
@@ -5281,13 +5478,15 @@ class Api {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/rooms/${Uri.encodeComponent(roomId)}/state/${Uri.encodeComponent(eventType)}/${Uri.encodeComponent(stateKey)}',
-      queryParameters: {if (format != null) 'format': format.name},
+      queryParameters: {'format': ?format?.name},
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json as Map<String, Object?>;
@@ -5339,7 +5538,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode(body));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['event_id'] as EventId;
@@ -5372,11 +5573,13 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode({if (timeout != null) 'timeout': timeout, 'typing': typing}),
+      jsonEncode({'timeout': ?timeout, 'typing': typing}),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -5404,11 +5607,13 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode({if (reason != null) 'reason': reason, 'user_id': userId}),
+      jsonEncode({'reason': ?reason, 'user_id': userId}),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -5446,14 +5651,15 @@ class Api {
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode({
-        if (additionalCreators != null)
-          'additional_creators': additionalCreators.map((v) => v).toList(),
+        'additional_creators': ?additionalCreators,
         'new_version': newVersion,
       }),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['replacement_room'] as String;
@@ -5471,7 +5677,7 @@ class Api {
   }) async {
     final requestUri = Uri(
       path: '_matrix/client/v3/search',
-      queryParameters: {if (nextBatch != null) 'next_batch': nextBatch},
+      queryParameters: {'next_batch': ?nextBatch},
     );
     final request = Request('POST', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
@@ -5481,7 +5687,9 @@ class Api {
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return SearchResults.fromJson(json as Map<String, Object?>);
@@ -5511,16 +5719,12 @@ class Api {
     final request = Request('PUT', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
-    request.bodyBytes = utf8.encode(
-      jsonEncode({
-        'messages': messages.map(
-          (k, v) => MapEntry(k, v.map((k, v) => MapEntry(k, v))),
-        ),
-      }),
-    );
+    request.bodyBytes = utf8.encode(jsonEncode({'messages': messages}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -5624,19 +5828,21 @@ class Api {
     final requestUri = Uri(
       path: '_matrix/client/v3/sync',
       queryParameters: {
-        if (filter != null) 'filter': filter,
-        if (since != null) 'since': since,
-        if (fullState != null) 'full_state': fullState.toString(),
-        if (setPresence != null) 'set_presence': setPresence.name,
-        if (timeout != null) 'timeout': timeout.toString(),
-        if (useStateAfter != null) 'use_state_after': useStateAfter.toString(),
+        'filter': ?filter,
+        'since': ?since,
+        'full_state': ?fullState?.toString(),
+        'set_presence': ?setPresence?.name,
+        'timeout': ?timeout?.toString(),
+        'use_state_after': ?useStateAfter?.toString(),
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return SyncUpdate.fromJson(json as Map<String, Object?>);
@@ -5655,7 +5861,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return (json as List)
@@ -5683,13 +5891,15 @@ class Api {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/thirdparty/location/${Uri.encodeComponent(protocol)}',
-      queryParameters: {if (fields != null) ...fields},
+      queryParameters: {...?fields},
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return (json as List)
@@ -5711,7 +5921,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetProtocolMetadataResponse$2.fromJson(json as Map<String, Object?>);
@@ -5726,7 +5938,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return (json as Map<String, Object?>).map(
@@ -5749,7 +5963,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return (json as List)
@@ -5770,13 +5986,15 @@ class Api {
     final requestUri = Uri(
       path:
           '_matrix/client/v3/thirdparty/user/${Uri.encodeComponent(protocol)}',
-      queryParameters: {if (fields != null) ...fields},
+      queryParameters: {...?fields},
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return (json as List)
@@ -5804,7 +6022,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json as Map<String, Object?>;
@@ -5837,7 +6057,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode(body));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -5866,7 +6088,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode(body.toJson()));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json['filter_id'] as String;
@@ -5886,7 +6110,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return Filter.fromJson(json as Map<String, Object?>);
@@ -5919,7 +6145,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode(body));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return OpenIdCredentials.fromJson(json as Map<String, Object?>);
@@ -5948,7 +6176,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json as Map<String, Object?>;
@@ -5983,7 +6213,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode(body));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -6007,7 +6239,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ((v) => v != null
@@ -6034,7 +6268,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -6066,7 +6302,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode(body.toJson()));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return ignore(json);
@@ -6102,14 +6340,13 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     request.headers['content-type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode({
-        if (limit != null) 'limit': limit,
-        'search_term': searchTerm,
-      }),
+      jsonEncode({'limit': ?limit, 'search_term': searchTerm}),
     );
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return SearchUserDirectoryResponse.fromJson(json as Map<String, Object?>);
@@ -6144,7 +6381,9 @@ class Api {
     request.bodyBytes = utf8.encode(jsonEncode({'reason': reason}));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json as Map<String, Object?>;
@@ -6158,7 +6397,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return TurnServerCredentials.fromJson(json as Map<String, Object?>);
@@ -6189,11 +6430,14 @@ class Api {
   Future<GetVersionsResponse> getVersions() async {
     final requestUri = Uri(path: '_matrix/client/versions');
     final request = Request('GET', baseUri!.resolveUri(requestUri));
-    if (bearerToken != null)
+    if (bearerToken != null) {
       request.headers['authorization'] = 'Bearer ${bearerToken!}';
+    }
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return GetVersionsResponse.fromJson(json as Map<String, Object?>);
@@ -6224,7 +6468,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return CreateContentResponse.fromJson(json as Map<String, Object?>);
@@ -6251,7 +6497,9 @@ class Api {
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return MediaConfig.fromJson(json as Map<String, Object?>);
@@ -6304,15 +6552,17 @@ class Api {
       path:
           '_matrix/media/v3/download/${Uri.encodeComponent(serverName)}/${Uri.encodeComponent(mediaId)}',
       queryParameters: {
-        if (allowRemote != null) 'allow_remote': allowRemote.toString(),
-        if (timeoutMs != null) 'timeout_ms': timeoutMs.toString(),
-        if (allowRedirect != null) 'allow_redirect': allowRedirect.toString(),
+        'allow_remote': ?allowRemote?.toString(),
+        'timeout_ms': ?timeoutMs?.toString(),
+        'allow_redirect': ?allowRedirect?.toString(),
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     return FileResponse(
       contentType: response.headers['content-type'],
       data: responseBody,
@@ -6373,15 +6623,17 @@ class Api {
       path:
           '_matrix/media/v3/download/${Uri.encodeComponent(serverName)}/${Uri.encodeComponent(mediaId)}/${Uri.encodeComponent(fileName)}',
       queryParameters: {
-        if (allowRemote != null) 'allow_remote': allowRemote.toString(),
-        if (timeoutMs != null) 'timeout_ms': timeoutMs.toString(),
-        if (allowRedirect != null) 'allow_redirect': allowRedirect.toString(),
+        'allow_remote': ?allowRemote?.toString(),
+        'timeout_ms': ?timeoutMs?.toString(),
+        'allow_redirect': ?allowRedirect?.toString(),
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     return FileResponse(
       contentType: response.headers['content-type'],
       data: responseBody,
@@ -6410,16 +6662,15 @@ class Api {
   Future<PreviewForUrl> getUrlPreview(Uri url, {int? ts}) async {
     final requestUri = Uri(
       path: '_matrix/media/v3/preview_url',
-      queryParameters: {
-        'url': url.toString(),
-        if (ts != null) 'ts': ts.toString(),
-      },
+      queryParameters: {'url': url.toString(), 'ts': ?ts?.toString()},
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return PreviewForUrl.fromJson(json as Map<String, Object?>);
@@ -6506,17 +6757,19 @@ class Api {
       queryParameters: {
         'width': width.toString(),
         'height': height.toString(),
-        if (method != null) 'method': method.name,
-        if (allowRemote != null) 'allow_remote': allowRemote.toString(),
-        if (timeoutMs != null) 'timeout_ms': timeoutMs.toString(),
-        if (allowRedirect != null) 'allow_redirect': allowRedirect.toString(),
-        if (animated != null) 'animated': animated.toString(),
+        'method': ?method?.name,
+        'allow_remote': ?allowRemote?.toString(),
+        'timeout_ms': ?timeoutMs?.toString(),
+        'allow_redirect': ?allowRedirect?.toString(),
+        'animated': ?animated?.toString(),
       },
     );
     final request = Request('GET', baseUri!.resolveUri(requestUri));
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     return FileResponse(
       contentType: response.headers['content-type'],
       data: responseBody,
@@ -6545,20 +6798,24 @@ class Api {
   }) async {
     final requestUri = Uri(
       path: '_matrix/media/v3/upload',
-      queryParameters: {if (filename != null) 'filename': filename},
+      queryParameters: {'filename': ?filename},
     );
     final request = Request('POST', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
-    if (contentType != null) request.headers['content-type'] = contentType;
+    if (contentType != null) {
+      request.headers['content-type'] = contentType;
+    }
     request.bodyBytes = body;
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
-    return ((json['content_uri'] as String).startsWith("mxc://")
+    return ((json['content_uri'] as String).startsWith('mxc://')
         ? Uri.parse(json['content_uri'] as String)
-        : throw Exception("Uri not an mxc URI"));
+        : throw Exception('Uri not an mxc URI'));
   }
 
   /// This endpoint permits uploading content to an `mxc://` URI that was created
@@ -6590,15 +6847,19 @@ class Api {
     final requestUri = Uri(
       path:
           '_matrix/media/v3/upload/${Uri.encodeComponent(serverName)}/${Uri.encodeComponent(mediaId)}',
-      queryParameters: {if (filename != null) 'filename': filename},
+      queryParameters: {'filename': ?filename},
     );
     final request = Request('PUT', baseUri!.resolveUri(requestUri));
     request.headers['authorization'] = 'Bearer ${bearerToken!}';
-    if (contentType != null) request.headers['content-type'] = contentType;
+    if (contentType != null) {
+      request.headers['content-type'] = contentType;
+    }
     request.bodyBytes = body;
     final response = await httpClient.send(request);
     final responseBody = await response.stream.toBytes();
-    if (response.statusCode != 200) unexpectedResponse(response, responseBody);
+    if (response.statusCode != 200) {
+      unexpectedResponse(response, responseBody);
+    }
     final responseString = utf8.decode(responseBody);
     final json = jsonDecode(responseString);
     return json as Map<String, Object?>;

@@ -1,19 +1,14 @@
-import '../model/auth/authentication_data.dart';
-import '../model/auth/authentication_types.dart';
-import '../model/auth/authentication_identifier.dart';
-import '../model/matrix_keys.dart';
-import '../model/sync_update.dart';
-import '../model/matrix_event.dart';
+import 'dart:core' as dart;
+import 'dart:core';
+
 import '../model/children_state.dart';
-import '../model/device_id.dart';
 import '../model/event_id.dart';
+import '../model/matrix_event.dart';
+import '../model/matrix_keys.dart';
 import '../model/room_alias.dart';
 import '../model/room_id.dart';
 import '../model/user_id.dart';
 
-import 'dart:core' as dart;
-import 'dart:core';
-import 'internal.dart';
 part 'model.g.dart';
 
 class _NameSource {
@@ -85,21 +80,15 @@ class DiscoveryInformation {
           ? IdentityServerInformation.fromJson(v as Map<String, Object?>)
           : null)(json['m.identity_server']),
       additionalProperties = Map.fromEntries(
-        json.entries
-            .where(
-              (e) => !['m.homeserver', 'm.identity_server'].contains(e.key),
-            )
-            .map((e) => MapEntry(e.key, e.value as Object?)),
+        json.entries.where(
+          (e) => !['m.homeserver', 'm.identity_server'].contains(e.key),
+        ),
       );
-  Map<String, Object?> toJson() {
-    final mIdentityServer = this.mIdentityServer;
-    return {
-      ...additionalProperties,
-      'm.homeserver': mHomeserver.toJson(),
-      if (mIdentityServer != null)
-        'm.identity_server': mIdentityServer.toJson(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    ...additionalProperties,
+    'm.homeserver': mHomeserver.toJson(),
+    'm.identity_server': ?mIdentityServer?.toJson(),
+  };
 
   /// Used by clients to discover homeserver information.
   HomeserverInformation mHomeserver;
@@ -174,15 +163,11 @@ class Contact {
           v != null ? v as String : null)(json['email_address']),
       matrixId = ((v) => v != null ? v as UserId : null)(json['matrix_id']),
       role = Role.values.fromString(json['role'] as String)!;
-  Map<String, Object?> toJson() {
-    final emailAddress = this.emailAddress;
-    final matrixId = this.matrixId;
-    return {
-      if (emailAddress != null) 'email_address': emailAddress,
-      if (matrixId != null) 'matrix_id': matrixId,
-      'role': role.name,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'email_address': ?emailAddress,
+    'matrix_id': ?matrixId,
+    'role': role.name,
+  };
 
   /// An email address to reach the administrator.
   ///
@@ -238,15 +223,10 @@ class GetWellknownSupportResponse {
           : null)(json['contacts']),
       supportPage = ((v) =>
           v != null ? Uri.parse(v as String) : null)(json['support_page']);
-  Map<String, Object?> toJson() {
-    final contacts = this.contacts;
-    final supportPage = this.supportPage;
-    return {
-      if (contacts != null)
-        'contacts': contacts.map((v) => v.toJson()).toList(),
-      if (supportPage != null) 'support_page': supportPage.toString(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'contacts': ?contacts?.map((v) => v.toJson()).toList(),
+    'support_page': ?supportPage?.toString(),
+  };
 
   /// Ways to contact the server administrator.
   ///
@@ -345,35 +325,23 @@ class GetAuthMetadataResponse {
           .toList(),
       revocationEndpoint = Uri.parse(json['revocation_endpoint'] as String),
       tokenEndpoint = Uri.parse(json['token_endpoint'] as String);
-  Map<String, Object?> toJson() {
-    final accountManagementActionsSupported =
-        this.accountManagementActionsSupported;
-    final accountManagementUri = this.accountManagementUri;
-    final deviceAuthorizationEndpoint = this.deviceAuthorizationEndpoint;
-    final promptValuesSupported = this.promptValuesSupported;
-    return {
-      if (accountManagementActionsSupported != null)
-        'account_management_actions_supported':
-            accountManagementActionsSupported.map((v) => v.name).toList(),
-      if (accountManagementUri != null)
-        'account_management_uri': accountManagementUri.toString(),
-      'authorization_endpoint': authorizationEndpoint.toString(),
-      'code_challenge_methods_supported': codeChallengeMethodsSupported
-          .map((v) => v)
-          .toList(),
-      if (deviceAuthorizationEndpoint != null)
-        'device_authorization_endpoint': deviceAuthorizationEndpoint.toString(),
-      'grant_types_supported': grantTypesSupported.map((v) => v).toList(),
-      'issuer': issuer.toString(),
-      if (promptValuesSupported != null)
-        'prompt_values_supported': promptValuesSupported.map((v) => v).toList(),
-      'registration_endpoint': registrationEndpoint.toString(),
-      'response_modes_supported': responseModesSupported.map((v) => v).toList(),
-      'response_types_supported': responseTypesSupported.map((v) => v).toList(),
-      'revocation_endpoint': revocationEndpoint.toString(),
-      'token_endpoint': tokenEndpoint.toString(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'account_management_actions_supported': ?accountManagementActionsSupported
+        ?.map((v) => v.name)
+        .toList(),
+    'account_management_uri': ?accountManagementUri?.toString(),
+    'authorization_endpoint': authorizationEndpoint.toString(),
+    'code_challenge_methods_supported': codeChallengeMethodsSupported,
+    'device_authorization_endpoint': ?deviceAuthorizationEndpoint?.toString(),
+    'grant_types_supported': grantTypesSupported,
+    'issuer': issuer.toString(),
+    'prompt_values_supported': ?promptValuesSupported,
+    'registration_endpoint': registrationEndpoint.toString(),
+    'response_modes_supported': responseModesSupported,
+    'response_types_supported': responseTypesSupported,
+    'revocation_endpoint': revocationEndpoint.toString(),
+    'token_endpoint': tokenEndpoint.toString(),
+  };
 
   /// List of actions that the account management URL supports.
   ///
@@ -502,10 +470,7 @@ class ErrorResponse {
   ErrorResponse.fromJson(Map<String, Object?> json)
     : errcode = json['errcode'] as String,
       error = ((v) => v != null ? v as String : null)(json['error']);
-  Map<String, Object?> toJson() {
-    final error = this.error;
-    return {'errcode': errcode, if (error != null) 'error': error};
-  }
+  Map<String, Object?> toJson() => {'errcode': errcode, 'error': ?error};
 
   /// An error code.
   String errcode;
@@ -540,15 +505,11 @@ class DelayedEventFinalisation {
           : null)(json['error']),
       eventId = ((v) => v != null ? v as EventId : null)(json['event_id']),
       finalisedTs = json['finalised_ts'] as int;
-  Map<String, Object?> toJson() {
-    final error = this.error;
-    final eventId = this.eventId;
-    return {
-      if (error != null) 'error': error.toJson(),
-      if (eventId != null) 'event_id': eventId,
-      'finalised_ts': finalisedTs,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'error': ?error?.toJson(),
+    'event_id': ?eventId,
+    'finalised_ts': finalisedTs,
+  };
 
   /// If the delayed event was cancelled due to an error when trying to send it,
   /// the [standard error response](https://spec.matrix.org/unstable/client-server-api/#standard-error-response)
@@ -602,20 +563,16 @@ class GetDelayedEventResponse {
       roomId = json['room_id'] as RoomId,
       stateKey = ((v) => v != null ? v as String : null)(json['state_key']),
       type = json['type'] as String;
-  Map<String, Object?> toJson() {
-    final finalised = this.finalised;
-    final stateKey = this.stateKey;
-    return {
-      'content': content,
-      'delay_id': delayId,
-      'delay_ms': delayMs,
-      'delayed_since_ts': delayedSinceTs,
-      if (finalised != null) 'finalised': finalised.toJson(),
-      'room_id': roomId,
-      if (stateKey != null) 'state_key': stateKey,
-      'type': type,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'content': content,
+    'delay_id': delayId,
+    'delay_ms': delayMs,
+    'delayed_since_ts': delayedSinceTs,
+    'finalised': ?finalised?.toJson(),
+    'room_id': roomId,
+    'state_key': ?stateKey,
+    'type': type,
+  };
 
   /// The content of the delayed event as supplied when scheduling the delayed
   /// event via the `content` request property of
@@ -718,10 +675,7 @@ class MediaConfig {
 
   MediaConfig.fromJson(Map<String, Object?> json)
     : mUploadSize = ((v) => v != null ? v as int : null)(json['m.upload.size']);
-  Map<String, Object?> toJson() {
-    final mUploadSize = this.mUploadSize;
-    return {if (mUploadSize != null) 'm.upload.size': mUploadSize};
-  }
+  Map<String, Object?> toJson() => {'m.upload.size': ?mUploadSize};
 
   /// The maximum size an upload can be in bytes.
   /// Clients SHOULD use this as a guide when uploading content.
@@ -754,19 +708,15 @@ class PreviewForUrl {
       ogImage = ((v) =>
           v != null ? Uri.parse(v as String) : null)(json['og:image']),
       additionalProperties = Map.fromEntries(
-        json.entries
-            .where((e) => !['matrix:image:size', 'og:image'].contains(e.key))
-            .map((e) => MapEntry(e.key, e.value as Object?)),
+        json.entries.where(
+          (e) => !['matrix:image:size', 'og:image'].contains(e.key),
+        ),
       );
-  Map<String, Object?> toJson() {
-    final matrixImageSize = this.matrixImageSize;
-    final ogImage = this.ogImage;
-    return {
-      ...additionalProperties,
-      if (matrixImageSize != null) 'matrix:image:size': matrixImageSize,
-      if (ogImage != null) 'og:image': ogImage.toString(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    ...additionalProperties,
+    'matrix:image:size': ?matrixImageSize,
+    'og:image': ?ogImage?.toString(),
+  };
 
   /// The byte-size of the image. Omitted if there is no image attached.
   int? matrixImageSize;
@@ -811,14 +761,11 @@ class GetMutualRoomsResponse {
     : count = json['count'] as int,
       joined = (json['joined'] as List).map((v) => v as RoomId).toList(),
       nextBatch = ((v) => v != null ? v as String : null)(json['next_batch']);
-  Map<String, Object?> toJson() {
-    final nextBatch = this.nextBatch;
-    return {
-      'count': count,
-      'joined': joined.map((v) => v).toList(),
-      if (nextBatch != null) 'next_batch': nextBatch,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'count': count,
+    'joined': joined,
+    'next_batch': ?nextBatch,
+  };
 
   /// The number of such rooms. This is the total count even if the response is
   /// batched and `joined` doesn't include all rooms. This MAY be inaccurate
@@ -875,26 +822,18 @@ class PublishedRoomsChunk {
       roomType = ((v) => v != null ? v as String : null)(json['room_type']),
       topic = ((v) => v != null ? v as String : null)(json['topic']),
       worldReadable = json['world_readable'] as bool;
-  Map<String, Object?> toJson() {
-    final avatarUrl = this.avatarUrl;
-    final canonicalAlias = this.canonicalAlias;
-    final joinRule = this.joinRule;
-    final name = this.name;
-    final roomType = this.roomType;
-    final topic = this.topic;
-    return {
-      if (avatarUrl != null) 'avatar_url': avatarUrl.toString(),
-      if (canonicalAlias != null) 'canonical_alias': canonicalAlias,
-      'guest_can_join': guestCanJoin,
-      if (joinRule != null) 'join_rule': joinRule,
-      if (name != null) 'name': name,
-      'num_joined_members': numJoinedMembers,
-      'room_id': roomId,
-      if (roomType != null) 'room_type': roomType,
-      if (topic != null) 'topic': topic,
-      'world_readable': worldReadable,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'avatar_url': ?avatarUrl?.toString(),
+    'canonical_alias': ?canonicalAlias,
+    'guest_can_join': guestCanJoin,
+    'join_rule': ?joinRule,
+    'name': ?name,
+    'num_joined_members': numJoinedMembers,
+    'room_id': roomId,
+    'room_type': ?roomType,
+    'topic': ?topic,
+    'world_readable': worldReadable,
+  };
 
   /// The URL for the room's avatar, if one is set.
   Uri? avatarUrl;
@@ -979,19 +918,12 @@ class GetRoomSummaryResponse$1 {
       roomType = ((v) => v != null ? v as String : null)(json['room_type']),
       roomVersion = ((v) =>
           v != null ? v as String : null)(json['room_version']);
-  Map<String, Object?> toJson() {
-    final allowedRoomIds = this.allowedRoomIds;
-    final encryption = this.encryption;
-    final roomType = this.roomType;
-    final roomVersion = this.roomVersion;
-    return {
-      if (allowedRoomIds != null)
-        'allowed_room_ids': allowedRoomIds.map((v) => v).toList(),
-      if (encryption != null) 'encryption': encryption,
-      if (roomType != null) 'room_type': roomType,
-      if (roomVersion != null) 'room_version': roomVersion,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'allowed_room_ids': ?allowedRoomIds,
+    'encryption': ?encryption,
+    'room_type': ?roomType,
+    'room_version': ?roomVersion,
+  };
 
   /// If the room is a [restricted room](https://spec.matrix.org/unstable/server-server-api/#restricted-rooms), these are the room IDs which
   /// are specified by the join rules. Empty or omitted otherwise.
@@ -1060,77 +992,79 @@ class RoomSummary$1 implements PublishedRoomsChunk, GetRoomSummaryResponse$1 {
       encryption = ((v) => v != null ? v as String : null)(json['encryption']),
       roomVersion = ((v) =>
           v != null ? v as String : null)(json['room_version']);
-  Map<String, Object?> toJson() {
-    final avatarUrl = this.avatarUrl;
-    final canonicalAlias = this.canonicalAlias;
-    final joinRule = this.joinRule;
-    final name = this.name;
-    final roomType = this.roomType;
-    final topic = this.topic;
-    final allowedRoomIds = this.allowedRoomIds;
-    final encryption = this.encryption;
-    final roomVersion = this.roomVersion;
-    return {
-      if (avatarUrl != null) 'avatar_url': avatarUrl.toString(),
-      if (canonicalAlias != null) 'canonical_alias': canonicalAlias,
-      'guest_can_join': guestCanJoin,
-      if (joinRule != null) 'join_rule': joinRule,
-      if (name != null) 'name': name,
-      'num_joined_members': numJoinedMembers,
-      'room_id': roomId,
-      if (roomType != null) 'room_type': roomType,
-      if (topic != null) 'topic': topic,
-      'world_readable': worldReadable,
-      if (allowedRoomIds != null)
-        'allowed_room_ids': allowedRoomIds.map((v) => v).toList(),
-      if (encryption != null) 'encryption': encryption,
-      if (roomVersion != null) 'room_version': roomVersion,
-    };
-  }
+  @dart.override
+  Map<String, Object?> toJson() => {
+    'avatar_url': ?avatarUrl?.toString(),
+    'canonical_alias': ?canonicalAlias,
+    'guest_can_join': guestCanJoin,
+    'join_rule': ?joinRule,
+    'name': ?name,
+    'num_joined_members': numJoinedMembers,
+    'room_id': roomId,
+    'room_type': ?roomType,
+    'topic': ?topic,
+    'world_readable': worldReadable,
+    'allowed_room_ids': ?allowedRoomIds,
+    'encryption': ?encryption,
+    'room_version': ?roomVersion,
+  };
 
   /// The URL for the room's avatar, if one is set.
+  @dart.override
   Uri? avatarUrl;
 
   /// The canonical alias of the room, if any.
+  @dart.override
   RoomAlias? canonicalAlias;
 
   /// Whether guest users may join the room and participate in it.
   /// If they can, they will be subject to ordinary power level
   /// rules like any other user.
+  @dart.override
   bool guestCanJoin;
 
   /// The room's join rule. When not present, the room is assumed to
   /// be `public`.
+  @dart.override
   String? joinRule;
 
   /// The name of the room, if any.
+  @dart.override
   String? name;
 
   /// The number of members joined to the room.
+  @dart.override
   int numJoinedMembers;
 
   /// The ID of the room.
+  @dart.override
   RoomId roomId;
 
   /// The `type` of room (from [`m.room.create`](https://spec.matrix.org/unstable/client-server-api/#mroomcreate)), if any.
+  @dart.override
   String? roomType;
 
   /// The plain text topic of the room. Omitted if no `text/plain` mimetype
   /// exists in [`m.room.topic`](https://spec.matrix.org/unstable/client-server-api/#mroomtopic).
+  @dart.override
   String? topic;
 
   /// Whether the room may be viewed by users without joining.
+  @dart.override
   bool worldReadable;
 
   /// If the room is a [restricted room](https://spec.matrix.org/unstable/server-server-api/#restricted-rooms), these are the room IDs which
   /// are specified by the join rules. Empty or omitted otherwise.
+  @dart.override
   List<RoomId>? allowedRoomIds;
 
   /// The encryption algorithm to be used to encrypt messages sent in the
   /// room.
+  @dart.override
   String? encryption;
 
   /// The version of the room.
+  @dart.override
   String? roomVersion;
 
   @dart.override
@@ -1192,10 +1126,7 @@ class GetRoomSummaryResponse$2 {
     : membership = ((v) => v != null
           ? Membership.values.fromString(v as String)!
           : null)(json['membership']);
-  Map<String, Object?> toJson() {
-    final membership = this.membership;
-    return {if (membership != null) 'membership': membership.name};
-  }
+  Map<String, Object?> toJson() => {'membership': ?membership?.name};
 
   /// The membership state of the user if the user is joined to the room. Absent
   /// if the API was called unauthenticated.
@@ -1255,83 +1186,85 @@ class GetRoomSummaryResponse$3
       membership = ((v) => v != null
           ? Membership.values.fromString(v as String)!
           : null)(json['membership']);
-  Map<String, Object?> toJson() {
-    final avatarUrl = this.avatarUrl;
-    final canonicalAlias = this.canonicalAlias;
-    final joinRule = this.joinRule;
-    final name = this.name;
-    final roomType = this.roomType;
-    final topic = this.topic;
-    final allowedRoomIds = this.allowedRoomIds;
-    final encryption = this.encryption;
-    final roomVersion = this.roomVersion;
-    final membership = this.membership;
-    return {
-      if (avatarUrl != null) 'avatar_url': avatarUrl.toString(),
-      if (canonicalAlias != null) 'canonical_alias': canonicalAlias,
-      'guest_can_join': guestCanJoin,
-      if (joinRule != null) 'join_rule': joinRule,
-      if (name != null) 'name': name,
-      'num_joined_members': numJoinedMembers,
-      'room_id': roomId,
-      if (roomType != null) 'room_type': roomType,
-      if (topic != null) 'topic': topic,
-      'world_readable': worldReadable,
-      if (allowedRoomIds != null)
-        'allowed_room_ids': allowedRoomIds.map((v) => v).toList(),
-      if (encryption != null) 'encryption': encryption,
-      if (roomVersion != null) 'room_version': roomVersion,
-      if (membership != null) 'membership': membership.name,
-    };
-  }
+  @dart.override
+  Map<String, Object?> toJson() => {
+    'avatar_url': ?avatarUrl?.toString(),
+    'canonical_alias': ?canonicalAlias,
+    'guest_can_join': guestCanJoin,
+    'join_rule': ?joinRule,
+    'name': ?name,
+    'num_joined_members': numJoinedMembers,
+    'room_id': roomId,
+    'room_type': ?roomType,
+    'topic': ?topic,
+    'world_readable': worldReadable,
+    'allowed_room_ids': ?allowedRoomIds,
+    'encryption': ?encryption,
+    'room_version': ?roomVersion,
+    'membership': ?membership?.name,
+  };
 
   /// The URL for the room's avatar, if one is set.
+  @dart.override
   Uri? avatarUrl;
 
   /// The canonical alias of the room, if any.
+  @dart.override
   RoomAlias? canonicalAlias;
 
   /// Whether guest users may join the room and participate in it.
   /// If they can, they will be subject to ordinary power level
   /// rules like any other user.
+  @dart.override
   bool guestCanJoin;
 
   /// The room's join rule. When not present, the room is assumed to
   /// be `public`.
+  @dart.override
   String? joinRule;
 
   /// The name of the room, if any.
+  @dart.override
   String? name;
 
   /// The number of members joined to the room.
+  @dart.override
   int numJoinedMembers;
 
   /// The ID of the room.
+  @dart.override
   RoomId roomId;
 
   /// The `type` of room (from [`m.room.create`](https://spec.matrix.org/unstable/client-server-api/#mroomcreate)), if any.
+  @dart.override
   String? roomType;
 
   /// The plain text topic of the room. Omitted if no `text/plain` mimetype
   /// exists in [`m.room.topic`](https://spec.matrix.org/unstable/client-server-api/#mroomtopic).
+  @dart.override
   String? topic;
 
   /// Whether the room may be viewed by users without joining.
+  @dart.override
   bool worldReadable;
 
   /// If the room is a [restricted room](https://spec.matrix.org/unstable/server-server-api/#restricted-rooms), these are the room IDs which
   /// are specified by the join rules. Empty or omitted otherwise.
+  @dart.override
   List<RoomId>? allowedRoomIds;
 
   /// The encryption algorithm to be used to encrypt messages sent in the
   /// room.
+  @dart.override
   String? encryption;
 
   /// The version of the room.
+  @dart.override
   String? roomVersion;
 
   /// The membership state of the user if the user is joined to the room. Absent
   /// if the API was called unauthenticated.
+  @dart.override
   Membership? membership;
 
   @dart.override
@@ -1391,19 +1324,12 @@ class SpaceRoomsChunk$1 {
       roomType = ((v) => v != null ? v as String : null)(json['room_type']),
       roomVersion = ((v) =>
           v != null ? v as String : null)(json['room_version']);
-  Map<String, Object?> toJson() {
-    final allowedRoomIds = this.allowedRoomIds;
-    final encryption = this.encryption;
-    final roomType = this.roomType;
-    final roomVersion = this.roomVersion;
-    return {
-      if (allowedRoomIds != null)
-        'allowed_room_ids': allowedRoomIds.map((v) => v).toList(),
-      if (encryption != null) 'encryption': encryption,
-      if (roomType != null) 'room_type': roomType,
-      if (roomVersion != null) 'room_version': roomVersion,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'allowed_room_ids': ?allowedRoomIds,
+    'encryption': ?encryption,
+    'room_type': ?roomType,
+    'room_version': ?roomVersion,
+  };
 
   /// If the room is a [restricted room](https://spec.matrix.org/unstable/server-server-api/#restricted-rooms), these are the room IDs which
   /// are specified by the join rules. Empty or omitted otherwise.
@@ -1472,77 +1398,79 @@ class RoomSummary$2 implements PublishedRoomsChunk, SpaceRoomsChunk$1 {
       encryption = ((v) => v != null ? v as String : null)(json['encryption']),
       roomVersion = ((v) =>
           v != null ? v as String : null)(json['room_version']);
-  Map<String, Object?> toJson() {
-    final avatarUrl = this.avatarUrl;
-    final canonicalAlias = this.canonicalAlias;
-    final joinRule = this.joinRule;
-    final name = this.name;
-    final roomType = this.roomType;
-    final topic = this.topic;
-    final allowedRoomIds = this.allowedRoomIds;
-    final encryption = this.encryption;
-    final roomVersion = this.roomVersion;
-    return {
-      if (avatarUrl != null) 'avatar_url': avatarUrl.toString(),
-      if (canonicalAlias != null) 'canonical_alias': canonicalAlias,
-      'guest_can_join': guestCanJoin,
-      if (joinRule != null) 'join_rule': joinRule,
-      if (name != null) 'name': name,
-      'num_joined_members': numJoinedMembers,
-      'room_id': roomId,
-      if (roomType != null) 'room_type': roomType,
-      if (topic != null) 'topic': topic,
-      'world_readable': worldReadable,
-      if (allowedRoomIds != null)
-        'allowed_room_ids': allowedRoomIds.map((v) => v).toList(),
-      if (encryption != null) 'encryption': encryption,
-      if (roomVersion != null) 'room_version': roomVersion,
-    };
-  }
+  @dart.override
+  Map<String, Object?> toJson() => {
+    'avatar_url': ?avatarUrl?.toString(),
+    'canonical_alias': ?canonicalAlias,
+    'guest_can_join': guestCanJoin,
+    'join_rule': ?joinRule,
+    'name': ?name,
+    'num_joined_members': numJoinedMembers,
+    'room_id': roomId,
+    'room_type': ?roomType,
+    'topic': ?topic,
+    'world_readable': worldReadable,
+    'allowed_room_ids': ?allowedRoomIds,
+    'encryption': ?encryption,
+    'room_version': ?roomVersion,
+  };
 
   /// The URL for the room's avatar, if one is set.
+  @dart.override
   Uri? avatarUrl;
 
   /// The canonical alias of the room, if any.
+  @dart.override
   RoomAlias? canonicalAlias;
 
   /// Whether guest users may join the room and participate in it.
   /// If they can, they will be subject to ordinary power level
   /// rules like any other user.
+  @dart.override
   bool guestCanJoin;
 
   /// The room's join rule. When not present, the room is assumed to
   /// be `public`.
+  @dart.override
   String? joinRule;
 
   /// The name of the room, if any.
+  @dart.override
   String? name;
 
   /// The number of members joined to the room.
+  @dart.override
   int numJoinedMembers;
 
   /// The ID of the room.
+  @dart.override
   RoomId roomId;
 
   /// The `type` of room (from [`m.room.create`](https://spec.matrix.org/unstable/client-server-api/#mroomcreate)), if any.
+  @dart.override
   String? roomType;
 
   /// The plain text topic of the room. Omitted if no `text/plain` mimetype
   /// exists in [`m.room.topic`](https://spec.matrix.org/unstable/client-server-api/#mroomtopic).
+  @dart.override
   String? topic;
 
   /// Whether the room may be viewed by users without joining.
+  @dart.override
   bool worldReadable;
 
   /// If the room is a [restricted room](https://spec.matrix.org/unstable/server-server-api/#restricted-rooms), these are the room IDs which
   /// are specified by the join rules. Empty or omitted otherwise.
+  @dart.override
   List<RoomId>? allowedRoomIds;
 
   /// The encryption algorithm to be used to encrypt messages sent in the
   /// room.
+  @dart.override
   String? encryption;
 
   /// The version of the room.
+  @dart.override
   String? roomVersion;
 
   @dart.override
@@ -1604,20 +1532,13 @@ class SpaceHierarchyRoomsChunk {
       roomType = ((v) => v != null ? v as String : null)(json['room_type']),
       roomVersion = ((v) =>
           v != null ? v as String : null)(json['room_version']);
-  Map<String, Object?> toJson() {
-    final allowedRoomIds = this.allowedRoomIds;
-    final encryption = this.encryption;
-    final roomType = this.roomType;
-    final roomVersion = this.roomVersion;
-    return {
-      if (allowedRoomIds != null)
-        'allowed_room_ids': allowedRoomIds.map((v) => v).toList(),
-      'children_state': childrenState.map((v) => v.toJson()).toList(),
-      if (encryption != null) 'encryption': encryption,
-      if (roomType != null) 'room_type': roomType,
-      if (roomVersion != null) 'room_version': roomVersion,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'allowed_room_ids': ?allowedRoomIds,
+    'children_state': childrenState.map((v) => v.toJson()).toList(),
+    'encryption': ?encryption,
+    'room_type': ?roomType,
+    'room_version': ?roomVersion,
+  };
 
   ///
   List<RoomId>? allowedRoomIds;
@@ -1700,82 +1621,85 @@ class SpaceRoomsChunk$2 implements RoomSummary$2, SpaceHierarchyRoomsChunk {
       childrenState = (json['children_state'] as List)
           .map((v) => ChildrenState.fromJson(v as Map<String, Object?>))
           .toList();
-  Map<String, Object?> toJson() {
-    final avatarUrl = this.avatarUrl;
-    final canonicalAlias = this.canonicalAlias;
-    final joinRule = this.joinRule;
-    final name = this.name;
-    final roomType = this.roomType;
-    final topic = this.topic;
-    final allowedRoomIds = this.allowedRoomIds;
-    final encryption = this.encryption;
-    final roomVersion = this.roomVersion;
-    return {
-      if (avatarUrl != null) 'avatar_url': avatarUrl.toString(),
-      if (canonicalAlias != null) 'canonical_alias': canonicalAlias,
-      'guest_can_join': guestCanJoin,
-      if (joinRule != null) 'join_rule': joinRule,
-      if (name != null) 'name': name,
-      'num_joined_members': numJoinedMembers,
-      'room_id': roomId,
-      if (roomType != null) 'room_type': roomType,
-      if (topic != null) 'topic': topic,
-      'world_readable': worldReadable,
-      if (allowedRoomIds != null)
-        'allowed_room_ids': allowedRoomIds.map((v) => v).toList(),
-      if (encryption != null) 'encryption': encryption,
-      if (roomVersion != null) 'room_version': roomVersion,
-      'children_state': childrenState.map((v) => v.toJson()).toList(),
-    };
-  }
+  @dart.override
+  Map<String, Object?> toJson() => {
+    'avatar_url': ?avatarUrl?.toString(),
+    'canonical_alias': ?canonicalAlias,
+    'guest_can_join': guestCanJoin,
+    'join_rule': ?joinRule,
+    'name': ?name,
+    'num_joined_members': numJoinedMembers,
+    'room_id': roomId,
+    'room_type': ?roomType,
+    'topic': ?topic,
+    'world_readable': worldReadable,
+    'allowed_room_ids': ?allowedRoomIds,
+    'encryption': ?encryption,
+    'room_version': ?roomVersion,
+    'children_state': childrenState.map((v) => v.toJson()).toList(),
+  };
 
   /// The URL for the room's avatar, if one is set.
+  @dart.override
   Uri? avatarUrl;
 
   /// The canonical alias of the room, if any.
+  @dart.override
   RoomAlias? canonicalAlias;
 
   /// Whether guest users may join the room and participate in it.
   /// If they can, they will be subject to ordinary power level
   /// rules like any other user.
+  @dart.override
   bool guestCanJoin;
 
   /// The room's join rule. When not present, the room is assumed to
   /// be `public`.
+  @dart.override
   String? joinRule;
 
   /// The name of the room, if any.
+  @dart.override
   String? name;
 
   /// The number of members joined to the room.
+  @dart.override
   int numJoinedMembers;
 
   /// The ID of the room.
+  @dart.override
   RoomId roomId;
 
   ///
+  @dart.override
   String? roomType;
 
   /// The plain text topic of the room. Omitted if no `text/plain` mimetype
   /// exists in [`m.room.topic`](https://spec.matrix.org/unstable/client-server-api/#mroomtopic).
+  @dart.override
   String? topic;
 
   /// Whether the room may be viewed by users without joining.
+  @dart.override
   bool worldReadable;
 
   ///
+  @dart.override
   List<RoomId>? allowedRoomIds;
 
   ///
+  @dart.override
   String? encryption;
 
   ///
+  @dart.override
   String? roomVersion;
 
   /// The [`m.space.child`](https://spec.matrix.org/unstable/client-server-api/#mspacechild) events of the space-room, represented
   /// as [Stripped State Events](https://spec.matrix.org/unstable/client-server-api/#stripped-state) with an added `origin_server_ts` key.
   ///
   /// If the room is not a space-room, this should be empty.
+  @dart.override
   List<ChildrenState> childrenState;
 
   @dart.override
@@ -1827,13 +1751,10 @@ class GetSpaceHierarchyResponse {
       rooms = (json['rooms'] as List)
           .map((v) => SpaceRoomsChunk$2.fromJson(v as Map<String, Object?>))
           .toList();
-  Map<String, Object?> toJson() {
-    final nextBatch = this.nextBatch;
-    return {
-      if (nextBatch != null) 'next_batch': nextBatch,
-      'rooms': rooms.map((v) => v.toJson()).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'next_batch': ?nextBatch,
+    'rooms': rooms.map((v) => v.toJson()).toList(),
+  };
 
   /// A token to supply to `from` to keep paginating the responses. Not present when there are
   /// no further results.
@@ -1892,17 +1813,12 @@ class GetRelatingEventsResponse {
       prevBatch = ((v) => v != null ? v as String : null)(json['prev_batch']),
       recursionDepth = ((v) =>
           v != null ? v as int : null)(json['recursion_depth']);
-  Map<String, Object?> toJson() {
-    final nextBatch = this.nextBatch;
-    final prevBatch = this.prevBatch;
-    final recursionDepth = this.recursionDepth;
-    return {
-      'chunk': chunk.map((v) => v.toJson()).toList(),
-      if (nextBatch != null) 'next_batch': nextBatch,
-      if (prevBatch != null) 'prev_batch': prevBatch,
-      if (recursionDepth != null) 'recursion_depth': recursionDepth,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'chunk': chunk.map((v) => v.toJson()).toList(),
+    'next_batch': ?nextBatch,
+    'prev_batch': ?prevBatch,
+    'recursion_depth': ?recursionDepth,
+  };
 
   /// The child events of the requested event, ordered topologically most-recent
   /// first. The events returned will match the `relType` and `eventType` supplied
@@ -1954,17 +1870,12 @@ class GetRelatingEventsWithRelTypeResponse {
       prevBatch = ((v) => v != null ? v as String : null)(json['prev_batch']),
       recursionDepth = ((v) =>
           v != null ? v as int : null)(json['recursion_depth']);
-  Map<String, Object?> toJson() {
-    final nextBatch = this.nextBatch;
-    final prevBatch = this.prevBatch;
-    final recursionDepth = this.recursionDepth;
-    return {
-      'chunk': chunk.map((v) => v.toJson()).toList(),
-      if (nextBatch != null) 'next_batch': nextBatch,
-      if (prevBatch != null) 'prev_batch': prevBatch,
-      if (recursionDepth != null) 'recursion_depth': recursionDepth,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'chunk': chunk.map((v) => v.toJson()).toList(),
+    'next_batch': ?nextBatch,
+    'prev_batch': ?prevBatch,
+    'recursion_depth': ?recursionDepth,
+  };
 
   /// The child events of the requested event, ordered topologically most-recent
   /// first. The events returned will match the `relType` and `eventType` supplied
@@ -2017,17 +1928,12 @@ class GetRelatingEventsWithRelTypeAndEventTypeResponse {
       prevBatch = ((v) => v != null ? v as String : null)(json['prev_batch']),
       recursionDepth = ((v) =>
           v != null ? v as int : null)(json['recursion_depth']);
-  Map<String, Object?> toJson() {
-    final nextBatch = this.nextBatch;
-    final prevBatch = this.prevBatch;
-    final recursionDepth = this.recursionDepth;
-    return {
-      'chunk': chunk.map((v) => v.toJson()).toList(),
-      if (nextBatch != null) 'next_batch': nextBatch,
-      if (prevBatch != null) 'prev_batch': prevBatch,
-      if (recursionDepth != null) 'recursion_depth': recursionDepth,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'chunk': chunk.map((v) => v.toJson()).toList(),
+    'next_batch': ?nextBatch,
+    'prev_batch': ?prevBatch,
+    'recursion_depth': ?recursionDepth,
+  };
 
   /// The child events of the requested event, ordered topologically most-recent
   /// first. The events returned will match the `relType` and `eventType` supplied
@@ -2081,13 +1987,10 @@ class GetThreadRootsResponse {
           .map((v) => MatrixEvent.fromJson(v as Map<String, Object?>))
           .toList(),
       nextBatch = ((v) => v != null ? v as String : null)(json['next_batch']);
-  Map<String, Object?> toJson() {
-    final nextBatch = this.nextBatch;
-    return {
-      'chunk': chunk.map((v) => v.toJson()).toList(),
-      if (nextBatch != null) 'next_batch': nextBatch,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'chunk': chunk.map((v) => v.toJson()).toList(),
+    'next_batch': ?nextBatch,
+  };
 
   /// The thread roots, ordered by the `latest_event` in each event's aggregated children. All events
   /// returned include bundled [aggregations](https://spec.matrix.org/unstable/client-server-api/#aggregations-of-child-events).
@@ -2158,9 +2061,7 @@ class RtcTransport {
   RtcTransport.fromJson(Map<String, Object?> json)
     : type = json['type'] as String,
       additionalProperties = Map.fromEntries(
-        json.entries
-            .where((e) => !['type'].contains(e.key))
-            .map((e) => MapEntry(e.key, e.value as Object?)),
+        json.entries.where((e) => !['type'].contains(e.key)),
       );
   Map<String, Object?> toJson() => {...additionalProperties, 'type': type};
 
@@ -2312,13 +2213,10 @@ class RequestTokenResponse {
     : sid = json['sid'] as String,
       submitUrl = ((v) =>
           v != null ? Uri.parse(v as String) : null)(json['submit_url']);
-  Map<String, Object?> toJson() {
-    final submitUrl = this.submitUrl;
-    return {
-      'sid': sid,
-      if (submitUrl != null) 'submit_url': submitUrl.toString(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'sid': sid,
+    'submit_url': ?submitUrl?.toString(),
+  };
 
   /// The session ID. Session IDs are opaque strings that must consist entirely
   /// of the characters `[0-9a-zA-Z.=_-]`. Their length must not exceed 255
@@ -2361,15 +2259,11 @@ class TokenOwnerInfo {
     : deviceId = ((v) => v != null ? v as String : null)(json['device_id']),
       isGuest = ((v) => v != null ? v as bool : null)(json['is_guest']),
       userId = json['user_id'] as UserId;
-  Map<String, Object?> toJson() {
-    final deviceId = this.deviceId;
-    final isGuest = this.isGuest;
-    return {
-      if (deviceId != null) 'device_id': deviceId,
-      if (isGuest != null) 'is_guest': isGuest,
-      'user_id': userId,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'device_id': ?deviceId,
+    'is_guest': ?isGuest,
+    'user_id': userId,
+  };
 
   /// Device ID associated with the access token. If no device
   /// is associated with the access token (such as in the case
@@ -2407,16 +2301,11 @@ class ConnectionInfo {
     : ip = ((v) => v != null ? v as String : null)(json['ip']),
       lastSeen = ((v) => v != null ? v as int : null)(json['last_seen']),
       userAgent = ((v) => v != null ? v as String : null)(json['user_agent']);
-  Map<String, Object?> toJson() {
-    final ip = this.ip;
-    final lastSeen = this.lastSeen;
-    final userAgent = this.userAgent;
-    return {
-      if (ip != null) 'ip': ip,
-      if (lastSeen != null) 'last_seen': lastSeen,
-      if (userAgent != null) 'user_agent': userAgent,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'ip': ?ip,
+    'last_seen': ?lastSeen,
+    'user_agent': ?userAgent,
+  };
 
   /// Most recently seen IP address of the session.
   String? ip;
@@ -2451,13 +2340,9 @@ class SessionInfo {
                 .map((v) => ConnectionInfo.fromJson(v as Map<String, Object?>))
                 .toList()
           : null)(json['connections']);
-  Map<String, Object?> toJson() {
-    final connections = this.connections;
-    return {
-      if (connections != null)
-        'connections': connections.map((v) => v.toJson()).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'connections': ?connections?.map((v) => v.toJson()).toList(),
+  };
 
   /// Information particular connections in the session.
   List<ConnectionInfo>? connections;
@@ -2484,13 +2369,9 @@ class DeviceInfo {
                 .map((v) => SessionInfo.fromJson(v as Map<String, Object?>))
                 .toList()
           : null)(json['sessions']);
-  Map<String, Object?> toJson() {
-    final sessions = this.sessions;
-    return {
-      if (sessions != null)
-        'sessions': sessions.map((v) => v.toJson()).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'sessions': ?sessions?.map((v) => v.toJson()).toList(),
+  };
 
   /// A user's sessions (i.e. what they did with an access token from one login).
   List<SessionInfo>? sessions;
@@ -2519,15 +2400,10 @@ class WhoIsInfo {
             )
           : null)(json['devices']),
       userId = ((v) => v != null ? v as String : null)(json['user_id']);
-  Map<String, Object?> toJson() {
-    final devices = this.devices;
-    final userId = this.userId;
-    return {
-      if (devices != null)
-        'devices': devices.map((k, v) => MapEntry(k, v.toJson())),
-      if (userId != null) 'user_id': userId,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'devices': ?devices?.map((k, v) => MapEntry(k, v.toJson())),
+    'user_id': ?userId,
+  };
 
   /// Each key is an identifier for one of the user's devices.
   Map<String, DeviceInfo>? devices;
@@ -2578,14 +2454,7 @@ class AccountModerationCapability {
   AccountModerationCapability.fromJson(Map<String, Object?> json)
     : lock = ((v) => v != null ? v as bool : null)(json['lock']),
       suspend = ((v) => v != null ? v as bool : null)(json['suspend']);
-  Map<String, Object?> toJson() {
-    final lock = this.lock;
-    final suspend = this.suspend;
-    return {
-      if (lock != null) 'lock': lock,
-      if (suspend != null) 'suspend': suspend,
-    };
-  }
+  Map<String, Object?> toJson() => {'lock': ?lock, 'suspend': ?suspend};
 
   /// `true` if the user can lock a user via [`PUT /admin/lock/{userId}`](https://spec.matrix.org/unstable/client-server-api/#put_matrixclientv1adminlockuserid),
   /// `false` otherwise.
@@ -2664,15 +2533,11 @@ class ProfileFieldsCapability {
           ? (v as List).map((v) => v as String).toList()
           : null)(json['disallowed']),
       enabled = json['enabled'] as bool;
-  Map<String, Object?> toJson() {
-    final allowed = this.allowed;
-    final disallowed = this.disallowed;
-    return {
-      if (allowed != null) 'allowed': allowed.map((v) => v).toList(),
-      if (disallowed != null) 'disallowed': disallowed.map((v) => v).toList(),
-      'enabled': enabled,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'allowed': ?allowed,
+    'disallowed': ?disallowed,
+    'enabled': enabled,
+  };
 
   /// If present, a list of profile fields that clients are allowed to create, modify or delete,
   /// provided `enabled` is `true`; no other profile fields may be changed.
@@ -2803,55 +2668,36 @@ class Capabilities {
           ? BooleanCapability.fromJson(v as Map<String, Object?>)
           : null)(json['m.set_displayname']),
       additionalProperties = Map.fromEntries(
-        json.entries
-            .where(
-              (e) => ![
-                'm.3pid_changes',
-                'm.account_moderation',
-                'm.change_password',
-                'm.delayed_events',
-                'm.forget_forced_upon_leave',
-                'm.get_login_token',
-                'm.preview_url',
-                'm.profile_fields',
-                'm.room_versions',
-                'm.set_avatar_url',
-                'm.set_displayname',
-              ].contains(e.key),
-            )
-            .map((e) => MapEntry(e.key, e.value as Object?)),
+        json.entries.where(
+          (e) => ![
+            'm.3pid_changes',
+            'm.account_moderation',
+            'm.change_password',
+            'm.delayed_events',
+            'm.forget_forced_upon_leave',
+            'm.get_login_token',
+            'm.preview_url',
+            'm.profile_fields',
+            'm.room_versions',
+            'm.set_avatar_url',
+            'm.set_displayname',
+          ].contains(e.key),
+        ),
       );
-  Map<String, Object?> toJson() {
-    final m3pidChanges = this.m3pidChanges;
-    final mAccountModeration = this.mAccountModeration;
-    final mChangePassword = this.mChangePassword;
-    final mDelayedEvents = this.mDelayedEvents;
-    final mForgetForcedUponLeave = this.mForgetForcedUponLeave;
-    final mGetLoginToken = this.mGetLoginToken;
-    final mPreviewUrl = this.mPreviewUrl;
-    final mProfileFields = this.mProfileFields;
-    final mRoomVersions = this.mRoomVersions;
-    final mSetAvatarUrl = this.mSetAvatarUrl;
-    final mSetDisplayname = this.mSetDisplayname;
-    return {
-      ...additionalProperties,
-      if (m3pidChanges != null) 'm.3pid_changes': m3pidChanges.toJson(),
-      if (mAccountModeration != null)
-        'm.account_moderation': mAccountModeration.toJson(),
-      if (mChangePassword != null)
-        'm.change_password': mChangePassword.toJson(),
-      if (mDelayedEvents != null) 'm.delayed_events': mDelayedEvents.toJson(),
-      if (mForgetForcedUponLeave != null)
-        'm.forget_forced_upon_leave': mForgetForcedUponLeave.toJson(),
-      if (mGetLoginToken != null) 'm.get_login_token': mGetLoginToken.toJson(),
-      if (mPreviewUrl != null) 'm.preview_url': mPreviewUrl.toJson(),
-      if (mProfileFields != null) 'm.profile_fields': mProfileFields.toJson(),
-      if (mRoomVersions != null) 'm.room_versions': mRoomVersions.toJson(),
-      if (mSetAvatarUrl != null) 'm.set_avatar_url': mSetAvatarUrl.toJson(),
-      if (mSetDisplayname != null)
-        'm.set_displayname': mSetDisplayname.toJson(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    ...additionalProperties,
+    'm.3pid_changes': ?m3pidChanges?.toJson(),
+    'm.account_moderation': ?mAccountModeration?.toJson(),
+    'm.change_password': ?mChangePassword?.toJson(),
+    'm.delayed_events': ?mDelayedEvents?.toJson(),
+    'm.forget_forced_upon_leave': ?mForgetForcedUponLeave?.toJson(),
+    'm.get_login_token': ?mGetLoginToken?.toJson(),
+    'm.preview_url': ?mPreviewUrl?.toJson(),
+    'm.profile_fields': ?mProfileFields?.toJson(),
+    'm.room_versions': ?mRoomVersions?.toJson(),
+    'm.set_avatar_url': ?mSetAvatarUrl?.toJson(),
+    'm.set_displayname': ?mSetDisplayname?.toJson(),
+  };
 
   /// Capability to indicate if the user can change 3PID associations on their account.
   BooleanCapability? m3pidChanges;
@@ -2950,14 +2796,11 @@ class StateEvent {
     : content = json['content'] as Map<String, Object?>,
       stateKey = ((v) => v != null ? v as String : null)(json['state_key']),
       type = json['type'] as String;
-  Map<String, Object?> toJson() {
-    final stateKey = this.stateKey;
-    return {
-      'content': content,
-      if (stateKey != null) 'state_key': stateKey,
-      'type': type,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'content': content,
+    'state_key': ?stateKey,
+    'type': type,
+  };
 
   /// The content of the event.
   Map<String, Object?> content;
@@ -3070,17 +2913,12 @@ class Device {
       lastSeenIp = ((v) =>
           v != null ? v as String : null)(json['last_seen_ip']),
       lastSeenTs = ((v) => v != null ? v as int : null)(json['last_seen_ts']);
-  Map<String, Object?> toJson() {
-    final displayName = this.displayName;
-    final lastSeenIp = this.lastSeenIp;
-    final lastSeenTs = this.lastSeenTs;
-    return {
-      'device_id': deviceId,
-      if (displayName != null) 'display_name': displayName,
-      if (lastSeenIp != null) 'last_seen_ip': lastSeenIp,
-      if (lastSeenTs != null) 'last_seen_ts': lastSeenTs,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'device_id': deviceId,
+    'display_name': ?displayName,
+    'last_seen_ip': ?lastSeenIp,
+    'last_seen_ts': ?lastSeenTs,
+  };
 
   /// Identifier of this device.
   String deviceId;
@@ -3123,14 +2961,7 @@ class GetRoomIdByAliasResponse {
       servers = ((v) => v != null
           ? (v as List).map((v) => v as String).toList()
           : null)(json['servers']);
-  Map<String, Object?> toJson() {
-    final roomId = this.roomId;
-    final servers = this.servers;
-    return {
-      if (roomId != null) 'room_id': roomId,
-      if (servers != null) 'servers': servers.map((v) => v).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {'room_id': ?roomId, 'servers': ?servers};
 
   /// The room ID for this room alias.
   RoomId? roomId;
@@ -3163,16 +2994,11 @@ class GetEventsResponse {
           : null)(json['chunk']),
       end = ((v) => v != null ? v as String : null)(json['end']),
       start = ((v) => v != null ? v as String : null)(json['start']);
-  Map<String, Object?> toJson() {
-    final chunk = this.chunk;
-    final end = this.end;
-    final start = this.start;
-    return {
-      if (chunk != null) 'chunk': chunk.map((v) => v.toJson()).toList(),
-      if (end != null) 'end': end,
-      if (start != null) 'start': start,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'chunk': ?chunk?.map((v) => v.toJson()).toList(),
+    'end': ?end,
+    'start': ?start,
+  };
 
   /// An array of events.
   List<MatrixEvent>? chunk;
@@ -3211,16 +3037,11 @@ class PeekEventsResponse {
           : null)(json['chunk']),
       end = ((v) => v != null ? v as String : null)(json['end']),
       start = ((v) => v != null ? v as String : null)(json['start']);
-  Map<String, Object?> toJson() {
-    final chunk = this.chunk;
-    final end = this.end;
-    final start = this.start;
-    return {
-      if (chunk != null) 'chunk': chunk.map((v) => v.toJson()).toList(),
-      if (end != null) 'end': end,
-      if (start != null) 'start': start,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'chunk': ?chunk?.map((v) => v.toJson()).toList(),
+    'end': ?end,
+    'start': ?start,
+  };
 
   /// An array of events.
   List<MatrixEvent>? chunk;
@@ -3270,9 +3091,7 @@ class ThirdPartySigned {
   Map<String, Object?> toJson() => {
     'mxid': mxid,
     'sender': sender,
-    'signatures': signatures.map(
-      (k, v) => MapEntry(k, v.map((k, v) => MapEntry(k, v))),
-    ),
+    'signatures': signatures,
     'token': token,
   };
 
@@ -3314,14 +3133,7 @@ class GetKeysChangesResponse {
       left = ((v) => v != null
           ? (v as List).map((v) => v as String).toList()
           : null)(json['left']);
-  Map<String, Object?> toJson() {
-    final changed = this.changed;
-    final left = this.left;
-    return {
-      if (changed != null) 'changed': changed.map((v) => v).toList(),
-      if (left != null) 'left': left.map((v) => v).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {'changed': ?changed, 'left': ?left};
 
   /// The Matrix User IDs of all users who updated their device
   /// identity keys.
@@ -3363,15 +3175,10 @@ class ClaimKeysResponse {
           ),
         ),
       );
-  Map<String, Object?> toJson() {
-    final failures = this.failures;
-    return {
-      if (failures != null) 'failures': failures.map((k, v) => MapEntry(k, v)),
-      'one_time_keys': oneTimeKeys.map(
-        (k, v) => MapEntry(k, v.map((k, v) => MapEntry(k, v))),
-      ),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'failures': ?failures,
+    'one_time_keys': oneTimeKeys,
+  };
 
   /// If any remote homeservers could not be reached, they are
   /// recorded here. The names of the properties are the names of
@@ -3458,30 +3265,19 @@ class QueryKeysResponse {
               ),
             )
           : null)(json['user_signing_keys']);
-  Map<String, Object?> toJson() {
-    final deviceKeys = this.deviceKeys;
-    final failures = this.failures;
-    final masterKeys = this.masterKeys;
-    final selfSigningKeys = this.selfSigningKeys;
-    final userSigningKeys = this.userSigningKeys;
-    return {
-      if (deviceKeys != null)
-        'device_keys': deviceKeys.map(
-          (k, v) => MapEntry(k, v.map((k, v) => MapEntry(k, v.toJson()))),
-        ),
-      if (failures != null) 'failures': failures.map((k, v) => MapEntry(k, v)),
-      if (masterKeys != null)
-        'master_keys': masterKeys.map((k, v) => MapEntry(k, v.toJson())),
-      if (selfSigningKeys != null)
-        'self_signing_keys': selfSigningKeys.map(
-          (k, v) => MapEntry(k, v.toJson()),
-        ),
-      if (userSigningKeys != null)
-        'user_signing_keys': userSigningKeys.map(
-          (k, v) => MapEntry(k, v.toJson()),
-        ),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'device_keys': ?deviceKeys?.map(
+      (k, v) => MapEntry(k, v.map((k, v) => MapEntry(k, v.toJson()))),
+    ),
+    'failures': ?failures,
+    'master_keys': ?masterKeys?.map((k, v) => MapEntry(k, v.toJson())),
+    'self_signing_keys': ?selfSigningKeys?.map(
+      (k, v) => MapEntry(k, v.toJson()),
+    ),
+    'user_signing_keys': ?userSigningKeys?.map(
+      (k, v) => MapEntry(k, v.toJson()),
+    ),
+  };
 
   /// Information on the queried devices. A map from user ID, to a
   /// map from device ID to device information.  For each device,
@@ -3555,18 +3351,13 @@ class LoginFlow {
           v != null ? v as bool : null)(json['get_login_token']),
       type = json['type'] as String,
       additionalProperties = Map.fromEntries(
-        json.entries
-            .where((e) => !['get_login_token', 'type'].contains(e.key))
-            .map((e) => MapEntry(e.key, e.value as Object?)),
+        json.entries.where((e) => !['get_login_token', 'type'].contains(e.key)),
       );
-  Map<String, Object?> toJson() {
-    final getLoginToken = this.getLoginToken;
-    return {
-      ...additionalProperties,
-      if (getLoginToken != null) 'get_login_token': getLoginToken,
-      'type': type,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    ...additionalProperties,
+    'get_login_token': ?getLoginToken,
+    'type': type,
+  };
 
   /// If `type` is `m.login.token`, an optional field to indicate
   /// to the unauthenticated client that the homeserver supports
@@ -3618,21 +3409,15 @@ class LoginResponse {
       wellKnown = ((v) => v != null
           ? DiscoveryInformation.fromJson(v as Map<String, Object?>)
           : null)(json['well_known']);
-  Map<String, Object?> toJson() {
-    final expiresInMs = this.expiresInMs;
-    final homeServer = this.homeServer;
-    final refreshToken = this.refreshToken;
-    final wellKnown = this.wellKnown;
-    return {
-      'access_token': accessToken,
-      'device_id': deviceId,
-      if (expiresInMs != null) 'expires_in_ms': expiresInMs,
-      if (homeServer != null) 'home_server': homeServer,
-      if (refreshToken != null) 'refresh_token': refreshToken,
-      'user_id': userId,
-      if (wellKnown != null) 'well_known': wellKnown.toJson(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'access_token': accessToken,
+    'device_id': deviceId,
+    'expires_in_ms': ?expiresInMs,
+    'home_server': ?homeServer,
+    'refresh_token': ?refreshToken,
+    'user_id': userId,
+    'well_known': ?wellKnown?.toJson(),
+  };
 
   /// An access token for the account.
   /// This access token can then be used to authorise other requests.
@@ -3710,23 +3495,20 @@ class Notification {
   });
 
   Notification.fromJson(Map<String, Object?> json)
-    : actions = (json['actions'] as List).map((v) => v as Object?).toList(),
+    : actions = json['actions'] as List<Object?>,
       event = MatrixEvent.fromJson(json['event'] as Map<String, Object?>),
       profileTag = ((v) => v != null ? v as String : null)(json['profile_tag']),
       read = json['read'] as bool,
       roomId = json['room_id'] as String,
       ts = json['ts'] as int;
-  Map<String, Object?> toJson() {
-    final profileTag = this.profileTag;
-    return {
-      'actions': actions.map((v) => v).toList(),
-      'event': event.toJson(),
-      if (profileTag != null) 'profile_tag': profileTag,
-      'read': read,
-      'room_id': roomId,
-      'ts': ts,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'actions': actions,
+    'event': event.toJson(),
+    'profile_tag': ?profileTag,
+    'read': read,
+    'room_id': roomId,
+    'ts': ts,
+  };
 
   /// The action(s) to perform when the conditions for this rule are met.
   /// See [Push Rules: API](https://spec.matrix.org/unstable/client-server-api/#push-rules-api).
@@ -3775,13 +3557,10 @@ class GetNotificationsResponse {
       notifications = (json['notifications'] as List)
           .map((v) => Notification.fromJson(v as Map<String, Object?>))
           .toList();
-  Map<String, Object?> toJson() {
-    final nextToken = this.nextToken;
-    return {
-      if (nextToken != null) 'next_token': nextToken,
-      'notifications': notifications.map((v) => v.toJson()).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'next_token': ?nextToken,
+    'notifications': notifications.map((v) => v.toJson()).toList(),
+  };
 
   /// The token to supply in the `from` param of the next
   /// `/notifications` request in order to request more
@@ -3831,17 +3610,12 @@ class GetPresenceResponse {
           v != null ? v as int : null)(json['last_active_ago']),
       presence = PresenceType.values.fromString(json['presence'] as String)!,
       statusMsg = ((v) => v != null ? v as String : null)(json['status_msg']);
-  Map<String, Object?> toJson() {
-    final currentlyActive = this.currentlyActive;
-    final lastActiveAgo = this.lastActiveAgo;
-    final statusMsg = this.statusMsg;
-    return {
-      if (currentlyActive != null) 'currently_active': currentlyActive,
-      if (lastActiveAgo != null) 'last_active_ago': lastActiveAgo,
-      'presence': presence.name,
-      if (statusMsg != null) 'status_msg': statusMsg,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'currently_active': ?currentlyActive,
+    'last_active_ago': ?lastActiveAgo,
+    'presence': presence.name,
+    'status_msg': ?statusMsg,
+  };
 
   /// Whether the user is currently active
   bool? currentlyActive;
@@ -3888,23 +3662,16 @@ class ProfileInformation {
           v != null ? v as String : null)(json['displayname']),
       mTz = ((v) => v != null ? v as String : null)(json['m.tz']),
       additionalProperties = Map.fromEntries(
-        json.entries
-            .where(
-              (e) => !['avatar_url', 'displayname', 'm.tz'].contains(e.key),
-            )
-            .map((e) => MapEntry(e.key, e.value as Object?)),
+        json.entries.where(
+          (e) => !['avatar_url', 'displayname', 'm.tz'].contains(e.key),
+        ),
       );
-  Map<String, Object?> toJson() {
-    final avatarUrl = this.avatarUrl;
-    final displayname = this.displayname;
-    final mTz = this.mTz;
-    return {
-      ...additionalProperties,
-      if (avatarUrl != null) 'avatar_url': avatarUrl.toString(),
-      if (displayname != null) 'displayname': displayname,
-      if (mTz != null) 'm.tz': mTz,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    ...additionalProperties,
+    'avatar_url': ?avatarUrl?.toString(),
+    'displayname': ?displayname,
+    'm.tz': ?mTz,
+  };
 
   /// The user's avatar URL if they have set one, otherwise not present.
   Uri? avatarUrl;
@@ -3948,18 +3715,12 @@ class GetPublicRoomsResponse {
       prevBatch = ((v) => v != null ? v as String : null)(json['prev_batch']),
       totalRoomCountEstimate = ((v) =>
           v != null ? v as int : null)(json['total_room_count_estimate']);
-  Map<String, Object?> toJson() {
-    final nextBatch = this.nextBatch;
-    final prevBatch = this.prevBatch;
-    final totalRoomCountEstimate = this.totalRoomCountEstimate;
-    return {
-      'chunk': chunk.map((v) => v.toJson()).toList(),
-      if (nextBatch != null) 'next_batch': nextBatch,
-      if (prevBatch != null) 'prev_batch': prevBatch,
-      if (totalRoomCountEstimate != null)
-        'total_room_count_estimate': totalRoomCountEstimate,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'chunk': chunk.map((v) => v.toJson()).toList(),
+    'next_batch': ?nextBatch,
+    'prev_batch': ?prevBatch,
+    'total_room_count_estimate': ?totalRoomCountEstimate,
+  };
 
   /// A paginated chunk of published rooms.
   List<PublishedRoomsChunk> chunk;
@@ -4002,18 +3763,12 @@ class PublicRoomQueryFilter {
     : genericSearchTerm = ((v) =>
           v != null ? v as String : null)(json['generic_search_term']),
       roomTypes = ((v) => v != null
-          ? (v as List)
-                .map((v) => ((v) => v != null ? v as String : null)(v))
-                .toList()
+          ? (v as List).map((v) => v != null ? v as String : null).toList()
           : null)(json['room_types']);
-  Map<String, Object?> toJson() {
-    final genericSearchTerm = this.genericSearchTerm;
-    final roomTypes = this.roomTypes;
-    return {
-      if (genericSearchTerm != null) 'generic_search_term': genericSearchTerm,
-      if (roomTypes != null) 'room_types': roomTypes.map((v) => v).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'generic_search_term': ?genericSearchTerm,
+    'room_types': ?roomTypes,
+  };
 
   /// An optional string to search for in the room metadata, e.g. name,
   /// topic, canonical alias, etc.
@@ -4055,18 +3810,12 @@ class QueryPublicRoomsResponse {
       prevBatch = ((v) => v != null ? v as String : null)(json['prev_batch']),
       totalRoomCountEstimate = ((v) =>
           v != null ? v as int : null)(json['total_room_count_estimate']);
-  Map<String, Object?> toJson() {
-    final nextBatch = this.nextBatch;
-    final prevBatch = this.prevBatch;
-    final totalRoomCountEstimate = this.totalRoomCountEstimate;
-    return {
-      'chunk': chunk.map((v) => v.toJson()).toList(),
-      if (nextBatch != null) 'next_batch': nextBatch,
-      if (prevBatch != null) 'prev_batch': prevBatch,
-      if (totalRoomCountEstimate != null)
-        'total_room_count_estimate': totalRoomCountEstimate,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'chunk': chunk.map((v) => v.toJson()).toList(),
+    'next_batch': ?nextBatch,
+    'prev_batch': ?prevBatch,
+    'total_room_count_estimate': ?totalRoomCountEstimate,
+  };
 
   /// A paginated chunk of published rooms.
   List<PublishedRoomsChunk> chunk;
@@ -4109,19 +3858,13 @@ class PusherData {
     : format = ((v) => v != null ? v as String : null)(json['format']),
       url = ((v) => v != null ? Uri.parse(v as String) : null)(json['url']),
       additionalProperties = Map.fromEntries(
-        json.entries
-            .where((e) => !['format', 'url'].contains(e.key))
-            .map((e) => MapEntry(e.key, e.value as Object?)),
+        json.entries.where((e) => !['format', 'url'].contains(e.key)),
       );
-  Map<String, Object?> toJson() {
-    final format = this.format;
-    final url = this.url;
-    return {
-      ...additionalProperties,
-      if (format != null) 'format': format,
-      if (url != null) 'url': url.toString(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    ...additionalProperties,
+    'format': ?format,
+    'url': ?url?.toString(),
+  };
 
   /// The format to use when sending notifications to the Push
   /// Gateway.
@@ -4199,27 +3942,27 @@ class Pusher implements PusherId {
       kind = json['kind'] as String,
       lang = json['lang'] as String,
       profileTag = ((v) => v != null ? v as String : null)(json['profile_tag']);
-  Map<String, Object?> toJson() {
-    final profileTag = this.profileTag;
-    return {
-      'app_id': appId,
-      'pushkey': pushkey,
-      'app_display_name': appDisplayName,
-      'data': data.toJson(),
-      'device_display_name': deviceDisplayName,
-      'kind': kind,
-      'lang': lang,
-      if (profileTag != null) 'profile_tag': profileTag,
-    };
-  }
+  @dart.override
+  Map<String, Object?> toJson() => {
+    'app_id': appId,
+    'pushkey': pushkey,
+    'app_display_name': appDisplayName,
+    'data': data.toJson(),
+    'device_display_name': deviceDisplayName,
+    'kind': kind,
+    'lang': lang,
+    'profile_tag': ?profileTag,
+  };
 
   /// This is a reverse-DNS style identifier for the application.
   /// Max length, 64 chars.
+  @dart.override
   String appId;
 
   /// This is a unique identifier for this pusher. See `/set` for
   /// more detail.
   /// Max length, 512 bytes.
+  @dart.override
   String pushkey;
 
   /// A string that will allow the user to identify what application
@@ -4289,20 +4032,14 @@ class PushCondition {
       key = ((v) => v != null ? v as String : null)(json['key']),
       kind = json['kind'] as String,
       pattern = ((v) => v != null ? v as String : null)(json['pattern']),
-      value = ((v) => v != null ? v as Object? : null)(json['value']);
-  Map<String, Object?> toJson() {
-    final is$ = this.is$;
-    final key = this.key;
-    final pattern = this.pattern;
-    final value = this.value;
-    return {
-      if (is$ != null) 'is': is$,
-      if (key != null) 'key': key,
-      'kind': kind,
-      if (pattern != null) 'pattern': pattern,
-      if (value != null) 'value': value,
-    };
-  }
+      value = json['value'];
+  Map<String, Object?> toJson() => {
+    'is': ?is$,
+    'key': ?key,
+    'kind': kind,
+    'pattern': ?pattern,
+    'value': ?value,
+  };
 
   /// Required for `room_member_count` conditions. A decimal integer
   /// optionally prefixed by one of, ==, <, >, >= or <=. A prefix of < matches
@@ -4360,7 +4097,7 @@ class PushRule {
   });
 
   PushRule.fromJson(Map<String, Object?> json)
-    : actions = (json['actions'] as List).map((v) => v as Object?).toList(),
+    : actions = json['actions'] as List<Object?>,
       conditions = ((v) => v != null
           ? (v as List)
                 .map((v) => PushCondition.fromJson(v as Map<String, Object?>))
@@ -4370,19 +4107,14 @@ class PushRule {
       enabled = json['enabled'] as bool,
       pattern = ((v) => v != null ? v as String : null)(json['pattern']),
       ruleId = json['rule_id'] as String;
-  Map<String, Object?> toJson() {
-    final conditions = this.conditions;
-    final pattern = this.pattern;
-    return {
-      'actions': actions.map((v) => v).toList(),
-      if (conditions != null)
-        'conditions': conditions.map((v) => v.toJson()).toList(),
-      'default': default$,
-      'enabled': enabled,
-      if (pattern != null) 'pattern': pattern,
-      'rule_id': ruleId,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'actions': actions,
+    'conditions': ?conditions?.map((v) => v.toJson()).toList(),
+    'default': default$,
+    'enabled': enabled,
+    'pattern': ?pattern,
+    'rule_id': ruleId,
+  };
 
   /// The actions to perform when this rule is matched.
   List<Object?> actions;
@@ -4459,22 +4191,13 @@ class PushRuleSet {
                 .map((v) => PushRule.fromJson(v as Map<String, Object?>))
                 .toList()
           : null)(json['underride']);
-  Map<String, Object?> toJson() {
-    final content = this.content;
-    final override = this.override;
-    final room = this.room;
-    final sender = this.sender;
-    final underride = this.underride;
-    return {
-      if (content != null) 'content': content.map((v) => v.toJson()).toList(),
-      if (override != null)
-        'override': override.map((v) => v.toJson()).toList(),
-      if (room != null) 'room': room.map((v) => v.toJson()).toList(),
-      if (sender != null) 'sender': sender.map((v) => v.toJson()).toList(),
-      if (underride != null)
-        'underride': underride.map((v) => v.toJson()).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'content': ?content?.map((v) => v.toJson()).toList(),
+    'override': ?override?.map((v) => v.toJson()).toList(),
+    'room': ?room?.map((v) => v.toJson()).toList(),
+    'sender': ?sender?.map((v) => v.toJson()).toList(),
+    'underride': ?underride?.map((v) => v.toJson()).toList(),
+  };
 
   ///
   List<PushRule>? content;
@@ -4543,22 +4266,13 @@ class GetPushRulesGlobalResponse {
                 .map((v) => PushRule.fromJson(v as Map<String, Object?>))
                 .toList()
           : null)(json['underride']);
-  Map<String, Object?> toJson() {
-    final content = this.content;
-    final override = this.override;
-    final room = this.room;
-    final sender = this.sender;
-    final underride = this.underride;
-    return {
-      if (content != null) 'content': content.map((v) => v.toJson()).toList(),
-      if (override != null)
-        'override': override.map((v) => v.toJson()).toList(),
-      if (room != null) 'room': room.map((v) => v.toJson()).toList(),
-      if (sender != null) 'sender': sender.map((v) => v.toJson()).toList(),
-      if (underride != null)
-        'underride': underride.map((v) => v.toJson()).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'content': ?content?.map((v) => v.toJson()).toList(),
+    'override': ?override?.map((v) => v.toJson()).toList(),
+    'room': ?room?.map((v) => v.toJson()).toList(),
+    'sender': ?sender?.map((v) => v.toJson()).toList(),
+    'underride': ?underride?.map((v) => v.toJson()).toList(),
+  };
 
   ///
   List<PushRule>? content;
@@ -4617,15 +4331,11 @@ class RefreshResponse {
       expiresInMs = ((v) => v != null ? v as int : null)(json['expires_in_ms']),
       refreshToken = ((v) =>
           v != null ? v as String : null)(json['refresh_token']);
-  Map<String, Object?> toJson() {
-    final expiresInMs = this.expiresInMs;
-    final refreshToken = this.refreshToken;
-    return {
-      'access_token': accessToken,
-      if (expiresInMs != null) 'expires_in_ms': expiresInMs,
-      if (refreshToken != null) 'refresh_token': refreshToken,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'access_token': accessToken,
+    'expires_in_ms': ?expiresInMs,
+    'refresh_token': ?refreshToken,
+  };
 
   /// The new access token to use.
   String accessToken;
@@ -4684,21 +4394,14 @@ class RegisterResponse {
       refreshToken = ((v) =>
           v != null ? v as String : null)(json['refresh_token']),
       userId = json['user_id'] as UserId;
-  Map<String, Object?> toJson() {
-    final accessToken = this.accessToken;
-    final deviceId = this.deviceId;
-    final expiresInMs = this.expiresInMs;
-    final homeServer = this.homeServer;
-    final refreshToken = this.refreshToken;
-    return {
-      if (accessToken != null) 'access_token': accessToken,
-      if (deviceId != null) 'device_id': deviceId,
-      if (expiresInMs != null) 'expires_in_ms': expiresInMs,
-      if (homeServer != null) 'home_server': homeServer,
-      if (refreshToken != null) 'refresh_token': refreshToken,
-      'user_id': userId,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'access_token': ?accessToken,
+    'device_id': ?deviceId,
+    'expires_in_ms': ?expiresInMs,
+    'home_server': ?homeServer,
+    'refresh_token': ?refreshToken,
+    'user_id': userId,
+  };
 
   /// An access token for the account.
   /// This access token can then be used to authorise other requests.
@@ -5069,24 +4772,14 @@ class EventContext {
                 .map((v) => MatrixEvent.fromJson(v as Map<String, Object?>))
                 .toList()
           : null)(json['state']);
-  Map<String, Object?> toJson() {
-    final end = this.end;
-    final event = this.event;
-    final eventsAfter = this.eventsAfter;
-    final eventsBefore = this.eventsBefore;
-    final start = this.start;
-    final state = this.state;
-    return {
-      if (end != null) 'end': end,
-      if (event != null) 'event': event.toJson(),
-      if (eventsAfter != null)
-        'events_after': eventsAfter.map((v) => v.toJson()).toList(),
-      if (eventsBefore != null)
-        'events_before': eventsBefore.map((v) => v.toJson()).toList(),
-      if (start != null) 'start': start,
-      if (state != null) 'state': state.map((v) => v.toJson()).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'end': ?end,
+    'event': ?event?.toJson(),
+    'events_after': ?eventsAfter?.map((v) => v.toJson()).toList(),
+    'events_before': ?eventsBefore?.map((v) => v.toJson()).toList(),
+    'start': ?start,
+    'state': ?state?.map((v) => v.toJson()).toList(),
+  };
 
   /// A token that can be used to paginate forwards with using [`GET /messages`](https://spec.matrix.org/unstable/client-server-api/#get_matrixclientv3roomsroomidmessages).
   String? end;
@@ -5135,14 +4828,10 @@ class RoomMember {
           v != null ? Uri.parse(v as String) : null)(json['avatar_url']),
       displayName = ((v) =>
           v != null ? v as String : null)(json['display_name']);
-  Map<String, Object?> toJson() {
-    final avatarUrl = this.avatarUrl;
-    final displayName = this.displayName;
-    return {
-      if (avatarUrl != null) 'avatar_url': avatarUrl.toString(),
-      if (displayName != null) 'display_name': displayName,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'avatar_url': ?avatarUrl?.toString(),
+    'display_name': ?displayName,
+  };
 
   /// The avatar of the user this object is representing, as an [`mxc://` URI](https://spec.matrix.org/unstable/client-server-api/#matrix-content-mxc-uris).
   Uri? avatarUrl;
@@ -5183,16 +4872,12 @@ class GetRoomEventsResponse {
                 .map((v) => MatrixEvent.fromJson(v as Map<String, Object?>))
                 .toList()
           : null)(json['state']);
-  Map<String, Object?> toJson() {
-    final end = this.end;
-    final state = this.state;
-    return {
-      'chunk': chunk.map((v) => v.toJson()).toList(),
-      if (end != null) 'end': end,
-      'start': start,
-      if (state != null) 'state': state.map((v) => v.toJson()).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'chunk': chunk.map((v) => v.toJson()).toList(),
+    'end': ?end,
+    'start': start,
+    'state': ?state?.map((v) => v.toJson()).toList(),
+  };
 
   /// A list of room events. The order depends on the `dir` parameter.
   /// For `dir=b` events will be in reverse-chronological order,
@@ -5272,16 +4957,11 @@ class IncludeEventContext {
       beforeLimit = ((v) => v != null ? v as int : null)(json['before_limit']),
       includeProfile = ((v) =>
           v != null ? v as bool : null)(json['include_profile']);
-  Map<String, Object?> toJson() {
-    final afterLimit = this.afterLimit;
-    final beforeLimit = this.beforeLimit;
-    final includeProfile = this.includeProfile;
-    return {
-      if (afterLimit != null) 'after_limit': afterLimit,
-      if (beforeLimit != null) 'before_limit': beforeLimit,
-      if (includeProfile != null) 'include_profile': includeProfile,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'after_limit': ?afterLimit,
+    'before_limit': ?beforeLimit,
+    'include_profile': ?includeProfile,
+  };
 
   /// How many events after the result are
   /// returned. By default, this is `5`.
@@ -5335,20 +5015,13 @@ class EventFilter {
       types = ((v) => v != null
           ? (v as List).map((v) => v as String).toList()
           : null)(json['types']);
-  Map<String, Object?> toJson() {
-    final limit = this.limit;
-    final notSenders = this.notSenders;
-    final notTypes = this.notTypes;
-    final senders = this.senders;
-    final types = this.types;
-    return {
-      if (limit != null) 'limit': limit,
-      if (notSenders != null) 'not_senders': notSenders.map((v) => v).toList(),
-      if (notTypes != null) 'not_types': notTypes.map((v) => v).toList(),
-      if (senders != null) 'senders': senders.map((v) => v).toList(),
-      if (types != null) 'types': types.map((v) => v).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'limit': ?limit,
+    'not_senders': ?notSenders,
+    'not_types': ?notTypes,
+    'senders': ?senders,
+    'types': ?types,
+  };
 
   /// The maximum number of events to return, must be an integer greater than 0.
   ///
@@ -5410,24 +5083,14 @@ class RoomEventFilter {
           : null)(json['rooms']),
       unreadThreadNotifications = ((v) =>
           v != null ? v as bool : null)(json['unread_thread_notifications']);
-  Map<String, Object?> toJson() {
-    final containsUrl = this.containsUrl;
-    final includeRedundantMembers = this.includeRedundantMembers;
-    final lazyLoadMembers = this.lazyLoadMembers;
-    final notRooms = this.notRooms;
-    final rooms = this.rooms;
-    final unreadThreadNotifications = this.unreadThreadNotifications;
-    return {
-      if (containsUrl != null) 'contains_url': containsUrl,
-      if (includeRedundantMembers != null)
-        'include_redundant_members': includeRedundantMembers,
-      if (lazyLoadMembers != null) 'lazy_load_members': lazyLoadMembers,
-      if (notRooms != null) 'not_rooms': notRooms.map((v) => v).toList(),
-      if (rooms != null) 'rooms': rooms.map((v) => v).toList(),
-      if (unreadThreadNotifications != null)
-        'unread_thread_notifications': unreadThreadNotifications,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'contains_url': ?containsUrl,
+    'include_redundant_members': ?includeRedundantMembers,
+    'lazy_load_members': ?lazyLoadMembers,
+    'not_rooms': ?notRooms,
+    'rooms': ?rooms,
+    'unread_thread_notifications': ?unreadThreadNotifications,
+  };
 
   /// If `true`, includes only events with a `url` key in their content. If `false`, excludes those events. If omitted, `url` key is not considered for filtering.
   bool? containsUrl;
@@ -5521,55 +5184,47 @@ class SearchFilter implements EventFilter, RoomEventFilter {
           : null)(json['rooms']),
       unreadThreadNotifications = ((v) =>
           v != null ? v as bool : null)(json['unread_thread_notifications']);
-  Map<String, Object?> toJson() {
-    final limit = this.limit;
-    final notSenders = this.notSenders;
-    final notTypes = this.notTypes;
-    final senders = this.senders;
-    final types = this.types;
-    final containsUrl = this.containsUrl;
-    final includeRedundantMembers = this.includeRedundantMembers;
-    final lazyLoadMembers = this.lazyLoadMembers;
-    final notRooms = this.notRooms;
-    final rooms = this.rooms;
-    final unreadThreadNotifications = this.unreadThreadNotifications;
-    return {
-      if (limit != null) 'limit': limit,
-      if (notSenders != null) 'not_senders': notSenders.map((v) => v).toList(),
-      if (notTypes != null) 'not_types': notTypes.map((v) => v).toList(),
-      if (senders != null) 'senders': senders.map((v) => v).toList(),
-      if (types != null) 'types': types.map((v) => v).toList(),
-      if (containsUrl != null) 'contains_url': containsUrl,
-      if (includeRedundantMembers != null)
-        'include_redundant_members': includeRedundantMembers,
-      if (lazyLoadMembers != null) 'lazy_load_members': lazyLoadMembers,
-      if (notRooms != null) 'not_rooms': notRooms.map((v) => v).toList(),
-      if (rooms != null) 'rooms': rooms.map((v) => v).toList(),
-      if (unreadThreadNotifications != null)
-        'unread_thread_notifications': unreadThreadNotifications,
-    };
-  }
+  @dart.override
+  Map<String, Object?> toJson() => {
+    'limit': ?limit,
+    'not_senders': ?notSenders,
+    'not_types': ?notTypes,
+    'senders': ?senders,
+    'types': ?types,
+    'contains_url': ?containsUrl,
+    'include_redundant_members': ?includeRedundantMembers,
+    'lazy_load_members': ?lazyLoadMembers,
+    'not_rooms': ?notRooms,
+    'rooms': ?rooms,
+    'unread_thread_notifications': ?unreadThreadNotifications,
+  };
 
   /// The maximum number of events to return, must be an integer greater than 0.
   ///
   /// Servers should apply a default value, and impose a maximum value to avoid
   /// resource exhaustion.
   ///
+  @dart.override
   int? limit;
 
   /// A list of sender IDs to exclude. If this list is absent then no senders are excluded. A matching sender will be excluded even if it is listed in the `senders` filter.
+  @dart.override
   List<UserId>? notSenders;
 
   /// A list of event types to exclude. If this list is absent then no event types are excluded. A matching type will be excluded even if it is listed in the `types` filter. A `*` can be used as a wildcard to match any sequence of characters.
+  @dart.override
   List<String>? notTypes;
 
   /// A list of senders IDs to include. If this list is absent then all senders are included.
+  @dart.override
   List<UserId>? senders;
 
   /// A list of event types to include. If this list is absent then all event types are included. A `*` can be used as a wildcard to match any sequence of characters.
+  @dart.override
   List<String>? types;
 
   /// If `true`, includes only events with a `url` key in their content. If `false`, excludes those events. If omitted, `url` key is not considered for filtering.
+  @dart.override
   bool? containsUrl;
 
   /// If `true`, sends all membership events for all events, even if they have already
@@ -5577,21 +5232,26 @@ class SearchFilter implements EventFilter, RoomEventFilter {
   /// apply unless `lazy_load_members` is `true`. See
   /// [Lazy-loading room members](https://spec.matrix.org/unstable/client-server-api/#lazy-loading-room-members)
   /// for more information. Defaults to `false`.
+  @dart.override
   bool? includeRedundantMembers;
 
   /// If `true`, enables lazy-loading of membership events. See
   /// [Lazy-loading room members](https://spec.matrix.org/unstable/client-server-api/#lazy-loading-room-members)
   /// for more information. Defaults to `false`.
+  @dart.override
   bool? lazyLoadMembers;
 
   /// A list of room IDs to exclude. If this list is absent then no rooms are excluded. A matching room will be excluded even if it is listed in the `rooms` filter.
+  @dart.override
   List<RoomId>? notRooms;
 
   /// A list of room IDs to include. If this list is absent then all rooms are included.
+  @dart.override
   List<RoomId>? rooms;
 
   /// If `true`, enables per-[thread](https://spec.matrix.org/unstable/client-server-api/#threading) notification
   /// counts. Only applies to the `/sync` endpoint. Defaults to `false`.
+  @dart.override
   bool? unreadThreadNotifications;
 
   @dart.override
@@ -5646,10 +5306,7 @@ class Group {
     : key = ((v) => v != null
           ? GroupKey.values.fromString(v as String)!
           : null)(json['key']);
-  Map<String, Object?> toJson() {
-    final key = this.key;
-    return {if (key != null) 'key': key.name};
-  }
+  Map<String, Object?> toJson() => {'key': ?key?.name};
 
   /// Key that defines the group.
   GroupKey? key;
@@ -5674,12 +5331,9 @@ class Groupings {
                 .map((v) => Group.fromJson(v as Map<String, Object?>))
                 .toList()
           : null)(json['group_by']);
-  Map<String, Object?> toJson() {
-    final groupBy = this.groupBy;
-    return {
-      if (groupBy != null) 'group_by': groupBy.map((v) => v.toJson()).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'group_by': ?groupBy?.map((v) => v.toJson()).toList(),
+  };
 
   /// List of groups to request.
   List<Group>? groupBy;
@@ -5750,23 +5404,15 @@ class RoomEventsCriteria {
           ? SearchOrder.values.fromString(v as String)!
           : null)(json['order_by']),
       searchTerm = json['search_term'] as String;
-  Map<String, Object?> toJson() {
-    final eventContext = this.eventContext;
-    final filter = this.filter;
-    final groupings = this.groupings;
-    final includeState = this.includeState;
-    final keys = this.keys;
-    final orderBy = this.orderBy;
-    return {
-      if (eventContext != null) 'event_context': eventContext.toJson(),
-      if (filter != null) 'filter': filter.toJson(),
-      if (groupings != null) 'groupings': groupings.toJson(),
-      if (includeState != null) 'include_state': includeState,
-      if (keys != null) 'keys': keys.map((v) => v.name).toList(),
-      if (orderBy != null) 'order_by': orderBy.name,
-      'search_term': searchTerm,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'event_context': ?eventContext?.toJson(),
+    'filter': ?filter?.toJson(),
+    'groupings': ?groupings?.toJson(),
+    'include_state': ?includeState,
+    'keys': ?keys?.map((v) => v.name).toList(),
+    'order_by': ?orderBy?.name,
+    'search_term': searchTerm,
+  };
 
   /// Configures whether any context for the events
   /// returned are included in the response.
@@ -5827,10 +5473,7 @@ class Categories {
     : roomEvents = ((v) => v != null
           ? RoomEventsCriteria.fromJson(v as Map<String, Object?>)
           : null)(json['room_events']);
-  Map<String, Object?> toJson() {
-    final roomEvents = this.roomEvents;
-    return {if (roomEvents != null) 'room_events': roomEvents.toJson()};
-  }
+  Map<String, Object?> toJson() => {'room_events': ?roomEvents?.toJson()};
 
   /// Mapping of category name to search criteria.
   RoomEventsCriteria? roomEvents;
@@ -5857,16 +5500,11 @@ class GroupValue {
       results = ((v) => v != null
           ? (v as List).map((v) => v as String).toList()
           : null)(json['results']);
-  Map<String, Object?> toJson() {
-    final nextBatch = this.nextBatch;
-    final order = this.order;
-    final results = this.results;
-    return {
-      if (nextBatch != null) 'next_batch': nextBatch,
-      if (order != null) 'order': order,
-      if (results != null) 'results': results.map((v) => v).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'next_batch': ?nextBatch,
+    'order': ?order,
+    'results': ?results,
+  };
 
   /// Token that can be used to get the next batch
   /// of results in the group, by passing as the
@@ -5905,14 +5543,10 @@ class UserProfile {
           v != null ? Uri.parse(v as String) : null)(json['avatar_url']),
       displayname = ((v) =>
           v != null ? v as String : null)(json['displayname']);
-  Map<String, Object?> toJson() {
-    final avatarUrl = this.avatarUrl;
-    final displayname = this.displayname;
-    return {
-      if (avatarUrl != null) 'avatar_url': avatarUrl.toString(),
-      if (displayname != null) 'displayname': displayname,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'avatar_url': ?avatarUrl?.toString(),
+    'displayname': ?displayname,
+  };
 
   ///
   Uri? avatarUrl;
@@ -5962,23 +5596,13 @@ class SearchResultsEventContext {
             )
           : null)(json['profile_info']),
       start = ((v) => v != null ? v as String : null)(json['start']);
-  Map<String, Object?> toJson() {
-    final end = this.end;
-    final eventsAfter = this.eventsAfter;
-    final eventsBefore = this.eventsBefore;
-    final profileInfo = this.profileInfo;
-    final start = this.start;
-    return {
-      if (end != null) 'end': end,
-      if (eventsAfter != null)
-        'events_after': eventsAfter.map((v) => v.toJson()).toList(),
-      if (eventsBefore != null)
-        'events_before': eventsBefore.map((v) => v.toJson()).toList(),
-      if (profileInfo != null)
-        'profile_info': profileInfo.map((k, v) => MapEntry(k, v.toJson())),
-      if (start != null) 'start': start,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'end': ?end,
+    'events_after': ?eventsAfter?.map((v) => v.toJson()).toList(),
+    'events_before': ?eventsBefore?.map((v) => v.toJson()).toList(),
+    'profile_info': ?profileInfo?.map((k, v) => MapEntry(k, v.toJson())),
+    'start': ?start,
+  };
 
   /// Pagination token for the end of the chunk
   String? end;
@@ -6028,16 +5652,11 @@ class Result {
       result = ((v) => v != null
           ? MatrixEvent.fromJson(v as Map<String, Object?>)
           : null)(json['result']);
-  Map<String, Object?> toJson() {
-    final context = this.context;
-    final rank = this.rank;
-    final result = this.result;
-    return {
-      if (context != null) 'context': context.toJson(),
-      if (rank != null) 'rank': rank,
-      if (result != null) 'result': result.toJson(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'context': ?context?.toJson(),
+    'rank': ?rank,
+    'result': ?result?.toJson(),
+  };
 
   /// Context for result, if requested.
   SearchResultsEventContext? context;
@@ -6107,28 +5726,18 @@ class ResultRoomEvents {
               ),
             )
           : null)(json['state']);
-  Map<String, Object?> toJson() {
-    final count = this.count;
-    final groups = this.groups;
-    final highlights = this.highlights;
-    final nextBatch = this.nextBatch;
-    final results = this.results;
-    final state = this.state;
-    return {
-      if (count != null) 'count': count,
-      if (groups != null)
-        'groups': groups.map(
-          (k, v) => MapEntry(k, v.map((k, v) => MapEntry(k, v.toJson()))),
-        ),
-      if (highlights != null) 'highlights': highlights.map((v) => v).toList(),
-      if (nextBatch != null) 'next_batch': nextBatch,
-      if (results != null) 'results': results.map((v) => v.toJson()).toList(),
-      if (state != null)
-        'state': state.map(
-          (k, v) => MapEntry(k, v.map((v) => v.toJson()).toList()),
-        ),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'count': ?count,
+    'groups': ?groups?.map(
+      (k, v) => MapEntry(k, v.map((k, v) => MapEntry(k, v.toJson()))),
+    ),
+    'highlights': ?highlights,
+    'next_batch': ?nextBatch,
+    'results': ?results?.map((v) => v.toJson()).toList(),
+    'state': ?state?.map(
+      (k, v) => MapEntry(k, v.map((v) => v.toJson()).toList()),
+    ),
+  };
 
   /// An approximate count of the total number of results found.
   int? count;
@@ -6186,10 +5795,7 @@ class ResultCategories {
     : roomEvents = ((v) => v != null
           ? ResultRoomEvents.fromJson(v as Map<String, Object?>)
           : null)(json['room_events']);
-  Map<String, Object?> toJson() {
-    final roomEvents = this.roomEvents;
-    return {if (roomEvents != null) 'room_events': roomEvents.toJson()};
-  }
+  Map<String, Object?> toJson() => {'room_events': ?roomEvents?.toJson()};
 
   /// Mapping of category name to search criteria.
   ResultRoomEvents? roomEvents;
@@ -6326,8 +5932,8 @@ class Protocol {
   Map<String, Object?> toJson() => {
     'field_types': fieldTypes.map((k, v) => MapEntry(k, v.toJson())),
     'icon': icon,
-    'location_fields': locationFields.map((v) => v).toList(),
-    'user_fields': userFields.map((v) => v).toList(),
+    'location_fields': locationFields,
+    'user_fields': userFields,
   };
 
   /// The type definitions for the fields defined in `user_fields` and
@@ -6381,15 +5987,12 @@ class ProtocolInstance {
       fields = json['fields'] as Map<String, Object?>,
       icon = ((v) => v != null ? v as String : null)(json['icon']),
       networkId = json['network_id'] as String;
-  Map<String, Object?> toJson() {
-    final icon = this.icon;
-    return {
-      'desc': desc,
-      'fields': fields,
-      if (icon != null) 'icon': icon,
-      'network_id': networkId,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'desc': desc,
+    'fields': fields,
+    'icon': ?icon,
+    'network_id': networkId,
+  };
 
   /// A human-readable description for the protocol, such as the name.
   String desc;
@@ -6425,10 +6028,7 @@ class Instances$1 {
 
   Instances$1.fromJson(Map<String, Object?> json)
     : instanceId = ((v) => v != null ? v as String : null)(json['instance_id']);
-  Map<String, Object?> toJson() {
-    final instanceId = this.instanceId;
-    return {if (instanceId != null) 'instance_id': instanceId};
-  }
+  Map<String, Object?> toJson() => {'instance_id': ?instanceId};
 
   /// A unique identifier for this instance on the homeserver. This field is added
   /// to the response of [`GET /_matrix/app/v1/thirdparty/protocol/{protocol}`](https://spec.matrix.org/unstable/application-service-api/#get_matrixappv1thirdpartyprotocolprotocol)
@@ -6466,29 +6066,30 @@ class Instances$2 implements ProtocolInstance, Instances$1 {
       icon = ((v) => v != null ? v as String : null)(json['icon']),
       networkId = json['network_id'] as String,
       instanceId = ((v) => v != null ? v as String : null)(json['instance_id']);
-  Map<String, Object?> toJson() {
-    final icon = this.icon;
-    final instanceId = this.instanceId;
-    return {
-      'desc': desc,
-      'fields': fields,
-      if (icon != null) 'icon': icon,
-      'network_id': networkId,
-      if (instanceId != null) 'instance_id': instanceId,
-    };
-  }
+  @dart.override
+  Map<String, Object?> toJson() => {
+    'desc': desc,
+    'fields': fields,
+    'icon': ?icon,
+    'network_id': networkId,
+    'instance_id': ?instanceId,
+  };
 
   /// A human-readable description for the protocol, such as the name.
+  @dart.override
   String desc;
 
   /// Preset values for `fields` the client may use to search by.
+  @dart.override
   Map<String, Object?> fields;
 
   /// An optional content URI representing the protocol. Overrides the one provided
   /// at the higher level Protocol object.
+  @dart.override
   String? icon;
 
   /// A unique identifier across all instances.
+  @dart.override
   String networkId;
 
   /// A unique identifier for this instance on the homeserver. This field is added
@@ -6497,6 +6098,7 @@ class Instances$2 implements ProtocolInstance, Instances$1 {
   ///
   /// This is the identifier to use as the `third_party_instance_id` in a request to
   /// [`POST /_matrix/client/v3/publicRooms`](https://spec.matrix.org/unstable/client-server-api/#post_matrixclientv3publicrooms).
+  @dart.override
   String? instanceId;
 
   @dart.override
@@ -6574,11 +6176,12 @@ class GetProtocolMetadataResponse$2
       instances = (json['instances'] as List)
           .map((v) => Instances$2.fromJson(v as Map<String, Object?>))
           .toList();
+  @dart.override
   Map<String, Object?> toJson() => {
     'field_types': fieldTypes.map((k, v) => MapEntry(k, v.toJson())),
     'icon': icon,
-    'location_fields': locationFields.map((v) => v).toList(),
-    'user_fields': userFields.map((v) => v).toList(),
+    'location_fields': locationFields,
+    'user_fields': userFields,
     'instances': instances.map((v) => v.toJson()).toList(),
   };
 
@@ -6587,21 +6190,25 @@ class GetProtocolMetadataResponse$2
   /// The `string` key for this object is the field name itself.
   ///
   /// May be an empty object if no fields are defined.
+  @dart.override
   Map<String, FieldType> fieldTypes;
 
   /// A content URI representing an icon for the third-party protocol.
+  @dart.override
   String icon;
 
   /// Fields which may be used to identify a third-party location. These should be
   /// ordered to suggest the way that entities may be grouped, where higher
   /// groupings are ordered first. For example, the name of a network should be
   /// searched before the name of a channel.
+  @dart.override
   List<String> locationFields;
 
   /// Fields which may be used to identify a third-party user. These should be
   /// ordered to suggest the way that entities may be grouped, where higher
   /// groupings are ordered first. For example, the name of a network should be
   /// searched before the nickname of a user.
+  @dart.override
   List<String> userFields;
 
   /// A list of objects representing independent instances of configuration.
@@ -6612,6 +6219,7 @@ class GetProtocolMetadataResponse$2
   /// [`GET /_matrix/app/v1/thirdparty/protocol/{protocol}`](https://spec.matrix.org/unstable/application-service-api/#get_matrixappv1thirdpartyprotocolprotocol)
   /// to include an `instance_id` to serve as a unique identifier for each
   /// instance on the homeserver.
+  @dart.override
   List<Instances$2> instances;
 
   @dart.override
@@ -6689,11 +6297,12 @@ class GetProtocolsResponse$2 implements Protocol, GetProtocolsResponse$1 {
       instances = (json['instances'] as List)
           .map((v) => Instances$2.fromJson(v as Map<String, Object?>))
           .toList();
+  @dart.override
   Map<String, Object?> toJson() => {
     'field_types': fieldTypes.map((k, v) => MapEntry(k, v.toJson())),
     'icon': icon,
-    'location_fields': locationFields.map((v) => v).toList(),
-    'user_fields': userFields.map((v) => v).toList(),
+    'location_fields': locationFields,
+    'user_fields': userFields,
     'instances': instances.map((v) => v.toJson()).toList(),
   };
 
@@ -6702,21 +6311,25 @@ class GetProtocolsResponse$2 implements Protocol, GetProtocolsResponse$1 {
   /// The `string` key for this object is the field name itself.
   ///
   /// May be an empty object if no fields are defined.
+  @dart.override
   Map<String, FieldType> fieldTypes;
 
   /// A content URI representing an icon for the third-party protocol.
+  @dart.override
   String icon;
 
   /// Fields which may be used to identify a third-party location. These should be
   /// ordered to suggest the way that entities may be grouped, where higher
   /// groupings are ordered first. For example, the name of a network should be
   /// searched before the name of a channel.
+  @dart.override
   List<String> locationFields;
 
   /// Fields which may be used to identify a third-party user. These should be
   /// ordered to suggest the way that entities may be grouped, where higher
   /// groupings are ordered first. For example, the name of a network should be
   /// searched before the nickname of a user.
+  @dart.override
   List<String> userFields;
 
   /// A list of objects representing independent instances of configuration.
@@ -6727,6 +6340,7 @@ class GetProtocolsResponse$2 implements Protocol, GetProtocolsResponse$1 {
   /// [`GET /_matrix/app/v1/thirdparty/protocol/{protocol}`](https://spec.matrix.org/unstable/application-service-api/#get_matrixappv1thirdpartyprotocolprotocol)
   /// to include an `instance_id` to serve as a unique identifier for each
   /// instance on the homeserver.
+  @dart.override
   List<Instances$2> instances;
 
   @dart.override
@@ -6840,55 +6454,47 @@ class StateFilter implements EventFilter, RoomEventFilter {
           : null)(json['rooms']),
       unreadThreadNotifications = ((v) =>
           v != null ? v as bool : null)(json['unread_thread_notifications']);
-  Map<String, Object?> toJson() {
-    final limit = this.limit;
-    final notSenders = this.notSenders;
-    final notTypes = this.notTypes;
-    final senders = this.senders;
-    final types = this.types;
-    final containsUrl = this.containsUrl;
-    final includeRedundantMembers = this.includeRedundantMembers;
-    final lazyLoadMembers = this.lazyLoadMembers;
-    final notRooms = this.notRooms;
-    final rooms = this.rooms;
-    final unreadThreadNotifications = this.unreadThreadNotifications;
-    return {
-      if (limit != null) 'limit': limit,
-      if (notSenders != null) 'not_senders': notSenders.map((v) => v).toList(),
-      if (notTypes != null) 'not_types': notTypes.map((v) => v).toList(),
-      if (senders != null) 'senders': senders.map((v) => v).toList(),
-      if (types != null) 'types': types.map((v) => v).toList(),
-      if (containsUrl != null) 'contains_url': containsUrl,
-      if (includeRedundantMembers != null)
-        'include_redundant_members': includeRedundantMembers,
-      if (lazyLoadMembers != null) 'lazy_load_members': lazyLoadMembers,
-      if (notRooms != null) 'not_rooms': notRooms.map((v) => v).toList(),
-      if (rooms != null) 'rooms': rooms.map((v) => v).toList(),
-      if (unreadThreadNotifications != null)
-        'unread_thread_notifications': unreadThreadNotifications,
-    };
-  }
+  @dart.override
+  Map<String, Object?> toJson() => {
+    'limit': ?limit,
+    'not_senders': ?notSenders,
+    'not_types': ?notTypes,
+    'senders': ?senders,
+    'types': ?types,
+    'contains_url': ?containsUrl,
+    'include_redundant_members': ?includeRedundantMembers,
+    'lazy_load_members': ?lazyLoadMembers,
+    'not_rooms': ?notRooms,
+    'rooms': ?rooms,
+    'unread_thread_notifications': ?unreadThreadNotifications,
+  };
 
   /// The maximum number of events to return, must be an integer greater than 0.
   ///
   /// Servers should apply a default value, and impose a maximum value to avoid
   /// resource exhaustion.
   ///
+  @dart.override
   int? limit;
 
   /// A list of sender IDs to exclude. If this list is absent then no senders are excluded. A matching sender will be excluded even if it is listed in the `senders` filter.
+  @dart.override
   List<UserId>? notSenders;
 
   /// A list of event types to exclude. If this list is absent then no event types are excluded. A matching type will be excluded even if it is listed in the `types` filter. A `*` can be used as a wildcard to match any sequence of characters.
+  @dart.override
   List<String>? notTypes;
 
   /// A list of senders IDs to include. If this list is absent then all senders are included.
+  @dart.override
   List<UserId>? senders;
 
   /// A list of event types to include. If this list is absent then all event types are included. A `*` can be used as a wildcard to match any sequence of characters.
+  @dart.override
   List<String>? types;
 
   /// If `true`, includes only events with a `url` key in their content. If `false`, excludes those events. If omitted, `url` key is not considered for filtering.
+  @dart.override
   bool? containsUrl;
 
   /// If `true`, sends all membership events for all events, even if they have already
@@ -6896,21 +6502,26 @@ class StateFilter implements EventFilter, RoomEventFilter {
   /// apply unless `lazy_load_members` is `true`. See
   /// [Lazy-loading room members](https://spec.matrix.org/unstable/client-server-api/#lazy-loading-room-members)
   /// for more information. Defaults to `false`.
+  @dart.override
   bool? includeRedundantMembers;
 
   /// If `true`, enables lazy-loading of membership events. See
   /// [Lazy-loading room members](https://spec.matrix.org/unstable/client-server-api/#lazy-loading-room-members)
   /// for more information. Defaults to `false`.
+  @dart.override
   bool? lazyLoadMembers;
 
   /// A list of room IDs to exclude. If this list is absent then no rooms are excluded. A matching room will be excluded even if it is listed in the `rooms` filter.
+  @dart.override
   List<RoomId>? notRooms;
 
   /// A list of room IDs to include. If this list is absent then all rooms are included.
+  @dart.override
   List<RoomId>? rooms;
 
   /// If `true`, enables per-[thread](https://spec.matrix.org/unstable/client-server-api/#threading) notification
   /// counts. Only applies to the `/sync` endpoint. Defaults to `false`.
+  @dart.override
   bool? unreadThreadNotifications;
 
   @dart.override
@@ -6980,24 +6591,15 @@ class RoomFilter {
       timeline = ((v) => v != null
           ? StateFilter.fromJson(v as Map<String, Object?>)
           : null)(json['timeline']);
-  Map<String, Object?> toJson() {
-    final accountData = this.accountData;
-    final ephemeral = this.ephemeral;
-    final includeLeave = this.includeLeave;
-    final notRooms = this.notRooms;
-    final rooms = this.rooms;
-    final state = this.state;
-    final timeline = this.timeline;
-    return {
-      if (accountData != null) 'account_data': accountData.toJson(),
-      if (ephemeral != null) 'ephemeral': ephemeral.toJson(),
-      if (includeLeave != null) 'include_leave': includeLeave,
-      if (notRooms != null) 'not_rooms': notRooms.map((v) => v).toList(),
-      if (rooms != null) 'rooms': rooms.map((v) => v).toList(),
-      if (state != null) 'state': state.toJson(),
-      if (timeline != null) 'timeline': timeline.toJson(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'account_data': ?accountData?.toJson(),
+    'ephemeral': ?ephemeral?.toJson(),
+    'include_leave': ?includeLeave,
+    'not_rooms': ?notRooms,
+    'rooms': ?rooms,
+    'state': ?state?.toJson(),
+    'timeline': ?timeline?.toJson(),
+  };
 
   /// The per user account data to include for rooms.
   StateFilter? accountData;
@@ -7073,21 +6675,13 @@ class Filter {
       room = ((v) => v != null
           ? RoomFilter.fromJson(v as Map<String, Object?>)
           : null)(json['room']);
-  Map<String, Object?> toJson() {
-    final accountData = this.accountData;
-    final eventFields = this.eventFields;
-    final eventFormat = this.eventFormat;
-    final presence = this.presence;
-    final room = this.room;
-    return {
-      if (accountData != null) 'account_data': accountData.toJson(),
-      if (eventFields != null)
-        'event_fields': eventFields.map((v) => v).toList(),
-      if (eventFormat != null) 'event_format': eventFormat.name,
-      if (presence != null) 'presence': presence.toJson(),
-      if (room != null) 'room': room.toJson(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'account_data': ?accountData?.toJson(),
+    'event_fields': ?eventFields,
+    'event_format': ?eventFormat?.name,
+    'presence': ?presence?.toJson(),
+    'room': ?room?.toJson(),
+  };
 
   /// The user account data that isn't associated with rooms to include.
   EventFilter? accountData;
@@ -7182,14 +6776,9 @@ class Tag {
   Tag.fromJson(Map<String, Object?> json)
     : order = ((v) => v != null ? (v as num).toDouble() : null)(json['order']),
       additionalProperties = Map.fromEntries(
-        json.entries
-            .where((e) => !['order'].contains(e.key))
-            .map((e) => MapEntry(e.key, e.value as Object?)),
+        json.entries.where((e) => !['order'].contains(e.key)),
       );
-  Map<String, Object?> toJson() {
-    final order = this.order;
-    return {...additionalProperties, if (order != null) 'order': order};
-  }
+  Map<String, Object?> toJson() => {...additionalProperties, 'order': ?order};
 
   /// A number in a range `[0,1]` describing a relative
   /// position of the room under the given tag.
@@ -7219,15 +6808,11 @@ class Profile {
       displayName = ((v) =>
           v != null ? v as String : null)(json['display_name']),
       userId = json['user_id'] as UserId;
-  Map<String, Object?> toJson() {
-    final avatarUrl = this.avatarUrl;
-    final displayName = this.displayName;
-    return {
-      if (avatarUrl != null) 'avatar_url': avatarUrl.toString(),
-      if (displayName != null) 'display_name': displayName,
-      'user_id': userId,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'avatar_url': ?avatarUrl?.toString(),
+    'display_name': ?displayName,
+    'user_id': userId,
+  };
 
   /// The avatar url, as an [`mxc://` URI](https://spec.matrix.org/unstable/client-server-api/#matrix-content-mxc-uris), if one exists.
   Uri? avatarUrl;
@@ -7342,14 +6927,10 @@ class GetVersionsResponse {
           ? (v as Map<String, Object?>).map((k, v) => MapEntry(k, v as bool))
           : null)(json['unstable_features']),
       versions = (json['versions'] as List).map((v) => v as String).toList();
-  Map<String, Object?> toJson() {
-    final unstableFeatures = this.unstableFeatures;
-    return {
-      if (unstableFeatures != null)
-        'unstable_features': unstableFeatures.map((k, v) => MapEntry(k, v)),
-      'versions': versions.map((v) => v).toList(),
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'unstable_features': ?unstableFeatures,
+    'versions': versions,
+  };
 
   /// Experimental features the server supports. Features not listed here,
   /// or the lack of this property all together, indicate that a feature is
@@ -7377,18 +6958,15 @@ class CreateContentResponse {
   CreateContentResponse({required this.contentUri, this.unusedExpiresAt});
 
   CreateContentResponse.fromJson(Map<String, Object?> json)
-    : contentUri = ((json['content_uri'] as String).startsWith("mxc://")
+    : contentUri = ((json['content_uri'] as String).startsWith('mxc://')
           ? Uri.parse(json['content_uri'] as String)
-          : throw Exception("Uri not an mxc URI")),
+          : throw Exception('Uri not an mxc URI')),
       unusedExpiresAt = ((v) =>
           v != null ? v as int : null)(json['unused_expires_at']);
-  Map<String, Object?> toJson() {
-    final unusedExpiresAt = this.unusedExpiresAt;
-    return {
-      'content_uri': contentUri.toString(),
-      if (unusedExpiresAt != null) 'unused_expires_at': unusedExpiresAt,
-    };
-  }
+  Map<String, Object?> toJson() => {
+    'content_uri': contentUri.toString(),
+    'unused_expires_at': ?unusedExpiresAt,
+  };
 
   /// The [`mxc://` URI](https://spec.matrix.org/unstable/client-server-api/#matrix-content-mxc-uris) at
   /// which the content will be available, once it is uploaded.
