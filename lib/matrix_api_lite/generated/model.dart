@@ -1,7 +1,3 @@
-// SPDX-FileCopyrightText: 2019-Present Famedly GmbH
-//
-// SPDX-License-Identifier: AGPL-3.0-or-later
-
 import '../model/auth/authentication_data.dart';
 import '../model/auth/authentication_types.dart';
 import '../model/auth/authentication_identifier.dart';
