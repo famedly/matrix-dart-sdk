@@ -1866,6 +1866,128 @@ void main() {
       );
     });
 
+    group('failed file message', () {
+      const sendPath =
+          '/client/v3/rooms/!retry%3Aserver.abc/send/m.room.message';
+      late Room room;
+
+      setUp(() {
+        room = Room(id: RoomId('!retry:server.abc'), client: matrix);
+        // A retry names the thumbnail after the file.
+        for (final name in ['a.jpg', 'a.jpg.thumbnail.jpg', 'thumb.jpg']) {
+          FakeMatrixApi
+              .currentApi!
+              .api['POST']!['/media/v3/upload?filename=$name'] = (req) => {
+            'content_uri': 'mxc://example.com/retry',
+          };
+        }
+      });
+
+      Future<Uint8List?> cached(String host, String txid) =>
+          matrix.database.getFile(Uri(scheme: 'cache', host: host, path: txid));
+
+      List<dynamic> sentBodies(String txid) => FakeMatrixApi
+          .calledEndpoints['$sendPath/$txid']!
+          .map((body) => json.decode(body))
+          .toList();
+
+      // Uploads work, only sending the message fails the first time.
+      Future<Event> sendAndFail(
+        String txid, {
+        Event? inReplyTo,
+        EventId? editEventId,
+        int? shrinkImageMaxDimension,
+        Map<String, dynamic>? extraContent,
+        EventId? threadRootEventId,
+        EventId? threadLastEventId,
+      }) async {
+        final puts = FakeMatrixApi.currentApi!.api['PUT']!;
+        puts['$sendPath/$txid'] = (req) => {'errcode': 'M_UNKNOWN'};
+
+        final eventId = await room.sendFileEvent(
+          MatrixImageFile(bytes: Uint8List(10), name: 'a.jpg'),
+          txid: txid,
+          thumbnail: MatrixImageFile(bytes: Uint8List(3), name: 'thumb.jpg'),
+          inReplyTo: inReplyTo,
+          editEventId: editEventId,
+          shrinkImageMaxDimension: shrinkImageMaxDimension,
+          extraContent: extraContent,
+          threadRootEventId: threadRootEventId,
+          threadLastEventId: threadLastEventId,
+        );
+        expect(eventId, isNull);
+        expect(await cached('file', txid), isNotNull);
+        expect(await cached('thumbnail', txid), isNotNull);
+
+        puts['$sendPath/$txid'] = (req) => {'event_id': '\$sent'};
+        return (await matrix.database.getEventById(EventId(txid), room))!;
+      }
+
+      test('sendAgain sends the same message', () async {
+        final dimensions = <int>[];
+        matrix.customImageResizer = (arguments) async {
+          dimensions.add(arguments.maxDimension);
+          return MatrixImageFileResizedResponse(
+            bytes: Uint8List(5),
+            width: 1,
+            height: 1,
+          );
+        };
+        addTearDown(() => matrix.customImageResizer = null);
+        final parent = Event(
+          room: room,
+          eventId: EventId('\$parent'),
+          senderId: matrix.userID!,
+          originServerTs: DateTime.now(),
+          type: EventTypes.Message,
+          content: {'msgtype': 'm.text', 'body': 'parent'},
+        );
+        await updateLastEvent(parent);
+        addTearDown(() => matrix.rooms.remove(room));
+
+        final failed = await sendAndFail(
+          'retry',
+          inReplyTo: parent,
+          shrinkImageMaxDimension: 99,
+          extraContent: {'com.example.extra': 1},
+          threadRootEventId: EventId('\$root'),
+          threadLastEventId: EventId('\$last'),
+        );
+        expect(failed.unsigned?['thread_last_event_id'], '\$last');
+        expect(await failed.sendAgain(), '\$sent');
+
+        final [first, second] = sentBodies('retry');
+        expect(second, first);
+        expect(second['m.relates_to']['event_id'], '\$root');
+        expect(second['m.relates_to']['m.in_reply_to']['event_id'], '\$parent');
+        expect(second['com.example.extra'], 1);
+        expect(second.containsKey('unsigned'), isFalse);
+        expect(dimensions, [99, 99]);
+        expect(await cached('file', 'retry'), isNull);
+        expect(await cached('thumbnail', 'retry'), isNull);
+      });
+
+      test('sendAgain keeps an edit', () async {
+        final failed = await sendAndFail(
+          'retry_edit',
+          editEventId: EventId('\$original'),
+        );
+        await failed.sendAgain();
+
+        final [first, second] = sentBodies('retry_edit');
+        expect(second, first);
+        expect(second['m.relates_to']['event_id'], '\$original');
+      });
+
+      test('cancelSend removes the cached files', () async {
+        final failed = await sendAndFail('retry_cancel');
+        await failed.cancelSend();
+
+        expect(await cached('file', 'retry_cancel'), isNull);
+        expect(await cached('thumbnail', 'retry_cancel'), isNull);
+      });
+    });
+
     test('sendFileEvent video with customVideoThumbnailGenerator', () async {
       // A dedicated room so the sent video events don't leak into tests
       // using the shared `room`:

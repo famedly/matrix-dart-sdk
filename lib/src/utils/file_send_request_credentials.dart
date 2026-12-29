@@ -9,12 +9,16 @@ class FileSendRequestCredentials {
   final EventId? editEventId;
   final int? shrinkImageMaxDimension;
   final Map<String, dynamic>? extraContent;
+  final EventId? threadRootEventId;
+  final EventId? threadLastEventId;
 
   const FileSendRequestCredentials({
     this.inReplyTo,
     this.editEventId,
     this.shrinkImageMaxDimension,
     this.extraContent,
+    this.threadRootEventId,
+    this.threadLastEventId,
   });
 
   factory FileSendRequestCredentials.fromJson(Map<String, dynamic> json) =>
@@ -23,6 +27,8 @@ class FileSendRequestCredentials {
         editEventId: json['edit_event_id'],
         shrinkImageMaxDimension: json['shrink_image_max_dimension'],
         extraContent: json['extra_content'],
+        threadRootEventId: json['thread_root_event_id'],
+        threadLastEventId: json['thread_last_event_id'],
       );
 
   Map<String, dynamic> toJson() => {
@@ -31,5 +37,7 @@ class FileSendRequestCredentials {
     if (shrinkImageMaxDimension != null)
       'shrink_image_max_dimension': shrinkImageMaxDimension,
     if (extraContent != null) 'extra_content': extraContent,
+    if (threadRootEventId != null) 'thread_root_event_id': threadRootEventId,
+    if (threadLastEventId != null) 'thread_last_event_id': threadLastEventId,
   };
 }
