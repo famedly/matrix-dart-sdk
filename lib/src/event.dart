@@ -452,6 +452,15 @@ class Event extends MatrixEvent {
       );
     }
     room.client.onCancelSendEvent.add(eventId);
+
+    if (transactionId != null) {
+      await room.client.database.deleteFile(
+        Uri(scheme: 'cache', host: 'file', path: transactionId),
+      );
+      await room.client.database.deleteFile(
+        Uri(scheme: 'cache', host: 'thumbnail', path: transactionId),
+      );
+    }
   }
 
   /// The name a thumbnail of the file [filename] is stored under. Only gets a
@@ -555,6 +564,8 @@ class Event extends MatrixEvent {
         editEventId: credentials.editEventId,
         shrinkImageMaxDimension: credentials.shrinkImageMaxDimension,
         extraContent: credentials.extraContent,
+        threadRootEventId: credentials.threadRootEventId,
+        threadLastEventId: credentials.threadLastEventId,
       );
     }
 

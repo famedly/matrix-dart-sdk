@@ -925,6 +925,15 @@ class Room {
       );
     }
 
+    final retryData = FileSendRequestCredentials(
+      inReplyTo: inReplyTo?.eventId,
+      editEventId: editEventId,
+      shrinkImageMaxDimension: shrinkImageMaxDimension,
+      extraContent: extraContent,
+      threadRootEventId: threadRootEventId,
+      threadLastEventId: threadLastEventId,
+    ).toJson();
+
     // Create a fake Event object as a placeholder for the uploading file:
     final event = Event(
       room: this,
@@ -941,12 +950,7 @@ class Room {
       senderId: client.userID!,
       originServerTs: DateTime.now(),
       transactionId: txid,
-      unsigned: FileSendRequestCredentials(
-        inReplyTo: inReplyTo?.eventId,
-        editEventId: editEventId,
-        shrinkImageMaxDimension: shrinkImageMaxDimension,
-        extraContent: extraContent,
-      ).toJson(),
+      unsigned: retryData,
     );
     final syncUpdate = SyncUpdate(
       nextBatch: '',
@@ -1159,14 +1163,18 @@ class Room {
       threadRootEventId: threadRootEventId,
       threadLastEventId: threadLastEventId,
       displayPendingEvent: displayPendingEvent,
+      unsigned: retryData,
     );
-    await client.database.deleteFile(
-      Uri(scheme: 'cache', host: 'file', path: txid),
-    );
-    if (thumbnail != null) {
+    // Keep the cache on failure, so that the event can be sent again.
+    if (eventId != null) {
       await client.database.deleteFile(
-        Uri(scheme: 'cache', host: 'thumbnail', path: txid),
+        Uri(scheme: 'cache', host: 'file', path: txid),
       );
+      if (thumbnail != null) {
+        await client.database.deleteFile(
+          Uri(scheme: 'cache', host: 'thumbnail', path: txid),
+        );
+      }
     }
     return eventId;
   }
@@ -1258,6 +1266,9 @@ class Room {
     /// the sync event. Using this can display a different sort order of events
     /// as the sync event does replace but not relocate the pending event.
     bool displayPendingEvent = true,
+
+    /// Only set on the local pending event, never sent to the server.
+    Map<String, dynamic>? unsigned,
   }) async {
     // Create new transaction id
     final String messageID;
@@ -1340,6 +1351,7 @@ class Room {
       senderId: client.userID!,
       originServerTs: sentDate,
       transactionId: messageID,
+      unsigned: unsigned,
     );
     final syncUpdate = SyncUpdate(
       nextBatch: '',
