@@ -25,6 +25,7 @@ extension ImagePackRoomExtension on Room {
         final imageUsage = image.usage ?? imagePack.pack.usage;
         if (usage != null &&
             imageUsage != null &&
+            imageUsage.isNotEmpty &&
             !imageUsage.contains(usage)) {
           continue;
         }
