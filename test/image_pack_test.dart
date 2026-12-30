@@ -266,6 +266,57 @@ void main() {
       });
     });
 
+    test('image packs by state key', () async {
+      room.setState(
+        Event(
+          type: 'im.ponies.room_emotes',
+          content: {
+            'images': {
+              'legacy': {'url': 'mxc://legacy'},
+            },
+          },
+          room: room,
+          stateKey: 'legacy',
+          senderId: UserId('@fakeuser:fakeServer.notExisting'),
+          eventId: EventId('\$fakeid11:fakeServer.notExisting'),
+          originServerTs: DateTime.now(),
+        ),
+      );
+      room.setState(
+        Event(
+          type: 'im.ponies.room_emotes',
+          content: {
+            'images': {
+              'outdated': {'url': 'mxc://outdated'},
+            },
+          },
+          room: room,
+          stateKey: 'fox',
+          senderId: UserId('@fakeuser:fakeServer.notExisting'),
+          eventId: EventId('\$fakeid12:fakeServer.notExisting'),
+          originServerTs: DateTime.now(),
+        ),
+      );
+      expect(room.imagePackStateKeys, ['', 'fox', 'legacy']);
+      expect(
+        room.getImagePackByStateKey('legacy')?.images['legacy']?.url,
+        Uri.parse('mxc://legacy'),
+      );
+      // the stable event wins over the unstable one
+      expect(room.getImagePackByStateKey('fox')?.images.keys, ['fox']);
+      expect(room.getImagePackByStateKey('unknown'), null);
+
+      final pack = room.getImagePackByStateKey('legacy')!;
+      FakeMatrixApi.calledEndpoints.clear();
+      await room.setImagePack(pack, stateKey: 'legacy');
+      expect(
+        FakeMatrixApi.calledEndpoints.keys,
+        contains(
+          '/client/v3/rooms/!1234%3AfakeServer.notExisting/state/m.room.image_pack/legacy',
+        ),
+      );
+    });
+
     test('dispose client', () async {
       await client.dispose(closeDatabase: true);
     });

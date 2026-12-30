@@ -13,9 +13,8 @@ extension ImagePackRoomExtension on Room {
     final allMxcs = <Uri>{}; // used for easy deduplication
     final packs = <String, ImagePackContent>{};
 
-    void addImagePack(BasicEvent? event, {Room? room, String? slug}) {
-      if (event == null) return;
-      final imagePack = event.parsedImagePackContent;
+    void addImagePack(ImagePackContent? imagePack, {Room? room, String? slug}) {
+      if (imagePack == null) return;
       final finalSlug = slugify(slug ?? 'pack');
       for (final entry in imagePack.images.entries) {
         final image = entry.value;
@@ -47,7 +46,10 @@ extension ImagePackRoomExtension on Room {
     }
 
     // first we add the user image pack
-    addImagePack(client.accountData['im.ponies.user_emotes'], slug: 'user');
+    addImagePack(
+      client.accountData['im.ponies.user_emotes']?.parsedImagePackContent,
+      slug: 'user',
+    );
     // next we add all the external image packs
     final packRooms =
         client.accountData[EventTypes.UserImagePackRooms] ??
@@ -64,8 +66,7 @@ extension ImagePackRoomExtension on Room {
             final fallbackSlug =
                 '${room.getLocalizedDisplayname()}-${stateKey.isNotEmpty ? '$stateKey-' : ''}${room.id}';
             addImagePack(
-              room.getState(EventTypes.RoomImagePack, stateKey) ??
-                  room.getState('im.ponies.room_emotes', stateKey),
+              room.getImagePackByStateKey(stateKey),
               room: room,
               slug: fallbackSlug,
             );
@@ -74,20 +75,12 @@ extension ImagePackRoomExtension on Room {
       }
     }
     // finally we add all of this rooms state
-    final allRoomEmotes = {
-      ...?states['im.ponies.room_emotes'],
-      ...?states[EventTypes.RoomImagePack],
-    };
-    if (allRoomEmotes.isNotEmpty) {
-      for (final entry in allRoomEmotes.entries) {
-        addImagePack(
-          entry.value,
-          room: this,
-          slug: (entry.value.stateKey?.isNotEmpty == true)
-              ? entry.value.stateKey
-              : 'room',
-        );
-      }
+    for (final stateKey in imagePackStateKeys) {
+      addImagePack(
+        getImagePackByStateKey(stateKey),
+        room: this,
+        slug: stateKey.isNotEmpty ? stateKey : 'room',
+      );
     }
     return packs;
   }
@@ -98,5 +91,27 @@ extension ImagePackRoomExtension on Room {
       getImagePacks(usage).map(
         (k, v) =>
             MapEntry(k, v.images.map((k, v) => MapEntry(k, v.url.toString()))),
+      );
+
+  /// The sorted state keys of all image packs defined in this room.
+  List<String> get imagePackStateKeys => {
+    ...?states[EventTypes.RoomImagePack]?.keys,
+    ...?states['im.ponies.room_emotes']?.keys,
+  }.toList()..sort();
+
+  /// A fresh copy of the image pack with the given [stateKey] in this room,
+  /// preferring the stable event type over the unstable one.
+  ImagePackContent? getImagePackByStateKey(String stateKey) =>
+      (getState(EventTypes.RoomImagePack, stateKey) ??
+              getState('im.ponies.room_emotes', stateKey))
+          ?.parsedImagePackContent;
+
+  /// Sends the image pack as `m.room.image_pack` state event.
+  Future<void> setImagePack(ImagePackContent pack, {String stateKey = ''}) =>
+      client.setRoomStateWithKey(
+        id,
+        EventTypes.RoomImagePack,
+        stateKey,
+        pack.toJson(),
       );
 }
