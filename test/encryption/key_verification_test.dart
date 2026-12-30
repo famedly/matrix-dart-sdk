@@ -668,6 +668,76 @@ void main() async {
       await client2.encryption!.keyVerificationManager.cleanup();
     });
 
+    test('sas emojis match when the requested side wins a start glare', () async {
+      FakeMatrixApi.calledEndpoints.clear();
+      client1.userDeviceKeys[client1.userID]!.masterKey!.setDirectVerified(
+        false,
+      );
+      final req1 = await client1.userDeviceKeys[client2.userID]!
+          .startVerification(newDirectChatEnableEncryption: false);
+      await FakeMatrixApi.firstWhere(
+        (e) => e.startsWith(
+          '/client/v3/rooms/!1234%3AfakeServer.notExisting/send/m.room.message',
+        ),
+      );
+      var evt = getLastSentEvent(req1);
+
+      final comp = Completer<KeyVerification>();
+      final sub = client2.onKeyVerificationRequest.stream.listen(comp.complete);
+      await client2.encryption!.keyVerificationManager.handleEventUpdate(evt);
+      final req2 = await comp.future;
+      await sub.cancel();
+
+      Future<Event> sent(KeyVerification req, String type) async {
+        await FakeMatrixApi.firstWhere(
+          (e) => e.startsWith(
+            '/client/v3/rooms/!1234%3AfakeServer.notExisting/send/$type',
+          ),
+        );
+        final evt = getLastSentEvent(req);
+        FakeMatrixApi.calledEndpoints.clear();
+        return evt;
+      }
+
+      FakeMatrixApi.calledEndpoints.clear();
+      await req2.acceptVerification();
+      final readyEvt = await sent(req2, EventTypes.KeyVerificationReady);
+
+      // both sides send a start concurrently (glare)
+      await req2.continueVerification(EventTypes.Sas);
+      final startFromReq2 = await sent(req2, EventTypes.KeyVerificationStart);
+      await client1.encryption!.keyVerificationManager.handleEventUpdate(
+        readyEvt,
+      );
+      final startFromReq1 = await sent(req1, EventTypes.KeyVerificationStart);
+
+      // client2 (@othertest) sorts before client1 (@test), so its start wins
+      await client1.encryption!.keyVerificationManager.handleEventUpdate(
+        startFromReq2,
+      );
+      evt = await sent(req1, EventTypes.KeyVerificationAccept);
+      await client2.encryption!.keyVerificationManager.handleEventUpdate(
+        startFromReq1,
+      );
+
+      await client2.encryption!.keyVerificationManager.handleEventUpdate(evt);
+      evt = await sent(req2, 'm.key.verification.key');
+      await client1.encryption!.keyVerificationManager.handleEventUpdate(evt);
+      evt = await sent(req1, 'm.key.verification.key');
+      await client2.encryption!.keyVerificationManager.handleEventUpdate(evt);
+
+      expect(req1.state, KeyVerificationState.askSas);
+      expect(req2.state, KeyVerificationState.askSas);
+      expect(
+        req1.sasEmojis.map((e) => e.name),
+        req2.sasEmojis.map((e) => e.name),
+      );
+      expect(req1.sasNumbers, req2.sasNumbers);
+
+      await client1.encryption!.keyVerificationManager.cleanup();
+      await client2.encryption!.keyVerificationManager.cleanup();
+    });
+
     test('other device accepted', () async {
       FakeMatrixApi.calledEndpoints.clear();
       // make sure our master key is *not* verified to not triger SSSS for now
