@@ -50,7 +50,7 @@ extension ImagePackRoomExtension on Room {
     addImagePack(client.accountData['im.ponies.user_emotes'], slug: 'user');
     // next we add all the external image packs
     final packRooms =
-        client.accountData['m.image_pack.rooms'] ??
+        client.accountData[EventTypes.UserImagePackRooms] ??
         client.accountData['im.ponies.emote_rooms'];
     final rooms = packRooms?.content.tryGetMap<String, Object?>('rooms');
     if (packRooms != null && rooms != null) {
@@ -64,7 +64,7 @@ extension ImagePackRoomExtension on Room {
             final fallbackSlug =
                 '${room.getLocalizedDisplayname()}-${stateKey.isNotEmpty ? '$stateKey-' : ''}${room.id}';
             addImagePack(
-              room.getState('m.room.image_pack', stateKey) ??
+              room.getState(EventTypes.RoomImagePack, stateKey) ??
                   room.getState('im.ponies.room_emotes', stateKey),
               room: room,
               slug: fallbackSlug,
@@ -76,7 +76,7 @@ extension ImagePackRoomExtension on Room {
     // finally we add all of this rooms state
     final allRoomEmotes = {
       ...?states['im.ponies.room_emotes'],
-      ...?states['m.room.image_pack'],
+      ...?states[EventTypes.RoomImagePack],
     };
     if (allRoomEmotes.isNotEmpty) {
       for (final entry in allRoomEmotes.entries) {

@@ -68,7 +68,7 @@ void main() {
     test('Single room', () async {
       room.setState(
         Event(
-          type: 'm.room.image_pack',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'room_plain': {'url': 'mxc://room_plain'},
@@ -94,7 +94,7 @@ void main() {
       });
       room.setState(
         Event(
-          type: 'm.room.image_pack',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'emote': {
@@ -124,7 +124,7 @@ void main() {
       });
       room.setState(
         Event(
-          type: 'm.room.image_pack',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'emote': {'url': 'mxc://emote'},
@@ -150,7 +150,7 @@ void main() {
 
       room.setState(
         Event(
-          type: 'm.room.image_pack',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'fox': {'url': 'mxc://fox'},
@@ -193,7 +193,7 @@ void main() {
     test('other rooms', () async {
       room2.setState(
         Event(
-          type: 'm.room.image_pack',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'other_room_emote': {'url': 'mxc://other_room_emote'},
@@ -209,8 +209,8 @@ void main() {
           originServerTs: DateTime.now(),
         ),
       );
-      client.accountData['m.image_pack.rooms'] = BasicEvent.fromJson({
-        'type': 'm.image_pack.rooms',
+      client.accountData[EventTypes.UserImagePackRooms] = BasicEvent.fromJson({
+        'type': EventTypes.UserImagePackRooms,
         'content': {
           'rooms': {
             '!abcd:fakeServer.notExisting': {'': {}},
@@ -228,7 +228,7 @@ void main() {
       });
       room2.setState(
         Event(
-          type: 'm.room.image_pack',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'other_fox': {'url': 'mxc://other_fox'},
@@ -244,8 +244,8 @@ void main() {
           originServerTs: DateTime.now(),
         ),
       );
-      client.accountData['m.image_pack.rooms'] = BasicEvent.fromJson({
-        'type': 'm.image_pack.rooms',
+      client.accountData[EventTypes.UserImagePackRooms] = BasicEvent.fromJson({
+        'type': EventTypes.UserImagePackRooms,
         'content': {
           'rooms': {
             '!abcd:fakeServer.notExisting': {'': {}, 'fox': {}},

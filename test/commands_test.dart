@@ -146,7 +146,7 @@ void main() {
       FakeMatrixApi.calledEndpoints.clear();
       room.setState(
         Event(
-          type: 'm.room.image_pack',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'room_plain': {'url': 'mxc://room_plain'},
