@@ -65,12 +65,20 @@ void main() {
       FakeMatrixApi.calledEndpoints.clear();
       await room.sendTextEvent('/send Hello World');
       var sent = getLastMessagePayload();
-      expect(sent, {'msgtype': 'm.text', 'body': 'Hello World'});
+      expect(sent, {
+        'msgtype': 'm.text',
+        'body': 'Hello World',
+        'm.mentions': {},
+      });
 
       FakeMatrixApi.calledEndpoints.clear();
       await room.sendTextEvent('Beep Boop');
       sent = getLastMessagePayload();
-      expect(sent, {'msgtype': 'm.text', 'body': 'Beep Boop'});
+      expect(sent, {
+        'msgtype': 'm.text',
+        'body': 'Beep Boop',
+        'm.mentions': {},
+      });
 
       FakeMatrixApi.calledEndpoints.clear();
       await room.sendTextEvent('Beep *Boop*');
@@ -78,6 +86,7 @@ void main() {
       expect(sent, {
         'msgtype': 'm.text',
         'body': 'Beep *Boop*',
+        'm.mentions': {},
         'format': 'org.matrix.custom.html',
         'formatted_body': 'Beep <em>Boop</em>',
       });
@@ -85,21 +94,25 @@ void main() {
       FakeMatrixApi.calledEndpoints.clear();
       await room.sendTextEvent('//send Hello World');
       sent = getLastMessagePayload();
-      expect(sent, {'msgtype': 'm.text', 'body': '/send Hello World'});
+      expect(sent, {
+        'msgtype': 'm.text',
+        'body': '/send Hello World',
+        'm.mentions': {},
+      });
     });
 
     test('me', () async {
       FakeMatrixApi.calledEndpoints.clear();
       await room.sendTextEvent('/me heya');
       final sent = getLastMessagePayload();
-      expect(sent, {'msgtype': 'm.emote', 'body': 'heya'});
+      expect(sent, {'msgtype': 'm.emote', 'body': 'heya', 'm.mentions': {}});
     });
 
     test('plain', () async {
       FakeMatrixApi.calledEndpoints.clear();
       await room.sendTextEvent('/plain *floof*');
       final sent = getLastMessagePayload();
-      expect(sent, {'msgtype': 'm.text', 'body': '*floof*'});
+      expect(sent, {'msgtype': 'm.text', 'body': '*floof*', 'm.mentions': {}});
     });
 
     test('html', () async {
@@ -196,6 +209,7 @@ void main() {
       expect(sent, {
         'msgtype': 'm.text',
         'body': 'thread',
+        'm.mentions': {},
         'm.relates_to': {
           'rel_type': 'm.thread',
           'event_id': '\$parent_event',
@@ -274,6 +288,7 @@ void main() {
       expect(sent, {
         'msgtype': 'm.text',
         'body': 'thread',
+        'm.mentions': {},
         'm.relates_to': {
           'rel_type': 'm.thread',
           'event_id': '\$parent_event',

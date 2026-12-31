@@ -1552,7 +1552,11 @@ void main() {
         (p) => p.key.contains('/send/m.room.message/'),
       );
       final content = json.decode(entry.value.first);
-      expect(content, {'body': 'Hello world', 'msgtype': 'm.text'});
+      expect(content, {
+        'body': 'Hello world',
+        'msgtype': 'm.text',
+        'm.mentions': {},
+      });
     });
 
     test('sendEvent with room mention', () async {
@@ -1602,7 +1606,12 @@ void main() {
       expect(content, {
         'body': '* Hello world',
         'msgtype': 'm.text',
-        'm.new_content': {'body': 'Hello world', 'msgtype': 'm.text'},
+        'm.mentions': {},
+        'm.new_content': {
+          'body': 'Hello world',
+          'msgtype': 'm.text',
+          'm.mentions': {},
+        },
         'm.relates_to': {'event_id': '\$otherEvent', 'rel_type': 'm.replace'},
       });
     });
