@@ -31,6 +31,8 @@ void main() {
       final box = collection.openBox<Map>('cats');
       await box.put('fluffy', data);
       expect(await box.get('fluffy'), data);
+      box.clearQuickAccessCache();
+      expect((await box.get('fluffy'))!['age'], isA<int>());
       await box.clear();
     });
 

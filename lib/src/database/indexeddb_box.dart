@@ -216,7 +216,7 @@ class Box<V> {
       );
     }.toJS;
     getAllValuesRequest.onsuccess = (Event event) {
-      final values = getAllValuesRequest.result.dartify() as List;
+      final values = getAllValuesRequest.result.dartifyWithInts() as List;
       for (var i = 0; i < values.length; i++) {
         map[keys[i]] = _fromValue(values[i]) as V;
       }
@@ -242,7 +242,9 @@ class Box<V> {
       getObjectCompleter.complete();
     }.toJS;
     await getObjectCompleter.future;
-    _quickAccessCache[key] = _fromValue(getObjectRequest.result?.dartify());
+    _quickAccessCache[key] = _fromValue(
+      getObjectRequest.result?.dartifyWithInts(),
+    );
     return _quickAccessCache[key];
   }
 
@@ -269,7 +271,7 @@ class Box<V> {
           getObjectCompleter.complete();
         }.toJS;
         await getObjectCompleter.future;
-        return _fromValue(getObjectRequest.result?.dartify());
+        return _fromValue(getObjectRequest.result?.dartifyWithInts());
       }),
     );
     for (var i = 0; i < keys.length; i++) {
@@ -386,14 +388,33 @@ class Box<V> {
       case const (Map<dynamic, dynamic>):
         return Map.unmodifiable(value as Map) as V;
       case const (int):
-        // Workaround that [JSAny.dartify] on wasm could turn an int into double
-        if (value is double) return value.round() as V;
-        return value as V;
       case const (double):
       case const (bool):
       case const (String):
       default:
         return value as V;
     }
+  }
+}
+
+extension on JSAny? {
+  /// On wasm [dartify] turns every JS number into a double, so we convert
+  /// whole numbers like `2.0` back into integers. On JS this is a no-op.
+  /// See https://github.com/dart-lang/sdk/issues/55203 and
+  /// https://github.com/dart-lang/sdk/issues/55222
+  Object? dartifyWithInts() =>
+      _isWasm ? _wholeNumbersAsInt(dartify()) : dartify();
+
+  static const _isWasm = bool.fromEnvironment('dart.tool.dart2wasm');
+
+  Object? _wholeNumbersAsInt(Object? value) {
+    if (value is double && value.isFinite && value == value.roundToDouble()) {
+      return value.toInt();
+    }
+    if (value is List) return value.map(_wholeNumbersAsInt).toList();
+    if (value is Map) {
+      return value.map((key, val) => MapEntry(key, _wholeNumbersAsInt(val)));
+    }
+    return value;
   }
 }
