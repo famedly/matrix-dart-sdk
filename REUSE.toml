@@ -15,3 +15,10 @@ path = [
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2019-Present Famedly GmbH"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# Generated code: headers would be lost on regeneration.
+[[annotations]]
+path = "lib/matrix_api_lite/generated/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2019-Present Famedly GmbH"
+SPDX-License-Identifier = "AGPL-3.0-or-later"

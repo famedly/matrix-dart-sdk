@@ -2475,10 +2475,9 @@ class Room {
         if (pushRule.ruleId == id) {
           // "dont_notify" and "coalesce" should be ignored in actions since
           // https://spec.matrix.org/v1.7/client-server-api/#actions
-          pushRule.actions
-            ..remove('dont_notify')
-            ..remove('coalesce');
-          if (pushRule.actions.isEmpty) {
+          if (pushRule.actions
+              .where((a) => a != 'dont_notify' && a != 'coalesce')
+              .isEmpty) {
             return PushRuleState.dontNotify;
           }
           break;
@@ -2492,10 +2491,9 @@ class Room {
         if (pushRule.ruleId == id) {
           // "dont_notify" and "coalesce" should be ignored in actions since
           // https://spec.matrix.org/v1.7/client-server-api/#actions
-          pushRule.actions
-            ..remove('dont_notify')
-            ..remove('coalesce');
-          if (pushRule.actions.isEmpty) {
+          if (pushRule.actions
+              .where((a) => a != 'dont_notify' && a != 'coalesce')
+              .isEmpty) {
             return PushRuleState.mentionsOnly;
           }
           break;
