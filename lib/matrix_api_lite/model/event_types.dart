@@ -40,6 +40,7 @@ abstract class EventTypes {
   static const String CallAssertedIdentity = 'm.call.asserted_identity';
   static const String CallAssertedIdentityPrefix =
       'org.matrix.call.asserted_identity';
+  static const String RoomImagePack = 'm.room.image_pack';
   static const String Unknown = 'm.unknown';
 
   /// An internal event type indicating that the last event in the room for
@@ -73,6 +74,7 @@ abstract class EventTypes {
   static const String MegolmBackup = 'm.megolm_backup.v1';
   static const String SecretStorageDefaultKey = 'm.secret_storage.default_key';
   static const String PushRules = 'm.push_rules';
+  static const String UserImagePackRooms = 'm.image_pack.rooms';
 
   static String secretStorageKey(String keyId) => 'm.secret_storage.key.$keyId';
 

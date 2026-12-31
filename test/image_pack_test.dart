@@ -68,7 +68,7 @@ void main() {
     test('Single room', () async {
       room.setState(
         Event(
-          type: 'im.ponies.room_emotes',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'room_plain': {'url': 'mxc://room_plain'},
@@ -94,7 +94,7 @@ void main() {
       });
       room.setState(
         Event(
-          type: 'im.ponies.room_emotes',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'emote': {
@@ -124,7 +124,7 @@ void main() {
       });
       room.setState(
         Event(
-          type: 'im.ponies.room_emotes',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'emote': {'url': 'mxc://emote'},
@@ -150,7 +150,7 @@ void main() {
 
       room.setState(
         Event(
-          type: 'im.ponies.room_emotes',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'fox': {'url': 'mxc://fox'},
@@ -193,7 +193,7 @@ void main() {
     test('other rooms', () async {
       room2.setState(
         Event(
-          type: 'im.ponies.room_emotes',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'other_room_emote': {'url': 'mxc://other_room_emote'},
@@ -209,8 +209,8 @@ void main() {
           originServerTs: DateTime.now(),
         ),
       );
-      client.accountData['im.ponies.emote_rooms'] = BasicEvent.fromJson({
-        'type': 'im.ponies.emote_rooms',
+      client.accountData[EventTypes.UserImagePackRooms] = BasicEvent.fromJson({
+        'type': EventTypes.UserImagePackRooms,
         'content': {
           'rooms': {
             '!abcd:fakeServer.notExisting': {'': {}},
@@ -228,7 +228,7 @@ void main() {
       });
       room2.setState(
         Event(
-          type: 'im.ponies.room_emotes',
+          type: EventTypes.RoomImagePack,
           content: {
             'images': {
               'other_fox': {'url': 'mxc://other_fox'},
@@ -244,8 +244,8 @@ void main() {
           originServerTs: DateTime.now(),
         ),
       );
-      client.accountData['im.ponies.emote_rooms'] = BasicEvent.fromJson({
-        'type': 'im.ponies.emote_rooms',
+      client.accountData[EventTypes.UserImagePackRooms] = BasicEvent.fromJson({
+        'type': EventTypes.UserImagePackRooms,
         'content': {
           'rooms': {
             '!abcd:fakeServer.notExisting': {'': {}, 'fox': {}},
@@ -264,6 +264,57 @@ void main() {
           'other_fox': 'mxc://other_fox',
         },
       });
+    });
+
+    test('image packs by state key', () async {
+      room.setState(
+        Event(
+          type: 'im.ponies.room_emotes',
+          content: {
+            'images': {
+              'legacy': {'url': 'mxc://legacy'},
+            },
+          },
+          room: room,
+          stateKey: 'legacy',
+          senderId: UserId('@fakeuser:fakeServer.notExisting'),
+          eventId: EventId('\$fakeid11:fakeServer.notExisting'),
+          originServerTs: DateTime.now(),
+        ),
+      );
+      room.setState(
+        Event(
+          type: 'im.ponies.room_emotes',
+          content: {
+            'images': {
+              'outdated': {'url': 'mxc://outdated'},
+            },
+          },
+          room: room,
+          stateKey: 'fox',
+          senderId: UserId('@fakeuser:fakeServer.notExisting'),
+          eventId: EventId('\$fakeid12:fakeServer.notExisting'),
+          originServerTs: DateTime.now(),
+        ),
+      );
+      expect(room.imagePackStateKeys, ['', 'fox', 'legacy']);
+      expect(
+        room.getImagePackByStateKey('legacy')?.images['legacy']?.url,
+        Uri.parse('mxc://legacy'),
+      );
+      // the stable event wins over the unstable one
+      expect(room.getImagePackByStateKey('fox')?.images.keys, ['fox']);
+      expect(room.getImagePackByStateKey('unknown'), null);
+
+      final pack = room.getImagePackByStateKey('legacy')!;
+      FakeMatrixApi.calledEndpoints.clear();
+      await room.setImagePack(pack, stateKey: 'legacy');
+      expect(
+        FakeMatrixApi.calledEndpoints.keys,
+        contains(
+          '/client/v3/rooms/!1234%3AfakeServer.notExisting/state/m.room.image_pack/legacy',
+        ),
+      );
     });
 
     test('dispose client', () async {
