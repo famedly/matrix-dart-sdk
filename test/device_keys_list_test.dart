@@ -93,6 +93,25 @@ void main() async {
       );
     });
 
+    test('reject cross-signing keys with more than one public key', () async {
+      CrossSigningKey crossKey(Map<String, String> keys) =>
+          CrossSigningKey.fromJson({
+            'user_id': '@test:fakeServer.notExisting',
+            'usage': ['master'],
+            'keys': keys,
+            'signatures': {},
+          }, client);
+
+      expect(crossKey({'ed25519:A': 'A'}).isValid, true);
+      // identifier (first value) is B, but signatures would be checked with C
+      final mismatched = crossKey({'ed25519:A': 'B', 'ed25519:B': 'C'});
+      expect(mismatched.publicKey, 'B');
+      expect(mismatched.ed25519Key, 'C');
+      expect(mismatched.isValid, false);
+      expect(crossKey({'ed25519:A': 'B'}).isValid, false);
+      expect(crossKey({}).isValid, false);
+    });
+
     test('reject devices without self-signature', () async {
       var key = DeviceKeys.fromJson({
         'user_id': '@test:fakeServer.notExisting',
