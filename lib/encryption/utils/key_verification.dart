@@ -203,6 +203,8 @@ class KeyVerification {
   void Function()? onUpdate;
   DeviceId? get deviceId => _deviceId;
   DeviceId? _deviceId;
+
+  /// Whether we sent the m.key.verification.start that the SAS is based on.
   bool startedVerification = false;
   _KeyVerificationMethod? _method;
 
@@ -312,7 +314,6 @@ class KeyVerification {
       'methods': knownVerificationMethods,
       if (room == null) 'timestamp': DateTime.now().millisecondsSinceEpoch,
     });
-    startedVerification = true;
     setState(KeyVerificationState.waitingAccept);
     lastActivity = DateTime.now();
   }
@@ -498,7 +499,6 @@ class KeyVerification {
                 return;
               } else {
                 // the other start won, let's hand off
-                startedVerification = false; // it is now as if they started
                 thisLastStep = lastStep =
                     EventTypes.KeyVerificationRequest; // we fake the last step
                 _method!.dispose(); // in case anything got created already
@@ -1300,6 +1300,8 @@ class _KeyVerificationMethodSas extends _KeyVerificationMethod {
             await request.cancel('m.unknown_method');
             return;
           }
+          // the SAS info string is ordered by who sent the start, not the request
+          request.startedVerification = false;
           await _sendAccept();
           break;
         case EventTypes.KeyVerificationAccept:
@@ -1367,6 +1369,7 @@ class _KeyVerificationMethodSas extends _KeyVerificationMethod {
 
   @override
   Future<void> sendStart() async {
+    request.startedVerification = true;
     final payload = <String, dynamic>{
       'method': type,
       'key_agreement_protocols': knownKeyAgreementProtocols,
