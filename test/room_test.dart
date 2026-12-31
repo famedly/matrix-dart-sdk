@@ -1562,7 +1562,7 @@ void main() {
     test('sendEvent with room mention', () async {
       FakeMatrixApi.calledEndpoints.clear();
       final resp = await room.sendTextEvent(
-        'Hello world @room',
+        'Hello world @room!',
         txid: 'testtxid',
         addMentions: true,
       );
@@ -1577,7 +1577,7 @@ void main() {
     test('sendEvent with user mention', () async {
       FakeMatrixApi.calledEndpoints.clear();
       final resp = await room.sendTextEvent(
-        'Hello world @[Alice Margatroid] @bob:invalid~server',
+        'Hello world @[Alice Margatroid] @bob:invalid~server @carol:example.org,',
         addMentions: true,
         txid: 'testtxid',
       );
@@ -1587,7 +1587,7 @@ void main() {
       );
       final content = json.decode(entry.value.first);
       expect(content['m.mentions'], {
-        'user_ids': ['@alice:matrix.org'],
+        'user_ids': ['@alice:matrix.org', '@carol:example.org'],
       });
     });
 

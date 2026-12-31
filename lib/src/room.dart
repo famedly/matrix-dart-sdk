@@ -780,7 +780,11 @@ class Room {
               .map(
                 (text) => text.startsWith('[')
                     ? '@${text.split(']').first}]'
-                    : '@${text.split(RegExp(r'\s+')).first}',
+                    // Drop sentence punctuation like in "@alice:matrix.org,"
+                    : '@${text.split(RegExp(r'\s+')).first}'.replaceFirst(
+                        RegExp(r'[.,;:!?)]+$'),
+                        '',
+                      ),
               )
               .toList()
             ..removeAt(0);
