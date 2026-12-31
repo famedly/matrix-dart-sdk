@@ -1226,6 +1226,7 @@ class KeyManager {
         encryptedContent['sender_key'],
         event.content,
         forwarded: false,
+        senderClaimedKeys: {'ed25519': ?event.senderDeviceKeys?.ed25519Key},
       );
     }
   }

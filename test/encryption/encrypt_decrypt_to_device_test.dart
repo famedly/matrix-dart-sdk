@@ -4,6 +4,7 @@
 
 import 'dart:convert';
 
+import 'package:matrix/encryption/utils/olm_session.dart';
 import 'package:matrix/matrix.dart';
 import 'package:test/test.dart';
 import 'package:vodozemac/vodozemac.dart' as vod;
@@ -47,6 +48,30 @@ void main() async {
         newDeviceID: DeviceId('FOXDEVICE'),
       );
       await otherClient.abortSync();
+      // Our own correctly signed device keys, so that they are sent along as
+      // sender_device_keys (MSC4147). The receiver doesn't know this device.
+      final otherUserId = otherClient.userID!;
+      otherClient.userDeviceKeys[otherUserId] = DeviceKeysList(
+        otherUserId,
+        otherClient,
+        deviceKeys: {
+          otherClient.deviceID!: DeviceKeys.fromJson(
+            otherClient.encryption!.olmManager.signJson({
+              'user_id': otherUserId,
+              'device_id': otherClient.deviceID,
+              'algorithms': [
+                AlgorithmTypes.olmV1Curve25519AesSha2,
+                AlgorithmTypes.megolmV1AesSha2,
+              ],
+              'keys': {
+                'curve25519:${otherClient.deviceID}': otherClient.identityKey,
+                'ed25519:${otherClient.deviceID}': otherClient.fingerprintKey,
+              },
+            }),
+            otherClient,
+          ),
+        },
+      );
 
       await Future.delayed(Duration(milliseconds: 10));
       device = DeviceKeys.fromJson({
@@ -69,6 +94,53 @@ void main() async {
         'm.to_device',
         {'hello': 'foxies'},
       );
+
+      // sender_device_keys (MSC4147) without local-only fields
+      final ownKeys =
+          client.userDeviceKeys[client.userID]!.deviceKeys[client.deviceID]!;
+      ownKeys.unsigned = {'device_display_name': 'Foxies'};
+      final sender = vod.Account();
+      final recipient = vod.Account()..generateOneTimeKeys(1);
+      final recipientKey = recipient.identityKeys.curve25519.toBase64();
+      final session = sender.createOutboundSession(
+        identityKey: recipient.identityKeys.curve25519,
+        oneTimeKey: recipient.oneTimeKeys.values.first,
+      );
+      client.encryption!.olmManager.olmSessions[recipientKey] = [
+        OlmSession(
+          key: client.userID!,
+          identityKey: recipientKey,
+          sessionId: session.sessionId,
+          session: session,
+          lastReceived: null,
+        ),
+      ];
+      final encrypted = await client.encryption!.olmManager
+          .encryptToDeviceMessagePayload(
+            DeviceKeys.fromJson({
+              'user_id': '@recipient:example.com',
+              'device_id': 'RECIPIENT',
+              'algorithms': [AlgorithmTypes.olmV1Curve25519AesSha2],
+              'keys': {
+                'curve25519:RECIPIENT': recipientKey,
+                'ed25519:RECIPIENT': recipient.identityKeys.ed25519.toBase64(),
+              },
+            }, client),
+            'm.to_device',
+            {},
+            getFromDb: false,
+          );
+      final plaintext = recipient
+          .createInboundSession(
+            theirIdentityKey: sender.identityKeys.curve25519,
+            preKeyMessageBase64: encrypted['ciphertext'][recipientKey]['body'],
+          )
+          .plaintext;
+      expect(
+        json.decode(plaintext)['sender_device_keys'],
+        ownKeys.toJson().copy()..remove('unsigned'),
+      );
+      expect(ownKeys.unsigned, isNotNull);
     });
 
     test('decryptToDeviceEvent', () async {
@@ -82,6 +154,7 @@ void main() async {
       );
       expect(decryptedEvent.type, 'm.to_device');
       expect(decryptedEvent.content['hello'], 'foxies');
+      expect(decryptedEvent.senderDeviceKeys?.deviceId, 'FOXDEVICE');
     });
 
     test('decryptToDeviceEvent nocache', () async {

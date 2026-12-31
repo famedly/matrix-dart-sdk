@@ -63,16 +63,27 @@ void main() {
             'shared_history': true,
           },
           encryptedContent: {'sender_key': validSenderKey},
+          senderDeviceKeys: DeviceKeys.fromJson({
+            'user_id': '@alice:example.com',
+            'device_id': 'UNKNOWN',
+            'algorithms': [AlgorithmTypes.olmV1Curve25519AesSha2],
+            'keys': {
+              'curve25519:UNKNOWN': validSenderKey,
+              'ed25519:UNKNOWN': 'senderDeviceEd25519',
+            },
+          }, client),
         ),
       );
+      final sharedSession = client.encryption!.keyManager
+          .getInboundGroupSession(
+            RoomId('!726s6s6q:example.com'),
+            shared.sessionId,
+          );
+      expect(sharedSession?.sharedHistory, true);
+      // MSC4147: ed25519 key from sender_device_keys
       expect(
-        client.encryption!.keyManager
-            .getInboundGroupSession(
-              RoomId('!726s6s6q:example.com'),
-              shared.sessionId,
-            )
-            ?.sharedHistory,
-        true,
+        sharedSession?.senderClaimedKeys['ed25519'],
+        'senderDeviceEd25519',
       );
 
       // now test a few invalid scenarios
