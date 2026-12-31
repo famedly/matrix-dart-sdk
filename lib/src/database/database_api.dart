@@ -215,6 +215,16 @@ abstract class DatabaseApi {
 
   Future updateClientKeys(String olmAccount);
 
+  /// Stores the tokens of a refreshed session and leaves the rest of the
+  /// client data untouched, so it never writes back values read earlier.
+  /// A null [oidcClientId] keeps the stored one.
+  Future<void> updateClientTokens({
+    required String token,
+    DateTime? tokenExpiresAt,
+    required String refreshToken,
+    String? oidcClientId,
+  });
+
   Future storeOlmSession(
     String identityKey,
     String sessionId,
