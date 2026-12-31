@@ -219,7 +219,9 @@ void main() {
       final room = client.getRoomById(roomId)!;
       room.partial = false;
       final member = room.getState('m.room.member', '@alice:example.com');
-      member!.content['membership'] = 'leave';
+      room.setState(
+        User(UserId(member!.stateKey!), membership: 'leave', room: room),
+      );
       room.summary.mJoinedMemberCount = room.summary.mJoinedMemberCount! - 1;
       await client.encryption!.keyManager.clearOrUseOutboundGroupSession(
         roomId,
@@ -228,7 +230,7 @@ void main() {
         client.encryption!.keyManager.getOutboundGroupSession(roomId) != null,
         false,
       );
-      member.content['membership'] = 'join';
+      room.setState(member);
       room.summary.mJoinedMemberCount = room.summary.mJoinedMemberCount! + 1;
 
       // do not rotate if new device is added
@@ -286,12 +288,14 @@ void main() {
       );
 
       // do not rotate if new user is added
-      member.content['membership'] = 'leave';
+      room.setState(
+        User(UserId(member.stateKey!), membership: 'leave', room: room),
+      );
       room.summary.mJoinedMemberCount = room.summary.mJoinedMemberCount! - 1;
       sess = await client.encryption!.keyManager.createOutboundGroupSession(
         roomId,
       );
-      member.content['membership'] = 'join';
+      room.setState(member);
       room.summary.mJoinedMemberCount = room.summary.mJoinedMemberCount! + 1;
       await client.encryption!.keyManager.clearOrUseOutboundGroupSession(
         roomId,

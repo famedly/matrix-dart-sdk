@@ -158,19 +158,31 @@ void main() async {
       expect(user1.canChangeUserPowerLevel, false);
     });
     test('mention', () async {
+      User rename(User user, String displayName) {
+        final renamed = User(
+          user.id,
+          membership: 'join',
+          displayName: displayName,
+          avatarUrl: 'mxc://bla',
+          room: room,
+        );
+        room.setState(renamed);
+        return renamed;
+      }
+
       expect(user1.mention, '@[Alice M]');
       expect(user2.mention, '@Bob');
-      user1.content['displayname'] = '[Alice M]';
+      user1 = rename(user1, '[Alice M]');
       expect(user1.mention, '@alice:example.com');
-      user1.content['displayname'] = 'Alice:M';
+      user1 = rename(user1, 'Alice:M');
       expect(user1.mention, '@alice:example.com');
-      user1.content['displayname'] = 'Alice M';
-      user2.content['displayname'] = 'Alice M';
+      user1 = rename(user1, 'Alice M');
+      user2 = rename(user2, 'Alice M');
       expect(user1.mention, '@[Alice M]#1745');
-      user1.content['displayname'] = 'Bob';
-      user2.content['displayname'] = 'Bob';
+      user1 = rename(user1, 'Bob');
+      user2 = rename(user2, 'Bob');
       expect(user1.mention, '@Bob#1745');
-      user1.content['displayname'] = 'Alice M';
+      user1 = rename(user1, 'Alice M');
     });
     test('mentionFragments', () async {
       expect(user1.mentionFragments, {'@[Alice M]', '@[Alice M]#1745'});
