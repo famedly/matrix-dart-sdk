@@ -148,18 +148,26 @@ abstract class SyncRoomUpdate {}
 class JoinedRoomUpdate extends SyncRoomUpdate {
   RoomSummary? summary;
   List<MatrixEvent>? state;
+  StateUpdate? stateAfter;
   TimelineUpdate? timeline;
   List<BasicEvent>? ephemeral;
   List<BasicEvent>? accountData;
   UnreadNotificationCounts? unreadNotifications;
 
+  /// Keyed by thread root event ID.
+  Map<String, UnreadNotificationCounts>? unreadThreadNotifications;
+  List<MatrixEvent>? sticky;
+
   JoinedRoomUpdate({
     this.summary,
     this.state,
+    this.stateAfter,
     this.timeline,
     this.ephemeral,
     this.accountData,
     this.unreadNotifications,
+    this.unreadThreadNotifications,
+    this.sticky,
   });
 
   JoinedRoomUpdate.fromJson(Map<String, Object?> json)
@@ -168,6 +176,7 @@ class JoinedRoomUpdate extends SyncRoomUpdate {
           .tryGetMap<String, List<Object?>>('state')?['events']
           ?.map((i) => MatrixEvent.fromJson(i as Map<String, Object?>))
           .toList(),
+      stateAfter = json.tryGetFromJson('state_after', StateUpdate.fromJson),
       timeline = json.tryGetFromJson('timeline', TimelineUpdate.fromJson),
       ephemeral = json
           .tryGetMap<String, List<Object?>>('ephemeral')?['events']
@@ -180,7 +189,21 @@ class JoinedRoomUpdate extends SyncRoomUpdate {
       unreadNotifications = json.tryGetFromJson(
         'unread_notifications',
         UnreadNotificationCounts.fromJson,
-      );
+      ),
+      unreadThreadNotifications = json
+          .tryGetMap<String, Object?>('unread_thread_notifications')
+          ?.catchMap(
+            (k, v) => MapEntry(
+              k,
+              UnreadNotificationCounts.fromJson(v as Map<String, Object?>),
+            ),
+          ),
+      sticky =
+          (json.tryGetMap<String, List<Object?>>('sticky') ??
+                  // TODO: Remove fallback once broadly supported
+                  json.tryGetMap('msc4354_sticky'))?['events']
+              ?.map((i) => MatrixEvent.fromJson(i as Map<String, Object?>))
+              .toList();
 
   Map<String, Object?> toJson() {
     final data = <String, Object?>{};
@@ -189,6 +212,9 @@ class JoinedRoomUpdate extends SyncRoomUpdate {
     }
     if (state != null) {
       data['state'] = {'events': state!.map((i) => i.toJson()).toList()};
+    }
+    if (stateAfter != null) {
+      data['state_after'] = stateAfter!.toJson();
     }
     if (timeline != null) {
       data['timeline'] = timeline!.toJson();
@@ -205,6 +231,14 @@ class JoinedRoomUpdate extends SyncRoomUpdate {
     }
     if (unreadNotifications != null) {
       data['unread_notifications'] = unreadNotifications!.toJson();
+    }
+    if (unreadThreadNotifications != null) {
+      data['unread_thread_notifications'] = unreadThreadNotifications!.map(
+        (k, v) => MapEntry(k, v.toJson()),
+      );
+    }
+    if (sticky != null) {
+      data['sticky'] = {'events': sticky!.map((i) => i.toJson()).toList()};
     }
     return data;
   }
@@ -256,16 +290,23 @@ class KnockRoomUpdate extends SyncRoomUpdate {
 
 class LeftRoomUpdate extends SyncRoomUpdate {
   List<MatrixEvent>? state;
+  StateUpdate? stateAfter;
   TimelineUpdate? timeline;
   List<BasicEvent>? accountData;
 
-  LeftRoomUpdate({this.state, this.timeline, this.accountData});
+  LeftRoomUpdate({
+    this.state,
+    this.stateAfter,
+    this.timeline,
+    this.accountData,
+  });
 
   LeftRoomUpdate.fromJson(Map<String, Object?> json)
     : state = json
           .tryGetMap<String, List<Object?>>('state')?['events']
           ?.map((i) => MatrixEvent.fromJson(i as Map<String, Object?>))
           .toList(),
+      stateAfter = json.tryGetFromJson('state_after', StateUpdate.fromJson),
       timeline = json.tryGetFromJson('timeline', TimelineUpdate.fromJson),
       accountData = json
           .tryGetMap<String, List<Object?>>('account_data')?['events']
@@ -277,6 +318,9 @@ class LeftRoomUpdate extends SyncRoomUpdate {
     if (state != null) {
       data['state'] = {'events': state!.map((i) => i.toJson()).toList()};
     }
+    if (stateAfter != null) {
+      data['state_after'] = stateAfter!.toJson();
+    }
     if (timeline != null) {
       data['timeline'] = timeline!.toJson();
     }
@@ -287,6 +331,24 @@ class LeftRoomUpdate extends SyncRoomUpdate {
     }
     return data;
   }
+}
+
+/// Kept as an object: the mere presence of `state_after` matters, even when
+/// `events` is omitted.
+class StateUpdate {
+  List<MatrixEvent>? events;
+
+  StateUpdate({this.events});
+
+  StateUpdate.fromJson(Map<String, Object?> json)
+    : events = json
+          .tryGetList<Map<String, Object?>>('events')
+          ?.map(MatrixEvent.fromJson)
+          .toList();
+
+  Map<String, Object?> toJson() => {
+    if (events != null) 'events': events!.map((i) => i.toJson()).toList(),
+  };
 }
 
 class TimelineUpdate {
