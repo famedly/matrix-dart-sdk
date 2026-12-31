@@ -2433,6 +2433,13 @@ class Client extends MatrixApi {
         deviceName: deviceName,
         olmAccount: olmAccount,
       );
+      if (database.isTransientError(e)) {
+        Logs().w(
+          'Keeping the session because the database error is transient',
+          e,
+        );
+        throw clientInitException;
+      }
       await clear(reason: SessionClearReason.initFailed);
       throw clientInitException;
     } finally {

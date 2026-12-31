@@ -195,6 +195,19 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
     }
   }
 
+  @override
+  bool isTransientError(Object error) {
+    if (error is DatabaseException) {
+      final resultCode = error.getResultCode();
+      // SQLITE_BUSY (5) and SQLITE_LOCKED (6), including extended codes.
+      if (resultCode != null &&
+          ((resultCode & 0xff) == 5 || (resultCode & 0xff) == 6)) {
+        return true;
+      }
+    }
+    return super.isTransientError(error);
+  }
+
   static Future<MatrixSdkDatabase> init(
     String name, {
     Database? database,

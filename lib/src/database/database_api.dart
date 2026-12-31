@@ -16,6 +16,14 @@ abstract class DatabaseApi {
 
   bool get supportsFileStoring => false;
 
+  /// Whether [error] is a transient database error, such as the database
+  /// being briefly locked by another connection or isolate (SQLITE_BUSY or
+  /// SQLITE_LOCKED).
+  ///
+  /// Returning `true` tells [Client.init] to keep the stored session when the
+  /// error stops it from loading, so a later attempt can still use it.
+  bool isTransientError(Object error) => false;
+
   Future<Map<String, dynamic>?> getClient(String name);
 
   Future<void> storeClient({

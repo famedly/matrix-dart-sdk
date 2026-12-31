@@ -2305,6 +2305,80 @@ void main() {
       await matrix.dispose(closeDatabase: true);
     });
   });
+  group('client init database errors', () {
+    test(
+      'init keeps the session when the database is briefly locked',
+      () async {
+        final dir = await Directory.systemTemp.createTemp(
+          'matrix_sdk_locked_db',
+        );
+        addTearDown(() => dir.delete(recursive: true));
+        final path = join(dir.path, 'locked.sqlite');
+        final connection = await databaseFactoryFfi.openDatabase(
+          path,
+          options: OpenDatabaseOptions(singleInstance: false),
+        );
+        await connection.execute('PRAGMA busy_timeout = 0');
+        final database = await MatrixSdkDatabase.init(
+          'lockedclient',
+          database: connection,
+          sqfliteFactory: databaseFactoryFfi,
+        );
+        await database.storeClient(
+          homeserverUrl: 'https://test.server',
+          token: 'testtoken',
+          userId: UserId('@user:server'),
+          deviceId: DeviceId('testdeviceid'),
+          deviceName: 'testdevicename',
+        );
+        final client = Client('lockedclient', database: database);
+        addTearDown(client.dispose);
+        final clearedReasons = <SessionClearReason>[];
+        client.onSessionCleared.stream.listen(clearedReasons.add);
+
+        final locker = await databaseFactoryFfi.openDatabase(
+          path,
+          options: OpenDatabaseOptions(singleInstance: false),
+        );
+        await locker.execute('PRAGMA busy_timeout = 0');
+        await locker.rawQuery('BEGIN EXCLUSIVE');
+        try {
+          await expectLater(client.init(), throwsA(isA<ClientInitException>()));
+        } finally {
+          await locker.rawQuery('ROLLBACK');
+          await locker.close();
+        }
+        await Future<void>.delayed(Duration.zero);
+
+        expect(clearedReasons, isEmpty);
+        expect(await File(path).exists(), true);
+        final storedClient = await database.getClient('lockedclient');
+        expect(storedClient, isNotNull);
+        expect(storedClient!['token'], 'testtoken');
+      },
+    );
+
+    test('init still clears the session for other database errors', () async {
+      final connection = await databaseFactoryFfi.openDatabase(
+        ':memory:',
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      final database = _ThrowingClientDatabase(connection);
+      await database.open();
+      final client = Client('throwingclient', database: database);
+      addTearDown(client.dispose);
+      final clearedReasons = <SessionClearReason>[];
+      client.onSessionCleared.stream.listen(clearedReasons.add);
+
+      await expectLater(
+        client.init(waitForFirstSync: false),
+        throwsA(isA<ClientInitException>()),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(clearedReasons, [SessionClearReason.initFailed]);
+    });
+  });
 }
 
 /// Holds back the /refresh response until [release] completes.
@@ -2393,5 +2467,19 @@ class _FailingTransactionDatabase extends MatrixSdkDatabase {
       throw Exception('Database unavailable');
     }
     await super.transaction(action);
+  }
+}
+
+class _ThrowingClientDatabase extends MatrixSdkDatabase {
+  _ThrowingClientDatabase(Database database)
+    : super.buildWithoutOpen(
+        'throwing_client',
+        database: database,
+        sqfliteFactory: databaseFactoryFfi,
+      );
+
+  @override
+  Future<Map<String, dynamic>?> getClient(String name) async {
+    throw StateError('database unavailable');
   }
 }

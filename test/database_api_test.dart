@@ -4,9 +4,11 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:matrix/matrix.dart';
+import 'package:path/path.dart' show join;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:test/test.dart';
 
@@ -865,4 +867,64 @@ void main() {
       });
     });
   }
+  group('isTransientError', () {
+    test('reports SQLITE_BUSY and SQLITE_LOCKED as transient', () async {
+      final database = await getMatrixSdkDatabase();
+      expect(database.isTransientError(_CodeDatabaseException(5)), true);
+      expect(database.isTransientError(_CodeDatabaseException(6)), true);
+      expect(database.isTransientError(_CodeDatabaseException(261)), true);
+      expect(database.isTransientError(_CodeDatabaseException(1)), false);
+      expect(
+        database.isTransientError(StateError('database unavailable')),
+        false,
+      );
+      await database.close();
+    });
+
+    test('detects a lock held by another connection', () async {
+      final dir = await Directory.systemTemp.createTemp('matrix_sdk_lock');
+      addTearDown(() => dir.delete(recursive: true));
+      final path = join(dir.path, 'lock.sqlite');
+      final connection = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      await connection.execute('PRAGMA busy_timeout = 0');
+      final database = await MatrixSdkDatabase.init(
+        'lock_check',
+        database: connection,
+        sqfliteFactory: databaseFactoryFfi,
+      );
+      final locker = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      await locker.execute('PRAGMA busy_timeout = 0');
+      await locker.rawQuery('BEGIN EXCLUSIVE');
+      Object? error;
+      try {
+        await database.getClient('lock_check');
+      } catch (e) {
+        error = e;
+      } finally {
+        await locker.rawQuery('ROLLBACK');
+        await locker.close();
+      }
+      expect(error, isNotNull);
+      expect(database.isTransientError(error!), true);
+      await database.close();
+    });
+  });
+}
+
+class _CodeDatabaseException extends DatabaseException {
+  _CodeDatabaseException(this.code) : super('database error');
+
+  final int? code;
+
+  @override
+  int? getResultCode() => code;
+
+  @override
+  Object? get result => null;
 }
