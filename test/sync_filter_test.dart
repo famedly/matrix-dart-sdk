@@ -55,7 +55,11 @@ const updates = {
   'leave': {
     'next_batch': 'blah',
     'rooms': {
-      'leave': {'!room': <String, dynamic>{}},
+      'leave': {
+        '!room': {
+          'state_after': {'events': []},
+        },
+      },
     },
   },
   'join': {
@@ -69,6 +73,22 @@ const updates = {
           'ephemeral': {'events': []},
           'unread_notifications': <String, dynamic>{},
           'summary': <String, dynamic>{},
+          'state_after': {'events': []},
+          'unread_thread_notifications': {
+            '\$root': {'highlight_count': 1, 'notification_count': 2},
+          },
+          'sticky': {
+            'events': [
+              {
+                'type': 'org.example.sticky',
+                'content': <String, Object?>{},
+                'sender': '@example:localhost',
+                'event_id': '\$sticky',
+                'origin_server_ts': 1,
+                'sticky': {'duration_ms': 1000},
+              },
+            ],
+          },
         },
       },
     },
@@ -97,6 +117,25 @@ void testUpdates(bool Function(SyncUpdate s) test, Map<String, bool> expected) {
 void main() {
   group('Sync Filters', () {
     Logs().level = Level.error;
+    test('parses state_after, unread_thread_notifications and sticky', () {
+      final sync = SyncUpdate.fromJson(updates['join']!);
+      for (final s in [sync, SyncUpdate.fromJson(sync.toJson())]) {
+        final room = s.rooms!.join!['!room']!;
+        expect(room.stateAfter!.events, isEmpty);
+        expect(room.unreadThreadNotifications!['\$root']!.notificationCount, 2);
+        expect(room.sticky!.single.type, 'org.example.sticky');
+      }
+      expect(
+        SyncUpdate.fromJson(
+          updates['leave']!,
+        ).rooms!.leave!['!room']!.stateAfter!.events,
+        isEmpty,
+      );
+      final emptyStateAfter = JoinedRoomUpdate.fromJson({'state_after': {}});
+      expect(emptyStateAfter.stateAfter!.events, isNull);
+      expect(emptyStateAfter.toJson(), {'state_after': {}});
+    });
+
     test('room update', () {
       bool testFn(SyncUpdate s) => s.hasRoomUpdate;
       final expected = {
