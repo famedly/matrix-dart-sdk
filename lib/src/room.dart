@@ -1377,59 +1377,59 @@ class Room {
     // we need to add the transaction ID to the set of events that are currently queued to be sent
     // even before the fake sync is called, so that the event constructor can check if the event is in the sending state
     sendingQueueEventsByTxId.add(messageID);
-    if (displayPendingEvent) await _handleFakeSync(syncUpdate);
     final completer = Completer();
-    sendingQueue.add(completer);
-    while (sendingQueue.first != completer) {
-      await sendingQueue.first.future;
-    }
+    try {
+      if (displayPendingEvent) await _handleFakeSync(syncUpdate);
+      sendingQueue.add(completer);
+      while (sendingQueue.first != completer) {
+        await sendingQueue.first.future;
+      }
 
-    final timeoutDate = DateTime.now().add(client.sendTimelineEventTimeout);
-    // Send the text and on success, store and display a *sent* event.
-    EventId? res;
+      final timeoutDate = DateTime.now().add(client.sendTimelineEventTimeout);
+      // Send the text and on success, store and display a *sent* event.
+      EventId? res;
 
-    while (res == null) {
-      try {
-        res = await _sendContent(type, content, txid: messageID);
-      } catch (e, s) {
-        if (e is MatrixException &&
-            e.retryAfterMs != null &&
-            !DateTime.now()
-                .add(Duration(milliseconds: e.retryAfterMs!))
-                .isAfter(timeoutDate)) {
-          Logs().w(
-            'Ratelimited while sending message, waiting for ${e.retryAfterMs}ms',
-          );
-          await Future.delayed(Duration(milliseconds: e.retryAfterMs!));
-        } else if (e is MatrixException ||
-            e is EventTooLarge ||
-            DateTime.now().isAfter(timeoutDate)) {
-          Logs().w('Problem while sending message', e, s);
-          event.status = EventStatus.error;
-          if (displayPendingEvent) await _handleFakeSync(syncUpdate);
-          completer.complete();
-          sendingQueue.remove(completer);
-          sendingQueueEventsByTxId.remove(messageID);
-          if (e is EventTooLarge ||
-              (e is MatrixException && e.error == MatrixError.M_FORBIDDEN)) {
-            rethrow;
+      while (res == null) {
+        try {
+          res = await _sendContent(type, content, txid: messageID);
+        } catch (e, s) {
+          if (e is MatrixException &&
+              e.retryAfterMs != null &&
+              !DateTime.now()
+                  .add(Duration(milliseconds: e.retryAfterMs!))
+                  .isAfter(timeoutDate)) {
+            Logs().w(
+              'Ratelimited while sending message, waiting for ${e.retryAfterMs}ms',
+            );
+            await Future.delayed(Duration(milliseconds: e.retryAfterMs!));
+          } else if (e is MatrixException ||
+              e is EventTooLarge ||
+              DateTime.now().isAfter(timeoutDate)) {
+            Logs().w('Problem while sending message', e, s);
+            event.status = EventStatus.error;
+            if (displayPendingEvent) await _handleFakeSync(syncUpdate);
+            if (e is EventTooLarge ||
+                (e is MatrixException && e.error == MatrixError.M_FORBIDDEN)) {
+              rethrow;
+            }
+            return null;
+          } else {
+            Logs().w(
+              'Problem while sending message: $e Try again in 1 seconds...',
+            );
+            await Future.delayed(Duration(seconds: 1));
           }
-          return null;
-        } else {
-          Logs().w(
-            'Problem while sending message: $e Try again in 1 seconds...',
-          );
-          await Future.delayed(Duration(seconds: 1));
         }
       }
+      event.status = EventStatus.sent;
+      event.eventId = res;
+      if (displayPendingEvent) await _handleFakeSync(syncUpdate);
+      return res;
+    } finally {
+      completer.complete();
+      sendingQueue.remove(completer);
+      sendingQueueEventsByTxId.remove(messageID);
     }
-    event.status = EventStatus.sent;
-    event.eventId = res;
-    if (displayPendingEvent) await _handleFakeSync(syncUpdate);
-    completer.complete();
-    sendingQueue.remove(completer);
-    sendingQueueEventsByTxId.remove(messageID);
-    return res;
   }
 
   /// Call the Matrix API to join this room if the user is not already a member.
