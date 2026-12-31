@@ -1565,13 +1565,17 @@ void main() {
         (p) => p.key.contains('/send/m.room.message/'),
       );
       final content = json.decode(entry.value.first);
-      expect(content, {'body': 'Hello world', 'msgtype': 'm.text'});
+      expect(content, {
+        'body': 'Hello world',
+        'msgtype': 'm.text',
+        'm.mentions': {},
+      });
     });
 
     test('sendEvent with room mention', () async {
       FakeMatrixApi.calledEndpoints.clear();
       final resp = await room.sendTextEvent(
-        'Hello world @room',
+        'Hello world @room!',
         txid: 'testtxid',
         addMentions: true,
       );
@@ -1586,7 +1590,7 @@ void main() {
     test('sendEvent with user mention', () async {
       FakeMatrixApi.calledEndpoints.clear();
       final resp = await room.sendTextEvent(
-        'Hello world @[Alice Margatroid] @bob:invalid~server',
+        'Hello world @[Alice Margatroid] @bob:invalid~server @carol:example.org,',
         addMentions: true,
         txid: 'testtxid',
       );
@@ -1596,7 +1600,7 @@ void main() {
       );
       final content = json.decode(entry.value.first);
       expect(content['m.mentions'], {
-        'user_ids': ['@alice:matrix.org'],
+        'user_ids': ['@alice:matrix.org', '@carol:example.org'],
       });
     });
 
@@ -1615,7 +1619,12 @@ void main() {
       expect(content, {
         'body': '* Hello world',
         'msgtype': 'm.text',
-        'm.new_content': {'body': 'Hello world', 'msgtype': 'm.text'},
+        'm.mentions': {},
+        'm.new_content': {
+          'body': 'Hello world',
+          'msgtype': 'm.text',
+          'm.mentions': {},
+        },
         'm.relates_to': {'event_id': '\$otherEvent', 'rel_type': 'm.replace'},
       });
     });

@@ -793,7 +793,11 @@ class Room {
               .map(
                 (text) => text.startsWith('[')
                     ? '@${text.split(']').first}]'
-                    : '@${text.split(RegExp(r'\s+')).first}',
+                    // Drop sentence punctuation like in "@alice:matrix.org,"
+                    : '@${text.split(RegExp(r'\s+')).first}'.replaceFirst(
+                        RegExp(r'[.,;:!?)]+$'),
+                        '',
+                      ),
               )
               .toList()
             ..removeAt(0);
@@ -816,12 +820,10 @@ class Room {
       // https://spec.matrix.org/v1.7/client-server-api/#mentioning-the-replied-to-user
       if (inReplyTo != null) potentialMentions.add(inReplyTo.senderId);
 
-      if (hasRoomMention || potentialMentions.isNotEmpty) {
-        event['m.mentions'] = {
-          if (hasRoomMention) 'room': true,
-          if (potentialMentions.isNotEmpty) 'user_ids': potentialMentions,
-        };
-      }
+      event['m.mentions'] = {
+        if (hasRoomMention) 'room': true,
+        if (potentialMentions.isNotEmpty) 'user_ids': potentialMentions,
+      };
     }
 
     if (parseMarkdown) {

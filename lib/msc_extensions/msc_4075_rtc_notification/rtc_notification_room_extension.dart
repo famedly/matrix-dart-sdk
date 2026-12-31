@@ -32,11 +32,10 @@ extension RtcNotificationRoomExtension on Room {
 
     final content = <String, Object?>{
       ...notification.toJson(),
-      if (mentionRoom || (userIds != null && userIds.isNotEmpty))
-        'm.mentions': {
-          if (mentionRoom) 'room': true,
-          if (userIds != null && userIds.isNotEmpty) 'user_ids': userIds,
-        },
+      'm.mentions': {
+        if (mentionRoom) 'room': true,
+        if (userIds != null && userIds.isNotEmpty) 'user_ids': userIds,
+      },
       if (memberEventId != null)
         'm.relates_to': {'rel_type': 'm.reference', 'event_id': memberEventId},
     };
