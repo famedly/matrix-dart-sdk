@@ -288,7 +288,7 @@ Future<void> _runEncryptedSmokeTest({
       'info': {'mimetype': contentType, 'size': plaintext.length},
     },
   }, room);
-  final downloaded = await event.downloadAndDecryptAttachment();
+  final downloaded = await event.attachment!.downloadAndDecrypt();
 
   if (!_bytesEqual(plaintext, downloaded.bytes)) {
     _die(
