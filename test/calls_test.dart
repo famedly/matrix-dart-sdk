@@ -5,6 +5,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:matrix/matrix.dart';
 import 'package:matrix/src/voip/models/call_options.dart';
 import 'package:matrix/src/voip/models/delayed_event_canceller.dart';
@@ -1425,6 +1427,156 @@ void main() {
           await groupCall.leave();
         },
       );
+    });
+
+    group('delayed leave', () {
+      const unstable = '/_matrix/client/unstable/org.matrix.msc4140';
+      const unrecognized = {'errcode': 'M_UNRECOGNIZED', 'error': 'Unknown'};
+      const notFound = {'errcode': 'M_NOT_FOUND', 'error': 'Not found'};
+
+      late VoIP delayedVoip;
+
+      /// Responses for the delayed events endpoints
+      late (int, Map<String, Object?>) scheduleResponse;
+      late (int, Map<String, Object?>) listResponse;
+      late (int, Map<String, Object?>) actionResponse;
+
+      /// The requests which change something, in order
+      late List<http.Request> requests;
+
+      bool isLegacyLeave(http.Request request) =>
+          request.url.queryParameters.containsKey('org.matrix.msc4140.delay');
+      Iterable<String> paths() => requests.map((request) => request.url.path);
+
+      Future<void> join() => room.setFamedlyCallMemberEvent(
+        {'memberships': []},
+        delayedVoip,
+        'delayed_leave',
+      );
+
+      setUp(() async {
+        requests = [];
+        scheduleResponse = (200, {'delay_id': 'delay1'});
+        listResponse = (200, {'delayed_events': <Object?>[]});
+        actionResponse = (200, {});
+        delayedVoip = VoIP(
+          matrix,
+          MockWebRTCDelegate(),
+          timeouts: CallTimeouts(
+            delayedEventApplyLeave: Duration(milliseconds: 400),
+            delayedEventRestart: Duration(milliseconds: 50),
+          ),
+        );
+        addTearDown(() {
+          for (final canceller in delayedVoip.delayedEventCancellers.values) {
+            canceller.restartTimer.cancel();
+          }
+        });
+        await matrix.database.cacheCustomObject('get_versions', {
+          'versions': ['v1.11'],
+          'unstable_features': {'org.matrix.msc4140': true},
+        });
+        matrix.httpClient = MockClient((request) async {
+          final path = request.url.path;
+          if (request.method != 'GET') requests.add(request);
+          final (statusCode, body) = switch (path) {
+            _ when path.contains('/delayed_event/') => scheduleResponse,
+            _ when path.endsWith('/delayed_events') => listResponse,
+            _ when path.contains('/delayed_events/') => actionResponse,
+            _ when isLegacyLeave(request) => (200, {'delay_id': 'legacy'}),
+            _ => (200, {'event_id': r'$event'}),
+          };
+          return http.Response(jsonEncode(body), statusCode);
+        });
+      });
+
+      test('is scheduled with the dedicated endpoint before joining', () async {
+        await join();
+        final [leave, membership] = requests;
+        expect(
+          leave.url.path,
+          startsWith(
+            '$unstable/rooms/${Uri.encodeComponent(room.id)}/delayed_event/${EventTypes.GroupCallMember}/',
+          ),
+        );
+        expect(jsonDecode(leave.body), {
+          'delay_ms': 400,
+          'state_key': matrix.userID,
+          'content': {'memberships': []},
+        });
+        expect(membership.url.path, contains('/state/'));
+        expect(isLegacyLeave(membership), false);
+        expect(
+          delayedVoip.delayedEventCancellers.values.single.delayId,
+          'delay1',
+        );
+      });
+
+      test('falls back to the delay parameter on older homeservers', () async {
+        scheduleResponse = (404, unrecognized);
+        await join();
+        expect(requests.where(isLegacyLeave).length, 1);
+        expect(
+          delayedVoip.delayedEventCancellers.values.single.delayId,
+          'legacy',
+        );
+      });
+
+      test('cancels leftovers and ignores finalised ones', () async {
+        listResponse = (
+          200,
+          {
+            'delayed_events': [
+              {
+                'delay_id': 'old',
+                'room_id': room.id,
+                'type': EventTypes.GroupCallMember,
+                'state_key': matrix.userID,
+                'delay_ms': 400,
+                'delayed_since_ts': 1,
+                'content': <String, Object?>{},
+              },
+            ],
+          },
+        );
+        actionResponse = (409, {'errcode': 'M_UNKNOWN', 'error': 'Sent'});
+        await join();
+        expect(paths().first, '$unstable/delayed_events/old/cancel');
+        expect(delayedVoip.delayedEventCancellers, isNotEmpty);
+      });
+
+      test('is skipped if too many events are scheduled', () async {
+        scheduleResponse = (
+          429,
+          {'errcode': 'M_LIMIT_EXCEEDED', 'error': 'Too many delayed events'},
+        );
+        await join();
+        expect(paths().last, contains('/state/'));
+        expect(requests.where(isLegacyLeave), isEmpty);
+        expect(delayedVoip.delayedEventCancellers, isEmpty);
+      });
+
+      test('does not need the listing endpoint', () async {
+        listResponse = (404, unrecognized);
+        await join();
+        expect(delayedVoip.delayedEventCancellers, isNotEmpty);
+      });
+
+      for (final response in [
+        (404, notFound),
+        (409, {'errcode': 'M_UNKNOWN', 'error': 'Already sent'}),
+      ]) {
+        test('heartbeat stops on status ${response.$1}', () async {
+          await join();
+          actionResponse = response;
+          await Future.delayed(Duration(milliseconds: 250));
+          expect(delayedVoip.delayedEventCancellers, isEmpty);
+          expect(
+            paths().where((path) => path.endsWith('/delay1/restart')).length,
+            1,
+          );
+        });
+      }
     });
 
     group('leaving and rejoining', () {

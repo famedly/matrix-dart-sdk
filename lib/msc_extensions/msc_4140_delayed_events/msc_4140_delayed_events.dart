@@ -116,6 +116,18 @@ extension DelayedEventsHandler on Client {
     }
   }
 
+  /// Fetches all pages of [getScheduledDelayedEvents].
+  Future<List<ScheduledDelayedEvent>> getAllScheduledDelayedEvents() async {
+    final events = <ScheduledDelayedEvent>[];
+    String? from;
+    do {
+      final page = await getScheduledDelayedEvents(from: from);
+      events.addAll(page.scheduledEvents);
+      from = page.nextBatch;
+    } while (from != null && from.isNotEmpty);
+    return events;
+  }
+
   /// TODO: implement the remaining APIs
   /// GET /_matrix/client/unstable/org.matrix.msc4140/delayed_events/finalised
 }
