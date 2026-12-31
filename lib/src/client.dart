@@ -2013,6 +2013,12 @@ class Client extends MatrixApi {
   /// an error?
   int syncErrorTimeoutSec = 3;
 
+  /// After a sync that only brought receipts, typing or presence and returned
+  /// within this delay, wait this long before the next one. A busy room then
+  /// costs one round trip per burst instead of one per event. Anything arriving
+  /// meanwhile is at most this much later. [Duration.zero] disables it.
+  Duration ephemeralSyncBatchDelay = Duration.zero;
+
   bool _initLock = false;
 
   /// Fetches the corresponding Event object from a notification including a
@@ -2646,6 +2652,7 @@ class Client extends MatrixApi {
             }
             return null;
           });
+      final requestedAt = DateTime.now();
       _currentSyncId = syncRequest.hashCode;
       onSyncStatus.add(SyncStatusUpdate(SyncStatus.waitingForResponse));
 
@@ -2660,6 +2667,7 @@ class Client extends MatrixApi {
           ? await syncRequest
           : await syncRequest.timeout(responseTimeout);
 
+      final respondedWithin = DateTime.now().difference(requestedAt);
       onSyncStatus.add(SyncStatusUpdate(SyncStatus.processing));
       if (syncResp == null) throw syncError ?? 'Unknown sync error';
       if (_currentSyncId != syncRequest.hashCode) {
@@ -2708,7 +2716,11 @@ class Client extends MatrixApi {
         await processToDeviceQueue();
       } catch (_) {} // we want to dispose any errors this throws
 
-      _retryDelay = Future.value();
+      final batchDelay = ephemeralSyncBatchDelay;
+      _retryDelay =
+          respondedWithin < batchDelay && syncResp.hasOnlyEphemeralUpdates
+          ? Future.delayed(batchDelay)
+          : Future.value();
       onSyncStatus.add(SyncStatusUpdate(SyncStatus.finished));
     } on MatrixException catch (e, s) {
       onSyncStatus.add(

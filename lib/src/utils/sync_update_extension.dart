@@ -27,4 +27,30 @@ extension SyncUpdateFilters on SyncUpdate {
 
   /// Returns if this sync update has presence updates
   bool get hasPresenceUpdate => presence?.isNotEmpty ?? false;
+
+  /// Whether this sync only carries receipts, typing, presence or unread
+  /// counts, which a client can afford to receive a little later.
+  bool get hasOnlyEphemeralUpdates {
+    if (toDevice?.isNotEmpty ?? false) return false;
+    if (accountData?.isNotEmpty ?? false) return false;
+    if ((deviceLists?.changed?.isNotEmpty ?? false) ||
+        (deviceLists?.left?.isNotEmpty ?? false)) {
+      return false;
+    }
+    final rooms = this.rooms;
+    if (rooms == null) return true;
+    if ((rooms.invite?.isNotEmpty ?? false) ||
+        (rooms.leave?.isNotEmpty ?? false) ||
+        (rooms.knock?.isNotEmpty ?? false)) {
+      return false;
+    }
+    return rooms.join?.values.every(
+          (room) =>
+              (room.timeline?.events?.isEmpty ?? true) &&
+              room.timeline?.limited != true &&
+              (room.state?.isEmpty ?? true) &&
+              (room.accountData?.isEmpty ?? true),
+        ) ??
+        true;
+  }
 }
