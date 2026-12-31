@@ -165,9 +165,22 @@ void main() {
           stateKey: '@charley:example.org',
         ),
       );
+      room.setState(
+        Event(
+          room: room,
+          eventId: EventId('143273582443PhrSnF:example.org'),
+          originServerTs: DateTime.fromMillisecondsSinceEpoch(1432735824653),
+          senderId: UserId('@example:example.org'),
+          type: 'io.element.functional_members',
+          content: {
+            'service_members': ['@charley:example.org'],
+          },
+          stateKey: '',
+        ),
+      );
 
       final heroUsers = await room.loadHeroUsers();
-      expect(heroUsers.length, 3);
+      expect(heroUsers.length, 2);
 
       expect(room.id, id);
       expect(room.membership, membership);
@@ -178,7 +191,7 @@ void main() {
       expect(room.summary.mHeroes, heroes);
       expect(
         room.getLocalizedDisplayname(),
-        'Group with Alice Margatroid, Bob, Charley',
+        'Group with Alice Margatroid, Bob',
       );
       expect(
         room.getState('m.room.join_rules')?.content['join_rule'],

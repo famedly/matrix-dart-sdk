@@ -218,6 +218,18 @@ class Room {
         : [];
   }
 
+  /// Functional members are e.g. bot users from bridge. Will be skipped when
+  /// loading hero users or calculate the displayname. This effectively only
+  /// works if you add `io.element.functional_members` to
+  /// `Client.importantStateEvents`!
+  /// Learn more under:
+  /// https://github.com/element-hq/element-meta/blob/develop/spec/functional_members.md
+  List<UserId> get functionalMembers =>
+      getState(
+        'io.element.functional_members',
+      )?.content.tryGetList<UserId>('service_members') ??
+      [];
+
   /// Returns the heroes as `User` objects.
   /// This is very useful if you want to make sure that all users are loaded
   /// from the database, that you need to correctly calculate the displayname
@@ -229,15 +241,14 @@ class Room {
       if (ownUser != null) await requestUser(ownUser.senderId);
     }
 
-    var heroes = summary.mHeroes;
-    if (heroes == null) {
+    var heroes = [...?summary.mHeroes]..removeWhere(functionalMembers.contains);
+
+    if (heroes.isEmpty) {
       final directChatMatrixID = this.directChatMatrixID;
       if (directChatMatrixID != null) {
         heroes = [directChatMatrixID];
       }
     }
-
-    if (heroes == null) return [];
 
     return await Future.wait(
       heroes
@@ -269,7 +280,9 @@ class Room {
     }
 
     final directChatMatrixID = this.directChatMatrixID;
-    final heroes = summary.mHeroes ?? [];
+    final heroes = [...?summary.mHeroes]
+      ..removeWhere(functionalMembers.contains);
+
     if (directChatMatrixID != null && heroes.isEmpty) {
       heroes.add(directChatMatrixID);
     }
