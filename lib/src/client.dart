@@ -2028,7 +2028,6 @@ class Client extends MatrixApi {
     PushNotification notification, {
     bool storeInDatabase = true,
     Duration timeoutForServerRequests = const Duration(seconds: 8),
-    bool returnNullIfSeen = true,
   }) async {
     // Get access token if necessary:
     if (!isLogged()) {
@@ -2130,27 +2129,6 @@ class Client extends MatrixApi {
 
     if (matrixEvent == null) {
       throw Exception('Unable to find event for this push notification!');
-    }
-
-    // If the event was already in database, check if it has a read marker
-    // before displaying it.
-    if (returnNullIfSeen) {
-      if (room.fullyRead == matrixEvent.eventId) {
-        return null;
-      }
-      final readMarkerEvent = await database.getEventById(room.fullyRead, room);
-
-      if (readMarkerEvent != null &&
-          readMarkerEvent.originServerTs.isAfter(
-            matrixEvent.originServerTs
-              // As origin server timestamps are not always correct data in
-              // a federated environment, we add 10 minutes to the calculation
-              // to reduce the possibility that an event is marked as read which
-              // isn't.
-              ..add(Duration(minutes: 10)),
-          )) {
-        return null;
-      }
     }
 
     // Load the sender of this event
